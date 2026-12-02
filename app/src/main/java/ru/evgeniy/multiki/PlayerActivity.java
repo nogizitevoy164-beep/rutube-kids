@@ -152,16 +152,6 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             if (en != null) en.setOnClickListener(v -> { if (!advertising) nextEpisode(); });
         }
         if (btnNext != null) btnNext.setOnClickListener(v -> { if (!advertising) nextEpisode(); });
-        Button direct = new Button(this);
-        direct.setText("Открыть в Media3 (HLS)");
-        ((LinearLayout) panel).addView(direct, 0);
-        direct.setOnClickListener(v -> {
-            Intent intent = new Intent(this, LocalPlayerActivity.class);
-            intent.putExtra("episodes", new ArrayList<>(episodes));
-            intent.putExtra("index", index);
-            startActivity(intent);
-            finish();
-        });
         findViewById(R.id.btn_back10).setOnClickListener(v -> seekRelative(-10));
         findViewById(R.id.btn_forward10).setOnClickListener(v -> seekRelative(10));
         findViewById(R.id.btn_mute).setOnClickListener(v -> toggleMute());

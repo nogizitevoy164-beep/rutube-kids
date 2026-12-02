@@ -25,7 +25,7 @@
             android:layout_height="80dp"
             android:background="#33FFFFFF"
             android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:scaleType="centerInside" />
 
         <LinearLayout
             android:layout_width="0dp"

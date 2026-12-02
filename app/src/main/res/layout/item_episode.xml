@@ -22,7 +22,7 @@
             android:layout_height="100dp"
             android:background="@color/accent_soft"
             android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+                android:scaleType="centerInside" />
 
         <TextView
             android:id="@+id/ep_num"

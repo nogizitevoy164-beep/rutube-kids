@@ -22,7 +22,7 @@
             android:layout_height="60dp"
             android:background="#FFE1C2"
             android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:scaleType="centerInside" />
 
         <TextView
             android:id="@+id/name"
