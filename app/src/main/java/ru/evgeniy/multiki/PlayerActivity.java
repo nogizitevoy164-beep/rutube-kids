@@ -325,6 +325,14 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     }
 
     private void loadCurrent() {
+        if (getSharedPreferences("player_options", MODE_PRIVATE).getBoolean("direct_hls", false)) {
+            Intent directIntent = new Intent(this, LocalPlayerActivity.class);
+            directIntent.putExtra("episodes", new ArrayList<>(episodes));
+            directIntent.putExtra("index", index);
+            startActivity(directIntent);
+            finish();
+            return;
+        }
         if (index < 0 || index >= episodes.size()) {
             finish();
             return;

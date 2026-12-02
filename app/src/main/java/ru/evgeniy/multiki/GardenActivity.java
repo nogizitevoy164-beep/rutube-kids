@@ -24,6 +24,7 @@ public class GardenActivity extends AppCompatActivity {
     private LinearLayout tray;
     private View picker;
     private RecyclerView pickerList;
+    private android.widget.TextView story;
     private Catalog catalog;
     private List<Favorites.Item> trayItems = new ArrayList<>();
 
@@ -39,6 +40,7 @@ public class GardenActivity extends AppCompatActivity {
         tray = findViewById(R.id.tray);
         picker = findViewById(R.id.picker);
         pickerList = findViewById(R.id.picker_list);
+        story = findViewById(R.id.story_hint);
         pickerList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         View emptyHome = findViewById(R.id.btn_empty_home);
         if (emptyHome != null) emptyHome.setOnClickListener(v -> {
@@ -75,6 +77,7 @@ public class GardenActivity extends AppCompatActivity {
         SunTheme.apply(this);
         Favorites.refreshBuds(this, catalog);
         reload();
+        updateStory();
         if (!hintSpoken) {
             hintSpoken = true;
             garden.postDelayed(() -> {
@@ -100,6 +103,14 @@ public class GardenActivity extends AppCompatActivity {
         if (empty != null) empty.setVisibility(emptyGarden ? View.VISIBLE : View.GONE);
         View add = findViewById(R.id.btn_add);
         if (add != null) add.setVisibility(emptyGarden ? View.GONE : View.VISIBLE);
+        updateStory();
+    }
+
+    private void updateStory() {
+        if (story == null) return;
+        StoryProgress.State s = StoryProgress.current(this);
+        story.setText(s.title + "\n" + s.text + "\n\n" + s.next);
+        story.setContentDescription(s.title + ". " + s.text + " Следующий шаг: " + s.next);
     }
 
     private void buildTray() {

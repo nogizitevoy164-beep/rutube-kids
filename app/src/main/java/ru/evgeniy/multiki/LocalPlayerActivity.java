@@ -317,13 +317,13 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             Recommend.completed(this, episodes.get(index).showId, episodes.get(index).id);
             completeLogged = true;
         }
-        if (timer.isExpired()) { showRest(); return; }
+        if (timer.isExpired() || Prefs.oneEpisode(this)) { showRest(); return; }
         autoplayed++;
         nextOrCare();
     }
 
     private void nextOrCare() {
-        if (autoplayed >= Care.autoplayMax(this)) {
+        if (Prefs.careBreaksEnabled(this) && autoplayed >= Care.autoplayMax(this)) {
             maybeStartCare(false);
             return;
         }
@@ -350,7 +350,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         int n = index + 1;
         boolean hide = Prefs.hideWatched(this);
         while (n < episodes.size() && hide && Prefs.isWatched(this, episodes.get(n).id)) n++;
-        boolean show = n < episodes.size() && (rest == null || rest.getVisibility() != View.VISIBLE);
+        boolean show = ended && n < episodes.size() && (rest == null || rest.getVisibility() != View.VISIBLE);
         btnNext.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) btnNext.setText(EpisodeGroups.nextLabel(episodes.get(n), episodes));
     }
@@ -392,6 +392,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     }
 
     private void nextEpisode() {
+        if (Prefs.oneEpisode(this) || timer.isExpired()) { showRest(); return; }
         int next = index + 1;
         boolean hide = Prefs.hideWatched(this);
         while (next < episodes.size() && hide && Prefs.isWatched(this, episodes.get(next).id)) next++;

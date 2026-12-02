@@ -13,6 +13,8 @@ import androidx.appcompat.widget.SwitchCompat;
 
 public class SettingsActivity extends AppCompatActivity {
     private TextView folderNow;
+    private int versionTaps;
+    private long lastVersionTap;
     private final ActivityResultLauncher<Uri> pickTree =
             registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
                 if (uri == null) return;
@@ -94,6 +96,28 @@ public class SettingsActivity extends AppCompatActivity {
         careHint.setText(R.string.care_breaks_explain);
         careHint.setTextColor(getColor(R.color.muted));
         android.view.ViewGroup parentGroup = (android.view.ViewGroup) tap.getParent();
+        TextView version = new TextView(this);
+        String versionName;
+        try { versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (Exception ignored) { versionName = ""; }
+        version.setText("Версия " + versionName);
+        version.setTextSize(16);
+        version.setPadding(16, 24, 16, 24);
+        parentGroup.addView(version);
+        version.setOnClickListener(v -> {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastVersionTap > 2000) versionTaps = 0;
+            lastVersionTap = now;
+            if (++versionTaps < 5) return;
+            versionTaps = 0;
+            boolean enabled = getSharedPreferences("player_options", MODE_PRIVATE).getBoolean("direct_hls", false);
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Настройки плеера")
+                    .setMultiChoiceItems(new String[]{"Прямой HLS по умолчанию (экспериментально)"}, new boolean[]{enabled},
+                            (dialog, which, checked) -> getSharedPreferences("player_options", MODE_PRIVATE)
+                                    .edit().putBoolean("direct_hls", checked).apply())
+                    .setPositiveButton("Готово", null).show();
+        });
         int at = parentGroup.indexOfChild(tap);
         parentGroup.addView(care, at);
         parentGroup.addView(careHint, at + 1);
