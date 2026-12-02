@@ -413,6 +413,21 @@ public class GardenView extends View {
         c.drawLine(tx, crownBase, tx - rx * 0.55f, cy + ry * 0.10f, paint);
         c.drawLine(tx, crownBase, tx + rx * 0.55f, cy + ry * 0.06f, paint);
         paint.setStyle(Paint.Style.FILL);
+        // Корни и прожилки коры дают стволу естественную опору на земле.
+        paint.setColor(0xFF6D4C41);
+        Path root = new Path();
+        root.moveTo(tx - trunkW * 0.25f, base);
+        root.quadTo(tx - rx * 0.26f, base - 2 * d, tx - rx * 0.48f, base + 7 * d);
+        root.quadTo(tx - rx * 0.20f, base + 4 * d, tx, base + 2 * d);
+        root.quadTo(tx + rx * 0.24f, base + 5 * d, tx + rx * 0.48f, base + 7 * d);
+        root.quadTo(tx + trunkW * 0.24f, base - 2 * d, tx - trunkW * 0.25f, base);
+        c.drawPath(root, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(1.5f * d, trunkW * 0.08f));
+        paint.setColor(0x66805A42);
+        c.drawLine(tx - trunkW * 0.25f, base - 8 * d, tx - trunkW * 0.10f, crownBase + 4 * d, paint);
+        c.drawLine(tx + trunkW * 0.28f, base - 5 * d, tx + trunkW * 0.12f, crownBase + 7 * d, paint);
+        paint.setStyle(Paint.Style.FILL);
         // Мягкая округлая крона яблони с читаемым контуром.
         int deep = night ? 0xFF1E5A28 : 0xFF22682C;
         int mid = night ? 0xFF2E7A3A : 0xFF2E8A38;
@@ -585,6 +600,22 @@ public class GardenView extends View {
         paint.setStrokeCap(Paint.Cap.ROUND);
         c.drawLine(x, y - r - 1 * d, x + 3 * d, y - r - 8 * d, paint);
         paint.setStyle(Paint.Style.FILL);
+        boolean watched = f.item != null && Prefs.isWatched(getContext(), f.item.id);
+        if (watched) {
+            // Просмотренный плод остаётся на дереве, но получает спокойную
+            // золотую отметку и не выглядит непросмотренной рекомендацией.
+            paint.setColor(0xFFFFD166);
+            c.drawCircle(x + r * 0.62f, y + r * 0.62f, r * 0.24f, paint);
+            paint.setColor(0xFF5C8E42);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(2 * d, r * 0.10f));
+            Path check = new Path();
+            check.moveTo(x + r * 0.49f, y + r * 0.62f);
+            check.lineTo(x + r * 0.59f, y + r * 0.72f);
+            check.lineTo(x + r * 0.80f, y + r * 0.46f);
+            c.drawPath(check, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
         if (f.bud) {
             // Метка «ещё не подтверждён»
             paint.setColor(0xFFFF7A18);

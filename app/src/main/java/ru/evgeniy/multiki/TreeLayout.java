@@ -243,6 +243,8 @@ public final class TreeLayout {
             out.add(new Slot(x, y, r, false, i, tree));
         }
         float contentW = trees == 0 ? width : treeW * trees + (sapling ? treeW * 0.6f : 0f);
-        return new Orchard(out, trees, sapling, treeW, contentW, cy, rx, ry, height * (land ? 0.86f : 0.76f), land);
+        // В портретной сцене земля начинается выше, иначе ствол растягивается
+        // до нижней навигации и дерево теряет естественные пропорции.
+        return new Orchard(out, trees, sapling, treeW, contentW, cy, rx, ry, height * (land ? 0.78f : 0.58f), land);
     }
 }
