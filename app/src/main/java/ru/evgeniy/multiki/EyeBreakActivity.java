@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -44,6 +45,9 @@ public class EyeBreakActivity extends AppCompatActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_eye_break);
         scene = findViewById(R.id.scene);
+        ImageView poster = findViewById(R.id.poster_backdrop);
+        String thumb = getIntent().getStringExtra("eye_thumb");
+        if (poster != null && thumb != null && !thumb.isEmpty()) ImageLoader.get().load(poster, thumb);
         caption = findViewById(R.id.caption);
         done = findViewById(R.id.btn_done);
         done.setVisibility(View.GONE);

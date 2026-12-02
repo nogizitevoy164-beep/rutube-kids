@@ -591,7 +591,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         }
         waitingPauseEye = false;
         launchedEye = true;
-        startActivity(new Intent(this, EyeBreakActivity.class));
+        Intent eye = new Intent(this, EyeBreakActivity.class);
+        if (index >= 0 && index < episodes.size()) eye.putExtra("eye_thumb", episodes.get(index).thumbnail);
+        startActivity(eye);
     }
 
     private void rate(boolean up) {

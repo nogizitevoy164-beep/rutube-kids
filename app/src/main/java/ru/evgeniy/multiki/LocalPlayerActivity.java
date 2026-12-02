@@ -362,7 +362,9 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         timer.setPlaying(false);
         try { if (player != null) player.pause(); } catch (Exception ignored) {}
         if (btnNext != null) btnNext.setVisibility(View.GONE);
-        startActivity(new Intent(this, EyeBreakActivity.class));
+        Intent eye = new Intent(this, EyeBreakActivity.class);
+        if (index >= 0 && index < episodes.size()) eye.putExtra("eye_thumb", episodes.get(index).thumbnail);
+        startActivity(eye);
     }
 
     private void maybeStartCare(boolean ritual) {

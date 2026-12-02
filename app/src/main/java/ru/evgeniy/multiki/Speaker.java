@@ -18,6 +18,7 @@ public class Speaker {
     private final Context app;
     private TextToSpeech tts;
     private boolean ready;
+    private String pendingText;
     private MediaPlayer player;
     private static final Map<String, Integer> WAV = new LinkedHashMap<>();
     static {
@@ -56,6 +57,11 @@ public class Speaker {
                 tts.setLanguage(Locale.getDefault());
             }
             tts.setSpeechRate(0.92f);
+            if (pendingText != null) {
+                String next = pendingText;
+                pendingText = null;
+                speak(next);
+            }
         });
     }
 
@@ -69,7 +75,10 @@ public class Speaker {
             playWav(raw);
             return;
         }
-        if (!ready || tts == null) return;
+        if (!ready || tts == null) {
+            pendingText = text;
+            return;
+        }
         try {
             stopWav();
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "title");
