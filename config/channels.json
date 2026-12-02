@@ -1,0 +1,310 @@
+{
+  "max_age": 6,
+  "comment": "Белый список официальных каналов и сериалов RUTUBE для детей. Поиск в приложении идёт только внутри этого списка. Платные, эфиры, 18+ и рейтинг 16+ скрываются. Рейтинг 12+ на официальных детских каналах часто стоит ошибочно — такие ролики показываем, иначе списки остаются пустыми. Править этот файл и копию в app/src/main/assets/channels.json, затем пересобрать. Поле age_band: 0-2, 3-4 или 5-6 — для родительского выбора возраста на главной.",
+  "not_included": [
+    {
+      "name": "Тима и Тома",
+      "reason": "Официальный канал или сериал на RUTUBE 30.11.2026 не найден (поиск авторов пустой, свободный поиск выдаёт чужие загрузки)."
+    },
+    {
+      "name": "Царство забав",
+      "reason": "Официальный канал не найден. Похожий канал «ТриДевятое Царство» (23886140) помечен как неофициальный — в список не вошёл."
+    },
+    {
+      "name": "Карусель",
+      "reason": "Канал «Телеканал Карусель» (26106394) есть, но флаг is_official=false. Неофициальные каналы в приложение не включались."
+    }
+  ],
+  "shows": [
+    {
+      "id": "malyshariki",
+      "title": "Малышарики",
+      "type": "tv",
+      "rutube_id": "218119",
+      "channel_id": "23501281",
+      "channel_name": "Рики",
+      "age": 0,
+      "official": true,
+      "title_filter": "малышарик",
+      "poster": "https://pic.rtbcdn.ru/tv/52/02/52023cd71eaea55611cbffe37d258946.jpg",
+      "note": "Официальный сериал студии «Рики». Список серий /api/metainfo/tv/218119/video/ на 2026-11-30 пустой даже из РФ, поэтому приложение дополнительно отбирает ролики канала 23501281 по названию.",
+      "age_band": "0-2",
+      "calm": true
+    },
+    {
+      "id": "smeshariki2d",
+      "title": "Смешарики",
+      "type": "tv",
+      "rutube_id": "223202",
+      "channel_id": "23501281",
+      "channel_name": "Рики",
+      "age": 6,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/a2/56/a25647cffc35fc854986ac57769c4069.jpg",
+      "age_band": "5-6",
+      "calm": false
+    },
+    {
+      "id": "fiksiki",
+      "title": "Фиксики",
+      "type": "tv",
+      "rutube_id": "218106",
+      "channel_id": "23501281",
+      "channel_name": "Рики",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/58/0d/580dc20fb5f6a9b3cc4c6352f3eb81e1.jpg",
+      "note": "На RUTUBE официальная карточка сериала привязана к каналу «Рики» (id 23501281). Отдельный канал «Фиксики» (43571650) не официальный (2 видео).",
+      "age_band": "3-4",
+      "calm": false,
+      "topics": [
+        "learn"
+      ]
+    },
+    {
+      "id": "burenka",
+      "title": "Бурёнка Даша",
+      "type": "channel",
+      "rutube_id": "66417208",
+      "channel_id": "66417208",
+      "channel_name": "Бурёнка Даша — Мультфильмы для детей",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/user/2025-07-05/b9/42/b9426b68b27f3651a11f87c9c0c6bb4a.jpg",
+      "age_band": "0-2",
+      "calm": false
+    },
+    {
+      "id": "prostokvashino",
+      "title": "Новое Простоквашино",
+      "type": "tv",
+      "rutube_id": "231506",
+      "channel_id": "12056",
+      "channel_name": "Союзмультфильм",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/75/9b/759b114b2c84572ba32c542b8e14de88.jpeg",
+      "age_band": "3-4",
+      "calm": false
+    },
+    {
+      "id": "orange_cow",
+      "title": "Оранжевая корова",
+      "type": "tv",
+      "rutube_id": "231540",
+      "channel_id": "12056",
+      "channel_name": "Союзмультфильм",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/ae/d6/aed61dcd127e9f4ef2331a7b9af405cf.jpeg",
+      "age_band": "3-4",
+      "calm": false
+    },
+    {
+      "id": "zebra",
+      "title": "Зебра в клеточку",
+      "type": "tv",
+      "rutube_id": "231546",
+      "channel_id": "12056",
+      "channel_name": "Союзмультфильм",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/68/ca/68ca5652529b16ed61bab0fbeb51b35a.jpeg",
+      "age_band": "3-4",
+      "calm": false
+    },
+    {
+      "id": "kroshki",
+      "title": "Крошки",
+      "type": "tv",
+      "rutube_id": "1844528",
+      "channel_id": "12056",
+      "channel_name": "Союзмультфильм",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/2026-11-26/ae/f5/aef505d6d7f3ffe9642fbbaeafbe824d.jpg",
+      "age_band": "0-2",
+      "calm": true
+    },
+    {
+      "id": "petya_volk",
+      "title": "Петя и Волк",
+      "type": "tv",
+      "rutube_id": "231514",
+      "channel_id": "12056",
+      "channel_name": "Союзмультфильм",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/8d/7d/8d7df72b661998ffce57bf3dba07ac43.jpeg",
+      "age_band": "3-4",
+      "calm": false
+    },
+    {
+      "id": "soyuz",
+      "title": "Союзмультфильм",
+      "type": "channel",
+      "rutube_id": "12056",
+      "channel_id": "12056",
+      "channel_name": "Союзмультфильм",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/user/2026-11-19/4b/70/4b7032ab68ebbec237b09d93525824f7.jpg",
+      "note": "Официальный канал. Показаны только ролики с рейтингом не старше 6+.",
+      "age_band": "5-6",
+      "calm": false
+    },
+    {
+      "id": "luntik",
+      "title": "Лунтик",
+      "type": "tv",
+      "rutube_id": "1882463",
+      "channel_id": "82562551",
+      "channel_name": "ЛУНТИК",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/playlist/2026-11-03/1a/45/1a45203f414044bd5d8aaa52bc344659.jpg",
+      "age_band": "3-4",
+      "calm": true
+    },
+    {
+      "id": "barboskiny",
+      "title": "Барбоскины",
+      "type": "tv",
+      "rutube_id": "1882456",
+      "channel_id": "82562622",
+      "channel_name": "БАРБОСКИНЫ",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/playlist/2026-11-03/ac/49/ac497849da9c0baf2e1ea6e5bb268e4a.jpg",
+      "age_band": "5-6",
+      "calm": false
+    },
+    {
+      "id": "masha",
+      "title": "Маша и Медведь",
+      "type": "tv",
+      "rutube_id": "239244",
+      "channel_id": "12217",
+      "channel_name": "Маша и Медведь",
+      "age": 6,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/e4/63/e4633608dbbcdeabde4fbbf092ed11b3.jpg",
+      "age_band": "5-6",
+      "calm": false
+    },
+    {
+      "id": "multi_russia",
+      "title": "Мульти-Россия",
+      "type": "tv",
+      "rutube_id": "318179",
+      "channel_id": "23501281",
+      "channel_name": "Рики",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/tv/2025-05-26/8b/c9/8bc9dece4c68f40f7a4c68199d5c7b8d.jpg",
+      "age_band": "0-2",
+      "calm": false,
+      "topics": [
+        "learn"
+      ]
+    },
+    {
+      "id": "bodo",
+      "title": "Бодо Бородо",
+      "type": "tv",
+      "rutube_id": "973991",
+      "channel_id": "23501281",
+      "channel_name": "Рики",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/project/2025-05-20/0b/73/0b7328310fe14c0957f39d4057ab9420.jpg",
+      "age_band": "3-4",
+      "calm": false,
+      "topics": [
+        "count",
+        "learn"
+      ]
+    },
+    {
+      "id": "duda_dada",
+      "title": "Дуда и Дада",
+      "type": "tv",
+      "rutube_id": "278208",
+      "channel_id": "82668136",
+      "channel_name": "МУЛЬТПЛАНЕТА KIDS",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/playlist/cb/cc/cbcc19459a30cea07aca69f66c518ab5.jpeg",
+      "note": "Карточка сериала из официальной витрины «Детям». Канал площадки — «МУЛЬТПЛАНЕТА KIDS» (официальный).",
+      "age_band": "0-2",
+      "calm": true
+    },
+    {
+      "id": "blue_tractor",
+      "title": "Синий трактор",
+      "type": "channel",
+      "rutube_id": "646001",
+      "channel_id": "646001",
+      "channel_name": "Синий трактор - Песенки и мультики для детей",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/user/df/cf/dfcfd4e83632cd2148172ae2f1155900.jpg",
+      "age_band": "0-2",
+      "calm": false,
+      "topics": [
+        "count",
+        "colors",
+        "songs"
+      ]
+    },
+    {
+      "id": "kukutiki",
+      "title": "Кукутики",
+      "type": "channel",
+      "rutube_id": "31166626",
+      "channel_id": "31166626",
+      "channel_name": "Кукутики - Мультики для детей",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/user/b0/3c/b03c1d5c0627ee08a12f53a77d16c18a.jpg",
+      "age_band": "0-2",
+      "calm": false,
+      "topics": [
+        "colors",
+        "count",
+        "letters",
+        "songs"
+      ]
+    },
+    {
+      "id": "leva",
+      "title": "Грузовичок Лёва",
+      "type": "channel",
+      "rutube_id": "59296814",
+      "channel_id": "59296814",
+      "channel_name": "Грузовичок Лёва",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/user/2025-12-22/d8/ab/d8ab89d7e5d262d4fdc4008d0b0f3c13.jpg",
+      "age_band": "0-2",
+      "calm": false,
+      "topics": [
+        "songs"
+      ]
+    },
+    {
+      "id": "spokoynoy",
+      "title": "Спокойной ночи, малыши!",
+      "type": "channel",
+      "rutube_id": "26302101",
+      "channel_id": "26302101",
+      "channel_name": "Спокойной ночи, малыши!",
+      "age": 0,
+      "official": true,
+      "poster": "https://pic.rtbcdn.ru/user/2026-03-11/7a/50/7a50b46ef974bfbb88d8ba11b7102102.jpg",
+      "age_band": "0-2",
+      "calm": true
+    }
+  ],
+  "hard_max_age": 15
+}

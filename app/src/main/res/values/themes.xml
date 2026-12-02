@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Multiki" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/text_light</item>
+        <item name="colorPrimaryContainer">@color/accent_soft</item>
+        <item name="colorSecondary">@color/tree</item>
+        <item name="colorSurface">@color/card</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/card</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="materialButtonStyle">@style/Multiki.Button</item>
+    </style>
+    <style name="Theme.Multiki.Night" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/text_light</item>
+        <item name="colorPrimaryContainer">@color/accent_soft</item>
+        <item name="colorSecondary">@color/tree</item>
+        <item name="colorSurface">@color/card</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/card</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="fontFamily">@font/nunito</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="materialButtonStyle">@style/Multiki.Button</item>
+    </style>
+    <style name="Theme.Multiki.Parent" parent="Theme.Multiki">
+        <item name="android:colorBackground">@color/parent_bg</item>
+        <item name="android:windowBackground">@color/parent_bg</item>
+        <item name="android:statusBarColor">@color/parent_bg</item>
+        <item name="colorPrimary">@color/parent_accent</item>
+    </style>
+    <style name="Multiki.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">24dp</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:fontFamily">@font/nunito_extrabold</item>
+        <item name="fontFamily">@font/nunito_extrabold</item>
+    </style>
+    <style name="Theme.Multiki.Player" parent="Theme.Multiki">
+        <item name="android:windowBackground">@color/bg_dark</item>
+        <item name="android:statusBarColor">@color/bg_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/bg_dark</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    <style name="Multiki" parent="Theme.Multiki"/>
+    <style name="Multiki.Symbol">
+        <item name="android:fontFamily">@font/material_symbols_rounded</item>
+        <item name="fontFamily">@font/material_symbols_rounded</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="Multiki.Title">
+        <item name="android:fontFamily">@font/nunito_extrabold</item>
+        <item name="fontFamily">@font/nunito_extrabold</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">28sp</item>
+    </style>
+    <style name="Multiki.NavItem">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">80dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">4dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/bg_nav_item</item>
+    </style>
+    <style name="Multiki.NavIcon">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:fontFamily">@font/material_symbols_rounded</item>
+        <item name="fontFamily">@font/material_symbols_rounded</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:textColor">@color/muted</item>
+    </style>
+    <style name="Multiki.NavLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/nunito_extrabold</item>
+        <item name="fontFamily">@font/nunito_extrabold</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="Multiki.IconBtn">
+        <item name="android:layout_width">64dp</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:background">@drawable/bg_icon_btn</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:fontFamily">@font/material_symbols_rounded</item>
+        <item name="fontFamily">@font/material_symbols_rounded</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:elevation">4dp</item>
+    </style>
+</resources>

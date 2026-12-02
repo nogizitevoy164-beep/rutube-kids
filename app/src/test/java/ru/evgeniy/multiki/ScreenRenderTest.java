@@ -1,0 +1,418 @@
+package ru.evgeniy.multiki;
+
+import android.app.Activity;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Arrays;
+import java.util.List;
+
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 34, qualifiers = "w411dp-h914dp-xxhdpi", application = MultikiApp.class)
+public class ScreenRenderTest {
+    static final int W = 1080, H = 2400;
+    static final File OUT = new File("/workspace/kids_cartoons/design/build-shots");
+    static final File COVERS = new File("/workspace/kids_cartoons/design/covers");
+
+    public static class Host extends androidx.appcompat.app.AppCompatActivity {
+        static int themeRes = R.style.Theme_Multiki;
+        static boolean forceNight;
+        static Binder binder;
+        interface Binder { void bind(Host a); }
+        @Override protected void onCreate(Bundle b) {
+            if (forceNight) {
+                Configuration cfg = new Configuration(getResources().getConfiguration());
+                cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
+                getResources().updateConfiguration(cfg, getDisplayMetricsSafe());
+                setTheme(R.style.Theme_Multiki_Night);
+            } else {
+                setTheme(themeRes);
+            }
+            super.onCreate(b);
+            if (binder != null) binder.bind(this);
+        }
+        private android.util.DisplayMetrics getDisplayMetricsSafe() {
+            return getResources().getDisplayMetrics();
+        }
+    }
+
+    @Before public void setup() {
+        OUT.mkdirs();
+        Host.themeRes = R.style.Theme_Multiki;
+        Host.forceNight = false;
+        Host.binder = null;
+        RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+    }
+
+    @After public void reset() {
+        Host.binder = null;
+    }
+
+    @Test public void renderAllScreens() throws Exception {
+        renderHome("01_home");
+        renderFolder("02_show_folder");
+        renderGarden(true, "03_garden");
+        renderCreations("08_empty_creations");
+        copy("08_empty_creations", "04_creations");
+        renderPlayerNext("05_player_overlay");
+        renderParent("06_parent");
+        renderGarden(false, "07_empty_garden");
+        renderOffline("09_offline");
+        renderAllShows("11_all_shows");
+        renderSessionEnd("12_session_end");
+        renderDistance("13_distance");
+        renderPlayerEnd("14_player_end");
+        // RMX3830 / Realme C51: 720×1600, типичный бакет 360×800 dp (xhdpi).
+        renderPlayerEndAt("14_player_end_phone", 720, 1600, "w360dp-h800dp-xhdpi");
+        renderPlayerEndAt("14_player_end_land", 1600, 720, "w800dp-h360dp-xhdpi");
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h914dp-night-xxhdpi")
+    public void renderNightHome() throws Exception {
+        Host.forceNight = true;
+        Host.themeRes = R.style.Theme_Multiki_Night;
+        renderHome("10_night_home");
+    }
+
+    private void renderHome(String name) throws Exception {
+        if (Host.themeRes == 0) Host.themeRes = R.style.Theme_Multiki;
+        Host.binder = a -> {
+            a.setContentView(R.layout.activity_main);
+            ChildChrome.bind(a, ChildChrome.HOME);
+            View offline = a.findViewById(R.id.offline);
+            if (offline != null) offline.setVisibility(View.GONE);
+            RecyclerView rv = a.findViewById(R.id.tiles);
+            GridLayoutManager glm = new GridLayoutManager(a, 2);
+            glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+                @Override public int getSpanSize(int p) { return p < 2 || p == 6 ? 2 : 1; }
+            });
+            rv.setLayoutManager(glm);
+            rv.setAdapter(new HomeAdapter(a, Arrays.asList(
+                    new Row(0, "luntik.jpg", "Продолжить: серия 12", "Лунтик и его друзья"),
+                    new Row(1, "", "Герои", ""),
+                    new Row(2, "fiksiki.jpg", "Фиксики", ""),
+                    new Row(2, "malyshariki.jpg", "Малышарики", ""),
+                    new Row(2, "smeshariki2d.jpg", "Смешарики", ""),
+                    new Row(2, "masha.jpg", "Маша и Медведь", ""),
+                    new Row(3, "", "Ещё мультики", "")
+            )));
+        };
+        snap(name);
+    }
+
+    private void renderOffline(String name) throws Exception {
+        Host.themeRes = R.style.Theme_Multiki;
+        Host.binder = a -> {
+            a.setContentView(R.layout.activity_main);
+            ChildChrome.bind(a, ChildChrome.HOME);
+            View offline = a.findViewById(R.id.offline);
+            View tiles = a.findViewById(R.id.tiles);
+            if (offline != null) offline.setVisibility(View.VISIBLE);
+            if (tiles != null) tiles.setVisibility(View.INVISIBLE);
+        };
+        snap(name);
+    }
+
+    private void renderFolder(String name) throws Exception {
+        Host.themeRes = R.style.Theme_Multiki;
+        Host.binder = a -> {
+            a.setContentView(R.layout.activity_episodes);
+            TextView title = a.findViewById(R.id.title);
+            if (title != null) title.setText("Фиксики");
+            View cont = a.findViewById(R.id.continue_hero);
+            if (cont != null) cont.setVisibility(View.GONE);
+            RecyclerView chips = a.findViewById(R.id.chips);
+            chips.setVisibility(View.VISIBLE);
+            chips.setLayoutManager(new LinearLayoutManager(a, LinearLayoutManager.HORIZONTAL, false));
+            chips.setAdapter(new SeasonAdapter(5, 4));
+            RecyclerView grid = a.findViewById(R.id.grid);
+            grid.setLayoutManager(new GridLayoutManager(a, 3));
+            grid.setAdapter(new EpisodeAdapter());
+        };
+        snap(name);
+    }
+
+    private void renderGarden(boolean fill, String name) throws Exception {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        Prefs.debugEnter(c);
+        // clear grown by rewriting json is heavy; add items only if fill
+        if (fill) {
+            for (int i = 1; i <= 20; i++) {
+                Favorites.Item it = Favorites.addByChild(c, "seed-" + i, Favorites.GROWN, "Герой " + i, "", "show");
+                if (it != null) Favorites.confirmBud(c, "seed-" + i);
+            }
+        }
+        Host.themeRes = R.style.Theme_Multiki;
+        Host.binder = a -> {
+            a.setContentView(R.layout.activity_garden);
+            ChildChrome.bind(a, ChildChrome.GARDEN);
+            GardenView gv = a.findViewById(R.id.garden);
+            if (gv != null && fill) {
+                gv.setGrown(Favorites.grown(a));
+                gv.setBuds(Favorites.buds(a));
+                gv.invalidate();
+            }
+            View empty = a.findViewById(R.id.garden_empty);
+            if (empty != null) empty.setVisibility(fill ? View.GONE : View.VISIBLE);
+            View add = a.findViewById(R.id.btn_add);
+            if (add != null) add.setVisibility(fill ? View.VISIBLE : View.GONE);
+        };
+        try {
+            snap(name);
+        } finally {
+            Prefs.debugExit(c);
+        }
+    }
+
+    private void renderCreations(String name) throws Exception {
+        Host.themeRes = R.style.Theme_Multiki;
+        Host.binder = a -> {
+            a.setContentView(R.layout.activity_creations);
+            ChildChrome.bind(a, ChildChrome.CREATE);
+            View empty = a.findViewById(R.id.empty);
+            if (empty != null) empty.setVisibility(View.VISIBLE);
+        };
+        snap(name);
+    }
+
+    private void renderParent(String name) throws Exception {
+        Host.themeRes = R.style.Theme_Multiki_Parent;
+        // Реальный кабинет — строки собирает ParentHubActivity
+        ParentHubActivity a = Robolectric.buildActivity(ParentHubActivity.class).setup().get();
+        save(a, name);
+        a.finish();
+    }
+
+    private void renderPlayerNext(String name) throws Exception {
+        Host.themeRes = R.style.Theme_Multiki_Player;
+        Host.binder = a -> {
+            FrameLayout root = new FrameLayout(a);
+            root.setBackgroundColor(Color.parseColor("#0B0A10"));
+            View close = LayoutInflater.from(a).inflate(R.layout.view_next_episode, root, false);
+            close.setVisibility(View.VISIBLE);
+            ImageView thumb = close.findViewById(R.id.next_thumb);
+            if (thumb != null) bindCover(thumb, "ep_fiksiki_02.jpg");
+            TextView t = close.findViewById(R.id.next_title);
+            if (t != null) t.setText("Следующая: серия 2");
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.gravity = android.view.Gravity.BOTTOM;
+            root.addView(close, lp);
+            a.setContentView(root);
+        };
+        snap(name);
+    }
+
+    private void renderAllShows(String name) throws Exception {
+        Host.themeRes = R.style.Theme_Multiki;
+        Host.binder = a -> {
+            a.setContentView(R.layout.activity_all_shows);
+            TextView title = a.findViewById(R.id.title);
+            if (title != null) title.setText(R.string.more_shows);
+            RecyclerView grid = a.findViewById(R.id.grid);
+            grid.setLayoutManager(new GridLayoutManager(a, 2));
+            grid.setAdapter(new HomeAdapter(a, Arrays.asList(
+                    new Row(2, "fiksiki.jpg", "Фиксики", ""),
+                    new Row(2, "malyshariki.jpg", "Малышарики", ""),
+                    new Row(2, "smeshariki2d.jpg", "Смешарики", ""),
+                    new Row(2, "masha.jpg", "Маша и Медведь", ""),
+                    new Row(2, "luntik.jpg", "Лунтик", ""),
+                    new Row(2, "blue_tractor.jpg", "Синий трактор", "")
+            )));
+        };
+        snap(name);
+    }
+
+    private void renderSessionEnd(String name) throws Exception {
+        Host.themeRes = R.style.Theme_Multiki;
+        Host.binder = a -> a.setContentView(R.layout.activity_session_end);
+        snap(name);
+    }
+
+    private void renderDistance(String name) throws Exception {
+        Host.themeRes = R.style.Theme_Multiki_Parent;
+        DistanceSettingsActivity a = Robolectric.buildActivity(DistanceSettingsActivity.class).setup().get();
+        save(a, name);
+        a.finish();
+    }
+
+    private void renderPlayerEnd(String name) throws Exception {
+        renderPlayerEndAt(name, W, H, null);
+    }
+
+    private void renderPlayerEndAt(String name, int w, int h, String qualifiers) throws Exception {
+        if (qualifiers != null) RuntimeEnvironment.setQualifiers(qualifiers);
+        Host.themeRes = R.style.Theme_Multiki_Player;
+        Host.binder = a -> {
+            a.setContentView(R.layout.activity_player);
+            View end = a.findViewById(R.id.end_actions);
+            if (end != null) end.setVisibility(View.VISIBLE);
+            View rest = a.findViewById(R.id.rest);
+            if (rest != null) rest.setVisibility(View.GONE);
+            View next = a.findViewById(R.id.btn_next);
+            if (next != null) next.setVisibility(View.VISIBLE);
+        };
+        try {
+            snap(name, w, h);
+        } finally {
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+        }
+    }
+
+    private void snap(String name) throws Exception {
+        snap(name, W, H);
+    }
+
+    private void snap(String name, int w, int h) throws Exception {
+        Host a = Robolectric.buildActivity(Host.class).setup().get();
+        save(a, name, w, h);
+        a.finish();
+    }
+
+    private void save(Activity a, String name) throws Exception {
+        save(a, name, W, H);
+    }
+
+    private void save(Activity a, String name, int w, int h) throws Exception {
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, w, h);
+        layoutDeep(root);
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, w, h);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        root.draw(canvas);
+        File f = new File(OUT, name + ".png");
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+        bmp.recycle();
+        if (f.length() < 1000) throw new AssertionError("empty shot " + name + " size " + f.length());
+    }
+
+    private static void layoutDeep(View v) {
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) layoutDeep(g.getChildAt(i));
+        }
+        v.measure(View.MeasureSpec.makeMeasureSpec(Math.max(1, v.getMeasuredWidth()), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(Math.max(1, v.getMeasuredHeight()), View.MeasureSpec.EXACTLY));
+        v.layout(v.getLeft(), v.getTop(), v.getRight(), v.getBottom());
+    }
+
+    private static void bindCover(ImageView iv, String file) {
+        File f = new File(COVERS, file);
+        if (!f.isFile()) return;
+        Bitmap b = BitmapFactory.decodeFile(f.getAbsolutePath());
+        if (b != null) iv.setImageBitmap(b);
+    }
+
+    static class Row {
+        final int type; final String cover; final String a; final String b;
+        Row(int type, String cover, String a, String b) { this.type = type; this.cover = cover; this.a = a; this.b = b; }
+    }
+
+    static class HomeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        final Activity a; final List<Row> rows;
+        HomeAdapter(Activity a, List<Row> rows) { this.a = a; this.rows = rows; }
+        @Override public int getItemViewType(int p) { return rows.get(p).type; }
+        @Override public int getItemCount() { return rows.size(); }
+        @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup p, int t) {
+            int res = t == 0 ? R.layout.item_home_hero : t == 1 ? R.layout.item_home_section
+                    : t == 3 ? R.layout.item_home_more : R.layout.item_home_tile;
+            return new RecyclerView.ViewHolder(LayoutInflater.from(p.getContext()).inflate(res, p, false)) {};
+        }
+        @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int p) {
+            Row r = rows.get(p);
+            if (r.type == 0) {
+                TextView lab = h.itemView.findViewById(R.id.hero_label);
+                TextView title = h.itemView.findViewById(R.id.hero_title);
+                if (lab != null) lab.setText(r.a);
+                if (title != null) title.setText(r.b);
+                ImageView poster = h.itemView.findViewById(R.id.play_poster);
+                if (poster != null) bindCover(poster, r.cover);
+            } else if (r.type == 1) {
+                TextView t = h.itemView instanceof TextView ? (TextView) h.itemView : null;
+                if (t != null) t.setText(r.a);
+            } else if (r.type == 3) {
+                // подпись уже в разметке
+            } else {
+                TextView t = h.itemView.findViewById(R.id.name);
+                if (t != null) t.setText(r.a);
+                ImageView poster = h.itemView.findViewById(R.id.poster);
+                if (poster != null) bindCover(poster, r.cover);
+            }
+        }
+    }
+
+    static class SeasonAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        final int n, sel;
+        SeasonAdapter(int n, int sel) { this.n = n; this.sel = sel; }
+        @Override public int getItemCount() { return n; }
+        @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup p, int t) {
+            return new RecyclerView.ViewHolder(LayoutInflater.from(p.getContext()).inflate(R.layout.item_season, p, false)) {};
+        }
+        @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int p) {
+            TextView chip = h.itemView.findViewById(R.id.chip);
+            TextView sub = h.itemView.findViewById(R.id.chip_sub);
+            if (chip != null) chip.setText(String.valueOf(p + 1));
+            if (sub != null) sub.setText("сезон");
+            boolean on = p == sel;
+            h.itemView.setSelected(on);
+            if (chip != null) chip.setTextColor(h.itemView.getResources().getColor(on ? R.color.text_light : R.color.text));
+            if (sub != null) sub.setTextColor(h.itemView.getResources().getColor(on ? R.color.text_light : R.color.muted));
+        }
+    }
+
+    static class EpisodeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        @Override public int getItemCount() { return 12; }
+        @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup p, int t) {
+            return new RecyclerView.ViewHolder(LayoutInflater.from(p.getContext()).inflate(R.layout.item_episode, p, false)) {};
+        }
+        @Override public void onBindViewHolder(RecyclerView.ViewHolder h, int p) {
+            TextView num = h.itemView.findViewById(R.id.ep_num);
+            if (num != null) { num.setText(String.valueOf(p + 1)); num.setVisibility(View.VISIBLE); }
+            ImageView thumb = h.itemView.findViewById(R.id.thumb);
+            if (thumb != null) bindCover(thumb, String.format("ep_fiksiki_%02d.jpg", p + 1));
+        }
+    }
+
+    private static void copy(String from, String to) throws Exception {
+        java.nio.file.Files.copy(new File(OUT, from + ".png").toPath(), new File(OUT, to + ".png").toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+}

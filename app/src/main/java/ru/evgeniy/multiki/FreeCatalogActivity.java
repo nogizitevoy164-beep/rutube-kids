@@ -1,0 +1,141 @@
+package ru.evgeniy.multiki;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public class FreeCatalogActivity extends AppCompatActivity {
+    private final List<FreeFilm> films = new ArrayList<>();
+    private final Map<String, Long> jobs = new HashMap<>();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Adapter adapter;
+    private final Runnable poll = new Runnable() {
+        @Override public void run() {
+            adapter.notifyDataSetChanged();
+            if (!jobs.isEmpty()) main.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_free);
+        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        ((TextView) findViewById(R.id.intro)).setText(FreeFilm.intro(this));
+        ((TextView) findViewById(R.id.honesty)).setText(FreeFilm.honesty(this));
+        films.addAll(FreeFilm.all(this));
+        RecyclerView list = findViewById(R.id.list);
+        list.setLayoutManager(new LinearLayoutManager(this));
+        adapter = new Adapter();
+        list.setAdapter(adapter);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        adapter.notifyDataSetChanged();
+    }
+
+    @Override protected void onDestroy() {
+        main.removeCallbacks(poll);
+        super.onDestroy();
+    }
+
+    private void startDownload(FreeFilm film) {
+        ParentGate.ask(this, () -> {
+            try {
+                long id = LegalDownloads.enqueue(this, film);
+                jobs.put(film.id, id);
+                Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show();
+                main.removeCallbacks(poll);
+                main.post(poll);
+                adapter.notifyDataSetChanged();
+            } catch (Exception e) {
+                Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void play(FreeFilm film) {
+        File f = LegalDownloads.targetFile(film);
+        if (!f.isFile()) return;
+        Episode e = new Episode(Uri.fromFile(f).toString(), film.title, film.poster,
+                film.durationSec, 0, 0, 0, "local");
+        ArrayList<Episode> one = new ArrayList<>();
+        one.add(e);
+        Intent i = new Intent(this, LocalPlayerActivity.class);
+        i.putExtra("episodes", one);
+        i.putExtra("index", 0);
+        startActivity(i);
+    }
+
+    class Adapter extends RecyclerView.Adapter<Adapter.H> {
+        @NonNull @Override
+        public H onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new H(getLayoutInflater().inflate(R.layout.item_free, parent, false));
+        }
+
+        @Override public void onBindViewHolder(@NonNull H h, int position) {
+            FreeFilm f = films.get(position);
+            h.name.setText(f.title);
+            String size = f.bytes > 0 ? String.format(Locale.US, "%.0f МБ", f.bytes / 1_000_000.0) : "";
+            h.meta.setText(f.year + " · " + f.language + " · " + AgeBand.shortLabel(f.ageBand)
+                    + (size.isEmpty() ? "" : " · " + size));
+            h.license.setText(f.license + " · " + f.sourceName + "\n" + f.attribution);
+            h.note.setText(f.note);
+            ImageLoader.get().load(h.poster, f.poster);
+            boolean have = LegalDownloads.isDownloaded(f);
+            Long job = jobs.get(f.id);
+            String st = job == null ? "" : LegalDownloads.statusText(FreeCatalogActivity.this, job);
+            if (have) {
+                h.btn.setText(R.string.watch);
+                h.btn.setOnClickListener(v -> play(f));
+            } else if (st.contains("Скачиваем") || st.contains("Пауза")) {
+                h.btn.setText(st);
+                h.btn.setOnClickListener(null);
+            } else if (st.contains("Не получилось")) {
+                h.btn.setText(R.string.retry);
+                h.btn.setOnClickListener(v -> startDownload(f));
+            } else {
+                h.btn.setText(R.string.download);
+                h.btn.setOnClickListener(v -> startDownload(f));
+            }
+        }
+
+        @Override public int getItemCount() { return films.size(); }
+
+        class H extends RecyclerView.ViewHolder {
+            final ImageView poster;
+            final TextView name, meta, license, note;
+            final Button btn;
+            H(View v) {
+                super(v);
+                poster = v.findViewById(R.id.poster);
+                name = v.findViewById(R.id.name);
+                meta = v.findViewById(R.id.meta);
+                license = v.findViewById(R.id.license);
+                note = v.findViewById(R.id.note);
+                btn = v.findViewById(R.id.btn_download);
+            }
+        }
+    }
+}

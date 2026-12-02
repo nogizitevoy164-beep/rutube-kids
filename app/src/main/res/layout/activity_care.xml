@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/care_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/care_title"
+            android:textColor="@color/text"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/question"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:minHeight="64dp"
+            android:textColor="@color/text"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+
+        <TextView
+            android:id="@+id/praise"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:textColor="@color/text"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/emotion_prompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/emotion_hero"
+            android:textColor="@color/text"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/emotions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView android:id="@+id/e_joy" android:layout_width="0dp" android:layout_height="88dp" android:layout_weight="1" android:gravity="center" android:text="😊" android:textSize="42sp" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Радость" />
+            <TextView android:id="@+id/e_calm" android:layout_width="0dp" android:layout_height="88dp" android:layout_weight="1" android:gravity="center" android:text="😌" android:textSize="42sp" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Спокойствие" />
+            <TextView android:id="@+id/e_sad" android:layout_width="0dp" android:layout_height="88dp" android:layout_weight="1" android:gravity="center" android:text="😢" android:textSize="42sp" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Грусть" />
+            <TextView android:id="@+id/e_mad" android:layout_width="0dp" android:layout_height="88dp" android:layout_weight="1" android:gravity="center" android:text="😠" android:textSize="42sp" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Злость" />
+            <TextView android:id="@+id/e_wow" android:layout_width="0dp" android:layout_height="88dp" android:layout_weight="1" android:gravity="center" android:text="😮" android:textSize="42sp" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Удивление" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_predict_ok"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/accent"
+            android:text="@string/predict_ok"
+            android:textColor="@color/text_light"
+            android:textSize="20sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btn_move"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="@color/rest"
+            android:text="@string/choice_move"
+            android:textColor="@color/text_light"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/btn_craft"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/accent"
+            android:text="@string/choice_craft"
+            android:textColor="@color/text_light"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/craft_task"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:textColor="@color/text"
+            android:textSize="20sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btn_photo"
+            android:layout_width="match_parent"
+            android:layout_height="112dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/make"
+            android:text="@string/craft_photo"
+            android:textColor="@color/text_light"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btn_ready"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/accent"
+            android:text="@string/care_ready"
+            android:textColor="@color/text_light"
+            android:textSize="20sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btn_speak"
+            android:layout_width="wrap_content"
+            android:layout_height="64dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/accent"
+            android:minWidth="200dp"
+            android:text="@string/care_speak"
+            android:textColor="@color/text_light"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btn_another"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="@color/accent"
+            android:text="@string/care_another"
+            android:textColor="@color/text_light"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/btn_play"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/rest"
+            android:text="@string/care_play"
+            android:textColor="@color/text_light"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/play_idea"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:textColor="@color/text"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/parent_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:textColor="@color/muted"
+            android:textSize="15sp" />
+    </LinearLayout>
+</ScrollView>

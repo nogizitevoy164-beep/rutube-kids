@@ -1,0 +1,120 @@
+From: AdLog module (не применять автоматически: параллельно меняется UI app/src)
+Subject: Встройка журнала рекламы (без скрытия и без прокси рекламы)
+
+ВНИМАНИЕ: этот патч не применялся. Другая работа сейчас меняет UI app/src
+(иконки, сад, каталог). Сверяйте контекст и переносите куски вручную.
+Ничего в ФАС не отправляется. Рекламу не скрывать и не модифицировать.
+shouldInterceptRequest для «перехвата VAST» не использовать: повторная
+выдача тела была бы проксированием потока плеера.
+
+============================================================
+1) app/build.gradle — зависимость (после встройки модуля, см. INTEGRATION.md)
+============================================================
++    implementation project(':adlog')
+
+============================================================
+2) settings.gradle проекта (корень kids_cartoons) — подключить модуль
+============================================================
++include ':adlog'
+
+============================================================
+3) app/src/main/res/xml/file_paths.xml
+============================================================
+ <?xml version="1.0" encoding="utf-8"?>
+ <paths>
+     <files-path name="creations" path="creations/" />
++    <files-path name="adlog_exports" path="adlog/exports/" />
+ </paths>
+
+============================================================
+4) app/src/main/res/values/strings.xml (имена можно поменять)
+============================================================
++    <string name="adlog_row">Журнал рекламы</string>
++    <string name="adlog_row_sub">Локальные записи показов и черновик обращения в ФАС. Никуда само не отправляется.</string>
++    <string name="adlog_export">Сохранить и поделиться</string>
++    <string name="adlog_empty">Пока нет записей — они появляются, когда ребёнок смотрит серию и плеер показывает рекламу.</string>
++    <string name="adlog_done">Готово: JSON, CSV, ZIP с VAST и черновик жалобы. Выберите, куда сохранить. В ФАС ничего не отправлено.</string>
+
+============================================================
+5) PlayerActivity.java
+============================================================
+В loadCurrent() к URL iframe добавить официальный параметр
+getPlayOptions=advert (документация embed; в этом исследовании живой
+WebView с ним не прогоняли). Существующие autoplay/skinColor не убирать.
+
+-                + "?autoplay=true&skinColor=ff7a18" + (pendingSeek >= 5 ? ("&t=" + pendingSeek) : "")
++                + "?autoplay=true&skinColor=ff7a18&getPlayOptions=advert" + (pendingSeek >= 5 ? ("&t=" + pendingSeek) : "")
+
+Поля и создание контроллера (рядом с WatchTimer):
+
++    private AdLogController adLog;
++
++    // в onCreate, после создания WebView/таймера:
++    adLog = AndroidAdLog.create(this);
+
+В loadCurrent() после выбора Episode e:
+
++        if (adLog != null) {
++            String showTitle = showId;
++            try {
++                ShowItem s = Catalog.load(this).byId(showId);
++                if (s != null && s.title != null && !s.title.isEmpty()) showTitle = s.title;
++            } catch (Exception ignored) {}
++            // e.id в плеере — rutube video id; отдельного внутреннего id серии нет
++            adLog.setShow(new ShowContext(showId, showTitle, e.id, e.title, e.id, e.age));
++        }
+
+В handleEvent() сразу после разбора JSONObject d (до switch), не меняя
+существующие ветки adStart/adEnd/rollState и флаг advertising:
+
++        if (adLog != null) adLog.onPlayerEvent(type, data);
+
+Импорты:
+
++import ru.evgeniy.multiki.adlog.AdLogController;
++import ru.evgeniy.multiki.adlog.AndroidAdLog;
++import ru.evgeniy.multiki.adlog.ShowContext;
+
+Скопировать в app (рядом с остальными классами или оставить в модуле,
+подключив android-исходники):
+  adlog/src/android/java/.../AndroidAdLog.java
+  adlog/src/android/java/.../AdLogShare.java
+
+НЕ делать:
+- shouldInterceptRequest, который читает и заново отдаёт VAST/HLS;
+- скрытие или подмену рекламы;
+- GET шаблонов url_template с макросами {{…}};
+- загрузку MediaFile / HLS / Impression-пикселей;
+- отправку куда-либо без явного share родителем.
+
+============================================================
+6) ParentHubActivity.java — ряд только в кабинете (уже за ParentGate:
+вход в кабинет из ChildChrome идёт через ParentGate.ask).
+Дополнительный ParentGate на экспорт не обязателен, но допустим.
+============================================================
+В onCreate после ряда «О приложении»:
+
++        addChevron(rows, R.string.sym_info, R.string.adlog_row, getString(R.string.adlog_row_sub),
++                v -> ParentGate.ask(this, this::exportAdLog));
+
++    private void exportAdLog() {
++        new Thread(() -> {
++            try {
++                File zip = AdLogShare.exportReports(this);
++                File dir = zip.getParentFile();
++                File md = new File(dir, "ЖАЛОБА_ФАС_черновик.md");
++                File docx = new File(dir, "ЖАЛОБА_ФАС_черновик.docx");
++                runOnUiThread(() -> startActivity(AdLogShare.shareReports(this, zip, md, docx)));
++            } catch (Exception e) {
++                runOnUiThread(() -> new AlertDialog.Builder(this)
++                        .setMessage(e.getMessage() == null ? "Не удалось собрать журнал" : e.getMessage())
++                        .setPositiveButton(android.R.string.ok, null)
++                        .show());
++            }
++        }, "adlog-export").start();
++    }
+
++import ru.evgeniy.multiki.adlog.AdLogShare;
++import java.io.File;
+
+Название шоу: Catalog.load(this).byId(showId). Если каталог в этот момент недоступен — showTitle=showId.

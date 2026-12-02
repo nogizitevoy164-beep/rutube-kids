@@ -1,0 +1,31 @@
+{
+  "advert": {
+    "video": {
+      "rule_id": 3057,
+      "ad_breaks": [
+        {
+          "name": "preroll1",
+          "type": "preroll",
+          "url_templates": [
+            {
+              "priority": 1,
+              "url_template": "https://playoptions.rutube.ru/adfoxsdk?ownerId=277740"
+            },
+            {
+              "priority": 2,
+              "url_template": "https://a.rutube.ru/api/v1/ad?pub_id=Rutube"
+            }
+          ],
+          "one_time_starts": [
+            0
+          ],
+          "repeat": {
+            "start": 0,
+            "interval": 0,
+            "count": 1
+          }
+        }
+      ]
+    }
+  }
+}

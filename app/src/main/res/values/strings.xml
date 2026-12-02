@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Мультики</string>
+    <string name="for_you">Для тебя</string>
+    <string name="search_hint">Найти мультик</string>
+    <string name="settings">Настройки</string>
+    <string name="parent_gate_title">Это раздел для родителей</string>
+    <string name="parent_gate_question">Сколько будет %1$d × %2$d?</string>
+    <string name="parent_gate_ok">Готово</string>
+    <string name="parent_gate_cancel">Назад</string>
+    <string name="parent_gate_wrong">Не получилось, попробуйте ещё раз</string>
+    <string name="rest_title">Пора отдохнуть</string>
+    <string name="rest_text">Пора немного отдохнуть. Ты был внимательный. Можно порисовать, повторить движение или просто посидеть с взрослым. Если нужно смотреть ещё, позовите взрослого.</string>
+    <string name="rest_unlock">Открыть родителям</string>
+    <string name="timer_label">Сколько можно смотреть</string>
+    <string name="timer_20">20 минут</string>
+    <string name="timer_30">30 минут</string>
+    <string name="timer_45">45 минут</string>
+    <string name="about_title">О приложении</string>
+    <string name="about_text">Простые мультфильмы с официальных каналов RUTUBE для малышей. Главный экран «Для тебя» подбирает сериалы по оценкам 👍/👎 и досмотрам — всё только на этом телефоне. В самом приложении нет рекламы, баннеров и рекомендаций чужих видео. Смотрим через официальный плеер RUTUBE: если у ролика есть реклама площадки (пре-ролл), она может появиться — мы её не отключаем и не обходим. После серии можно поставить оценку и выбрать следующую из нашего списка. Раздел «На телефоне» показывает только те файлы, которые вы сами положили в папку; приложение ничего не скачивает. Раздел «Скачать бесплатно и законно» предлагает только ролики с явной свободной лицензией (CC или общественное достояние); советская классика без такой лицензии туда не входит. Скачивание — в папку «На телефоне», сами мы ничего заранее не качаем. Рекламу официального плеера RUTUBE мы не скрываем и не перекрываем: это запрещено правилами площадки. Если нужна среда совсем без рекламы площадки, в настройках есть режим «Только без рекламы» — тогда показываются только локальные файлы и свободные загрузки. Приложение ничего не собирает и никуда само не переходит.</string>
+    <string name="empty">Пока ничего не нашлось</string>
+    <string name="all_watched">Все серии из списка уже просмотрены. Родитель может показать их снова в настройках.</string>
+    <string name="error_network">Нет сети или RUTUBE не ответил. Проверьте интернет и попробуйте ещё раз.</string>
+    <string name="retry">Ещё раз</string>
+    <string name="loading">Загружаем…</string>
+    <string name="episodes">Серии</string>
+    <string name="on_phone">На телефоне</string>
+    <string name="pick_folder">Выбрать папку</string>
+    <string name="folder_default">Папка по умолчанию: %1$s. Положите туда видео или выберите другую папку.</string>
+    <string name="folder_chosen">Выбрана папка на телефоне.</string>
+    <string name="empty_local">В этой папке пока нет видео. Положите файлы в Movies/Мультики или попросите взрослого выбрать папку.</string>
+    <string name="error_folder">Не получилось открыть папку.</string>
+    <string name="error_play">Не получилось включить это видео.</string>
+    <string name="watched_section">Просмотренное</string>
+    <string name="hide_watched">Скрывать уже просмотренные серии</string>
+    <string name="reset_watched">Сбросить просмотренное</string>
+    <string name="watched_reset">Список просмотренного очищен</string>
+    <string name="how_was_it">Как серия?</string>
+    <string name="liked">Нравится!</string>
+    <string name="disliked">Понятно</string>
+    <string name="recommended">Ещё серии</string>
+    <string name="watched_mark">Просмотрено</string>
+    <string name="row_continue">Продолжить</string>
+    <string name="row_shows">Сериалы</string>
+    <string name="search_results">Нашли</string>
+    <string name="free_legal">Скачать бесплатно и законно</string>
+    <string name="download">Скачать</string>
+    <string name="watch">Смотреть</string>
+    <string name="download_started">Скачивание началось. Файл появится в разделе «На телефоне».</string>
+    <string name="download_failed">Не получилось начать скачивание. Проверьте интернет и место на телефоне.</string>
+    <string name="age_section">Возраст ребёнка</string>
+    <string name="age_02">0–2 года</string>
+    <string name="age_34">3–4 года</string>
+    <string name="age_56">5–6 лет</string>
+    <string name="ads_section">Реклама</string>
+    <string name="ads_explain">Рекламу в официальном плеере RUTUBE нельзя отключать или перекрывать — так устроены правила площадки. Режим ниже не вырезает рекламу, а показывает только ролики с телефона и свободные файлы без плеера RUTUBE.</string>
+    <string name="ads_free_only">Только без рекламы (файлы на телефоне)</string>
+    <string name="ads_free_title">Без рекламы</string>
+    <string name="ads_free_hint">В этом режиме видны только файлы на телефоне и раздел свободных загрузок. Сериалы RUTUBE скрыты, потому что в их плеере может быть реклама площадки.</string>
+    <string name="ad_playing_status">Реклама · продолжим автоматически</string>
+
+    <string name="continue_episode">Продолжить: серия</string>
+    <string name="next_episode">Следующая серия</string>
+    <string name="garden_title">Дерево любимых</string>
+    <string name="garden_add">Посадить мультик</string>
+    <string name="eye_done">Ты постарался!</string>
+    <string name="eye_skip_parent">Пропустить (для родителя, долгое нажатие)</string>
+    <string name="eye_section">Разминка для глаз</string>
+    <string name="eye_explain">Каждые 15–20 минут просмотра приложение ставит короткую паузу на 30–60 секунд: посмотреть вдаль, проследить глазками за бабочкой, поморгать и прикрыть глазки ладошками. Это игровая пауза по мотивам правила 20-20-20 и гигиенических норм, а не медицинская рекомендация и не лечение. Она не заменяет прогулку и не увеличивает «разрешённое» экранное время.</string>
+    <string name="eye_off">Не запускать по таймеру</string>
+    <string name="eye_15">Каждые 15 минут</string>
+    <string name="eye_20">Каждые 20 минут</string>
+    <string name="eye_between">Также между сериями</string>
+    <string name="tts_title">Озвучивать названия</string>
+    <string name="profiles_title">Профили детей</string>
+    <string name="profile_add">Добавить профиль</string>
+    <string name="favorite">В любимые</string>
+    <string name="garden_open">Дерево любимых</string>
+
+    <string name="care_title">Давай остановимся</string>
+    <string name="care_ritual_title">Пора отдохнуть</string>
+    <string name="care_speak">Скажи ещё раз</string>
+    <string name="care_another">Ещё одну серию</string>
+    <string name="care_play">Поиграем</string>
+    <string name="collections">Учимся</string>
+    <string name="collection_colors">Цвета</string>
+    <string name="collection_count">Счёт</string>
+    <string name="collection_letters">Буквы</string>
+    <string name="collection_pdd">ПДД</string>
+    <string name="collection_empty">В белом списке пока нет сериалов для этой подборки. Чужие ролики мы не подставляем.</string>
+    <string name="collection_pdd_empty">В официальном белом списке и в свободном каталоге пока нет проверенных серий про ПДД. Мы не добавляем случайные ролики из поиска.</string>
+    <string name="calm_pace">Спокойный темп</string>
+    <string name="week_report">Недельный отчёт</string>
+    <string name="week_report_empty">За последние дни просмотров в журнале ещё нет.</string>
+    <string name="autoplay_section">Пауза между сериями</string>
+    <string name="autoplay_explain">После одной или двух серий подряд приложение останавливается и предлагает выбрать: ещё одну серию или игру без экрана. Бесконечно серии сами не идут. Это помогает не «зависнуть» в просмотре.</string>
+    <string name="autoplay_1">Пауза после каждой серии</string>
+    <string name="autoplay_2">Пауза после двух серий</string>
+    <string name="tap_lock_title">Блокировать случайные нажатия в плеере</string>
+    <string name="tap_lock_explain">По умолчанию выключено, чтобы не мешать плееру и рекламе RUTUBE (кнопку «Пропустить» мы не перекрываем). Если включить, во время серии случайные нажатия не срабатывают; взрослый снимает блок долгим нажатием. Во время рекламы слой всегда скрыт.</string>
+    <string name="choice_title">Сначала разминка или рисунок?</string>
+    <string name="choice_move">Сначала разминка</string>
+    <string name="choice_craft">Сначала рисунок</string>
+    <string name="emotion_hero">Как себя чувствовал герой?</string>
+    <string name="emotion_you">А ты как себя чувствуешь?</string>
+    <string name="predict_ask">А что будет дальше? Как ты думаешь?</string>
+    <string name="predict_ok">Я подумал</string>
+    <string name="creations_title">Галерея творений</string>
+    <string name="creations_add">Сфотографировать поделку</string>
+    <string name="creations_empty">Пока нет фото. Сделай поделку и нажми на большую камеру.</string>
+    <string name="creations_private">Фото хранятся только на этом устройстве, в папке приложения, и никуда не отправляются.</string>
+    <string name="creations_delete">Удалить это фото? Это сделает взрослый.</string>
+    <string name="delete">Удалить</string>
+    <string name="move_title">Двигаемся</string>
+    <string name="move_done">Ты постарался! Дальше</string>
+    <string name="ritual_morning">Что сегодня создадим?</string>
+    <string name="ritual_evening">Что у тебя сегодня получилось?</string>
+    <string name="ritual_open">Ритуал дня</string>
+    <string name="craft_photo">📷  Сфоткать результат</string>
+    <string name="care_ready">Готово</string>
+    <string name="parent_hub">Для мамы и папы</string>
+    <string name="back">Назад</string>
+    <string name="play_now">Смотрим</string>
+    <string name="play_empty">Пока нет мультика. Попроси взрослого выбрать сериал.</string>
+    <string name="psychology_note">Приложение старается не удерживать ребёнка у экрана и предлагает паузы, вопросы и игру рядом. Это не замена консультации педиатра, психолога или дефектолога. Подробнее: docs/ПСИХОЛОГИЯ.md в исходниках.</string>
+    <string name="garden_hint_voice">Нажми на картинку на дереве, и мультик начнётся.</string>
+    <string name="home_continue">Продолжить</string>
+    <string name="home_start">Начать смотреть</string>
+    <string name="nav_home">Дом</string>
+    <string name="nav_tree">Сад</string>
+    <string name="nav_make">Творения</string>
+    <string name="nav_parent">Взрослым</string>
+    <string name="ad_wait_voice">Подожди чуть-чуть, сейчас начнётся мультик.</string>
+    <string name="photo_big">Сфоткать поделку</string>
+    <string name="care_breaks_title">Паузы с заданиями после серий</string>
+    <string name="care_breaks_explain">Вопросы об эмоциях, зарядка и поделка после 1–2 серий. По умолчанию выключено.</string>
+
+    <string name="parent_catalog_title">Белый список</string>
+    <string name="parent_cabinet">Взрослым</string>
+    <string name="parent_cabinet_sub">Кабинет родителя</string>
+    <string name="night_title">Спокойной ночи</string>
+    <string name="night_explain">Тёмная спокойная тема</string>
+    <string name="timer_row">Таймер</string>
+    <string name="timer_row_off">Таймер выключен</string>
+    <string name="timer_row_on">Остановить через %d минут</string>
+    <string name="eye_row">Разминка для глаз</string>
+    <string name="eye_row_off">Напоминание родителю</string>
+    <string name="whitelist_row">Белый список</string>
+    <string name="whitelist_row_sub">Только выбранные сериалы</string>
+    <string name="about_row">О приложении</string>
+    <string name="about_row_sub">Мультики 1.5.1</string>
+    <string name="offline_title">Нет сети</string>
+    <string name="offline_text">Мультик появится, когда интернет вернётся</string>
+    <string name="offline_retry">Попробовать</string>
+    <string name="garden_empty_title">Пока пусто</string>
+    <string name="garden_empty_text">Выбери мультик на главной — здесь вырастет деревце</string>
+    <string name="garden_to_heroes">К героям</string>
+    <string name="creations_empty_title">Пока нет фото</string>
+    <string name="creations_empty_text">Собери поделку и нажми большую кнопку</string>
+    <string name="season_label">сезон</string>
+    <string name="next_kicker">Дальше</string>
+    <string name="next_series">Следующая серия</string>
+    <string name="heroes">Герои</string>
+    <string name="home_heroes">Герои</string>
+    <string name="garden_empty_voice">Это сад любимых мультиков. Пока пусто. Посади мультик, когда захочешь.</string>
+    <string name="sym_home" translatable="false">&#xE88A;</string>
+    <string name="sym_park" translatable="false">&#xEA63;</string>
+    <string name="sym_palette" translatable="false">&#xE3B7;</string>
+    <string name="sym_lock" translatable="false">&#xE88D;</string>
+    <string name="sym_play" translatable="false">&#xE037;</string>
+    <string name="sym_back" translatable="false">&#xE5C4;</string>
+    <string name="sym_close" translatable="false">&#xE14C;</string>
+    <string name="sym_camera" translatable="false">&#xE3B0;</string>
+    <string name="sym_wifi_off" translatable="false">&#xE648;</string>
+    <string name="sym_replay" translatable="false">&#xE042;</string>
+    <string name="sym_timer" translatable="false">&#xE425;</string>
+    <string name="sym_night" translatable="false">&#xE51C;</string>
+    <string name="sym_extension" translatable="false">&#xE87B;</string>
+    <string name="sym_eye" translatable="false">&#xEA78;</string>
+    <string name="sym_list" translatable="false">&#xE6B1;</string>
+    <string name="sym_info" translatable="false">&#xE88E;</string>
+    <string name="sym_chevron" translatable="false">&#xE409;</string>
+    <string name="sym_add" translatable="false">&#xE145;</string>
+
+    <string name="more_shows">Ещё мультики</string>
+    <string name="more_shows_hint">Все серии из белого списка. Скрытые родителем и не по возрасту не показываем.</string>
+    <string name="like">Нравится</string>
+    <string name="end_next_short">Дальше</string>
+    <string name="dislike">Нет</string>
+    <string name="session_warn">Скоро закончим смотреть. Досмотрим эту серию, и потом пойдём играть.</string>
+    <string name="session_last">Это последняя серия на сейчас.</string>
+    <string name="session_end_title">Ты внимательно смотрел</string>
+    <string name="session_end_text">Это большое старание. Давай теперь сделаем что-нибудь руками или чуть разомнём глазки.</string>
+    <string name="session_to_garden">В сад</string>
+    <string name="session_to_eyes">Разминка для глаз</string>
+    <string name="session_to_play">Пойти играть</string>
+    <string name="session_soft">Досмотреть серию до конца</string>
+    <string name="session_one">Одна серия и всё</string>
+    <string name="timer_row_watch">Смотрим %d минут</string>
+    <string name="distance_row">Расстояние до экрана</string>
+    <string name="distance_row_off">Выключено. Камера не включается.</string>
+    <string name="distance_row_on">Включено. Напоминаем отодвинуть телефон, без страха.</string>
+    <string name="distance_title">Расстояние до экрана</string>
+    <string name="distance_hint">Отодвинь телефон чуть-чуть</string>
+    <string name="distance_pause">Подождём и отодвинем. Мультик на паузе.</string>
+    <string name="distance_privacy">Всё считается только на этом телефоне, кадры не сохраняем. Без калибровки ошибка часто 20–40%. Это не норма СанПиН 50 см и не лечение глаз. Камера работает только во время просмотра, не во время рекламы.</string>
+    <string name="distance_calibrate">Калибровка: вытянутая рука</string>
+    <string name="adlog_row">Журнал рекламы</string>
+    <string name="adlog_row_sub">Локальные записи показов и черновик обращения в ФАС. Никуда само не отправляется.</string>
+    <string name="adlog_export">Сохранить и поделиться</string>
+    <string name="adlog_empty">Пока нет записей — они появляются, когда ребёнок смотрит серию и плеер показывает рекламу.</string>
+    <string name="adlog_done">Готово: JSON, CSV, ZIP с VAST и черновик жалобы. Выберите, куда сохранить. В ФАС ничего не отправлено.</string>
+    <string name="adlog_fail">Не получилось собрать журнал.</string>
+</resources>
+
+

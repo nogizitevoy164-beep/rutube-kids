@@ -1,0 +1,110 @@
+package ru.evgeniy.multiki;
+
+import android.content.Context;
+import android.media.MediaPlayer;
+import android.speech.tts.TextToSpeech;
+
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Подсказки интерфейса: готовые фразы — голос Piper denis (CC0),
+ * всё остальное (названия сериалов) — системный Android TTS.
+ * Клонирование голоса и модель onnx в приложение не входят.
+ */
+public class Speaker {
+    private static Speaker inst;
+    private final Context app;
+    private TextToSpeech tts;
+    private boolean ready;
+    private MediaPlayer player;
+    private static final Map<String, Integer> WAV = new LinkedHashMap<>();
+    static {
+        WAV.put("подожди чуть-чуть, сейчас начнётся мультик.", R.raw.voice_ad_wait);
+        WAV.put("продолжить", R.raw.voice_continue);
+        WAV.put("отодвинь телефон чуть-чуть.", R.raw.voice_distance);
+        WAV.put("отодвинь телефон чуть-чуть", R.raw.voice_distance);
+        WAV.put("сад", R.raw.voice_tab_garden);
+        WAV.put("дом", R.raw.voice_tab_home);
+        WAV.put("творения", R.raw.voice_tab_make);
+        WAV.put("скоро закончим смотреть. досмотрим эту серию, и потом пойдём играть.", R.raw.voice_session_warn);
+        WAV.put("это последняя серия на сейчас.", R.raw.voice_session_last);
+        WAV.put("ты внимательно смотрел. это большое старание. давай теперь сделаем что-нибудь руками или чуть разомнём глазки.", R.raw.voice_session_end);
+        WAV.put("ты внимательно смотрел", R.raw.voice_session_end);
+        WAV.put("ещё мультики", R.raw.voice_more_shows);
+        WAV.put("подождём и отодвинем. мультик на паузе.", R.raw.voice_distance_pause);
+        WAV.put("дерево любимых", R.raw.voice_garden_open);
+        WAV.put("это сад любимых мультиков. пока пусто. посади мультик, когда захочешь.", R.raw.voice_garden_empty);
+        WAV.put("нажми на картинку на дереве, и мультик начнётся.", R.raw.voice_garden_hint);
+        WAV.put("пока нет мультика. попроси взрослого выбрать сериал.", R.raw.voice_play_empty);
+    }
+
+    public static synchronized Speaker get(Context c) {
+        if (inst == null) inst = new Speaker(c.getApplicationContext());
+        return inst;
+    }
+
+    private Speaker(Context c) {
+        this.app = c;
+        tts = new TextToSpeech(c, status -> {
+            ready = status == TextToSpeech.SUCCESS;
+            if (!ready || tts == null) return;
+            Locale ru = new Locale("ru", "RU");
+            int r = tts.setLanguage(ru);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.setLanguage(Locale.getDefault());
+            }
+            tts.setSpeechRate(0.92f);
+        });
+    }
+
+    public void hint(String text) { speak(text); }
+
+    public void speak(String text) {
+        if (!Prefs.ttsEnabled(app)) return;
+        if (text == null || text.trim().isEmpty()) return;
+        Integer raw = matchWav(text);
+        if (raw != null) {
+            playWav(raw);
+            return;
+        }
+        if (!ready || tts == null) return;
+        try {
+            stopWav();
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "title");
+        } catch (Exception ignored) {}
+    }
+
+    private Integer matchWav(String text) {
+        String n = normalize(text);
+        Integer exact = WAV.get(n);
+        if (exact != null) return exact;
+        for (Map.Entry<String, Integer> e : WAV.entrySet()) {
+            if (n.equals(e.getKey()) || n.startsWith(e.getKey()) || e.getKey().startsWith(n)) return e.getValue();
+        }
+        return null;
+    }
+
+    private static String normalize(String text) {
+        return text.trim().toLowerCase(new Locale("ru", "RU")).replaceAll("\\s+", " ");
+    }
+
+    private void playWav(int raw) {
+        try {
+            if (tts != null && ready) tts.stop();
+            stopWav();
+            player = MediaPlayer.create(app, raw);
+            if (player == null) return;
+            player.setOnCompletionListener(mp -> stopWav());
+            player.start();
+        } catch (Exception ignored) {}
+    }
+
+    private void stopWav() {
+        if (player == null) return;
+        try { player.stop(); } catch (Exception ignored) {}
+        try { player.release(); } catch (Exception ignored) {}
+        player = null;
+    }
+}

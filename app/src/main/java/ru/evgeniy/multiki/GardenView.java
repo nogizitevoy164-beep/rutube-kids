@@ -1,0 +1,629 @@
+package ru.evgeniy.multiki;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.os.SystemClock;
+import android.util.AttributeSet;
+import android.view.MotionEvent;
+import android.view.VelocityTracker;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.OverScroller;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 1.5.1: «Живой сад» — сцена (небо, холмы, забор, тропа), крона-силуэт, яблоки-обложки
+ * с листьями. На дереве до 6 плодов, дальше вырастает новое. Пустой сад без дерева и без «+».
+ */
+public class GardenView extends View {
+    public interface Listener {
+        void onPlay(Favorites.Item item);
+        void onConfirm(Favorites.Item item);
+        void onRemoveRequest(Favorites.Item item);
+        void onDrop(Favorites.Item item, String shape);
+    }
+
+    static class Fruit {
+        Favorites.Item item;
+        TreeLayout.Slot slot;
+        boolean bud;
+    }
+
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint imgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final List<Fruit> fruits = new ArrayList<>();
+    private final Map<String, Bitmap> thumbs = new HashMap<>();
+    private Listener listener;
+    private int careCount;
+    private float treeGrow = 1f;
+    private int lastTrees = -1;
+    private List<Favorites.Item> grown = new ArrayList<>();
+    private List<Favorites.Item> buds = new ArrayList<>();
+    private TreeLayout.Orchard orchard;
+    private float plantScale = 1f;
+    private String plantId;
+    private float spark;
+    private Fruit pressed;
+    private float pressAnim = 1f;
+    private float scroll;
+    private float downX, downY, lastX;
+    private boolean dragging;
+    private final OverScroller scroller;
+    private VelocityTracker vt;
+    private final int touchSlop;
+    private final int longMs = ViewConfiguration.getLongPressTimeout() + 250;
+    private final float d;
+    private final Runnable longPress = () -> {
+        if (pressed != null && !dragging && listener != null) {
+            listener.onRemoveRequest(pressed.item);
+            pressed = null;
+            invalidate();
+        }
+    };
+
+    public GardenView(Context c) { this(c, null); }
+    public GardenView(Context c, AttributeSet a) { this(c, a, 0); }
+    public GardenView(Context c, AttributeSet a, int s) {
+        super(c, a, s);
+        d = getResources().getDisplayMetrics().density;
+        scroller = new OverScroller(c);
+        touchSlop = ViewConfiguration.get(c).getScaledTouchSlop();
+        setClickable(true);
+        setFocusable(true);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+    }
+
+    public void setListener(Listener l) { listener = l; }
+    public void setCareCount(int n) { careCount = Math.max(0, n); invalidate(); describe(); }
+
+    public void setGrown(List<Favorites.Item> items) {
+        grown = new ArrayList<>();
+        if (items != null) for (Favorites.Item it : items) if (it != null && Favorites.GROWN.equals(it.status)) grown.add(it);
+        layoutFruits();
+    }
+
+    public void setBuds(List<Favorites.Item> items) {
+        buds = items == null ? new ArrayList<>() : new ArrayList<>(items);
+        // Подсказок не больше трёх, чтобы не путать ребёнка.
+        if (buds.size() > 3) buds = new ArrayList<>(buds.subList(0, 3));
+        layoutFruits();
+    }
+
+    public void setThumb(String id, Bitmap b) {
+        if (id == null) return;
+        if (b == null) thumbs.remove(id); else thumbs.put(id, b);
+        invalidate();
+    }
+
+    public boolean isEmpty() { return grown.isEmpty() && buds.isEmpty(); }
+    public int treeCount() { return orchard == null ? 0 : orchard.trees; }
+
+    public void previewDrag(Favorites.Item item, float x, float y) {}
+    public void endPreview() {}
+    public boolean acceptDrop(float x, float y, Favorites.Item item) {
+        if (item == null) return false;
+        if (listener != null) listener.onDrop(item, Favorites.APPLE);
+        return true;
+    }
+
+    /** Анимация посадки: плод вырастает с пружиной, искры, сад прокручивается к нему. */
+    public void playPlant(String id) {
+        plantId = id;
+        Fruit f = find(id);
+        if (f != null) scrollToTree(f.slot.tree);
+        ValueAnimator a = ValueAnimator.ofFloat(0.1f, 1.22f, 0.94f, 1f);
+        a.setDuration(700);
+        a.addUpdateListener(v -> { plantScale = (float) v.getAnimatedValue(); invalidate(); });
+        a.start();
+        ValueAnimator s = ValueAnimator.ofFloat(1f, 0f);
+        s.setDuration(900);
+        s.addUpdateListener(v -> { spark = (float) v.getAnimatedValue(); invalidate(); });
+        s.start();
+    }
+
+    private Fruit find(String id) {
+        if (id == null) return null;
+        for (Fruit f : fruits) if (f.item != null && id.equals(f.item.id)) return f;
+        return null;
+    }
+
+    public void scrollToTree(int tree) {
+        if (orchard == null) return;
+        float target = clampScroll(orchard.treeCenterX(tree) - getWidth() / 2f);
+        scroller.forceFinished(true);
+        scroller.startScroll((int) scroll, 0, (int) (target - scroll), 0, 450);
+        postInvalidateOnAnimation();
+    }
+
+    private void layoutFruits() {
+        fruits.clear();
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) { invalidate(); describe(); return; }
+        List<Favorites.Item> all = new ArrayList<>(grown);
+        int grownN = all.size();
+        all.addAll(buds);
+        orchard = TreeLayout.orchard(all.size(), w, h, d);
+        for (int i = 0; i < orchard.slots.size() && i < all.size(); i++) {
+            Fruit f = new Fruit();
+            f.item = all.get(i);
+            f.slot = orchard.slots.get(i);
+            f.bud = i >= grownN || Favorites.BUD.equals(all.get(i).status);
+            fruits.add(f);
+        }
+        scroll = clampScroll(scroll);
+        int trees = orchard.trees;
+        if (lastTrees >= 0 && trees > lastTrees) {
+            android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0.35f, 1.1f, 1f);
+            a.setDuration(700);
+            a.addUpdateListener(v -> { treeGrow = (float) v.getAnimatedValue(); invalidate(); });
+            a.start();
+        } else if (trees <= lastTrees) {
+            treeGrow = 1f;
+        }
+        lastTrees = trees;
+        invalidate();
+        describe();
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        layoutFruits();
+    }
+
+    private void describe() {
+        int g = 0, b = 0;
+        for (Fruit f : fruits) { if (f.bud) b++; else g++; }
+        String t;
+        if (g == 0 && b == 0) t = "Сад любимых. Пока пусто. Выбери мультик на главной — здесь вырастет деревце.";
+        else t = "Сад любимых. Мультиков: " + g + (b > 0 ? ", подсказок-цветков: " + b : "")
+                + ". Нажми на картинку, чтобы смотреть.";
+        setContentDescription(t);
+    }
+
+    @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.setClassName("android.widget.HorizontalScrollView");
+        info.setClickable(true);
+    }
+
+    private float offsetX() {
+        if (orchard == null) return 0f;
+        float w = getWidth();
+        if (orchard.contentW < w) return (w - orchard.contentW) / 2f;
+        return -scroll;
+    }
+
+    private float clampScroll(float v) {
+        if (orchard == null) return 0f;
+        float max = Math.max(0f, orchard.contentW - getWidth());
+        return Math.max(0f, Math.min(max, v));
+    }
+
+    @Override public void computeScroll() {
+        if (scroller.computeScrollOffset()) {
+            scroll = clampScroll(scroller.getCurrX());
+            postInvalidateOnAnimation();
+        }
+    }
+
+    // ================= Рисование =================
+
+    @Override protected void onDraw(Canvas c) {
+        super.onDraw(c);
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return;
+        if (orchard == null) layoutFruits();
+        if (orchard == null) return;
+        boolean night = SunTheme.nightPalette(getContext());
+        drawSky(c, w, h, night);
+        float ox = offsetX();
+        c.save();
+        c.translate(ox, 0);
+        drawHills(c, w, h, night);
+        if (isEmpty() || orchard.trees == 0) {
+            // Луг уже нарисован; «Пока пусто» — оверлей, без ямы и без дерева.
+            c.restore();
+            return;
+        }
+        int stage = TreeLayout.growthStage(careCount);
+        for (int t = 0; t < orchard.trees; t++) {
+            float g = (t == orchard.trees - 1) ? treeGrow : 1f;
+            drawTree(c, orchard.treeCenterX(t), h, stage, g, night);
+        }
+        if (orchard.sapling) drawSapling(c, orchard.treeW * orchard.trees + orchard.treeW * 0.28f, h);
+        drawFlowers(c, h);
+        for (Fruit f : fruits) drawFruit(c, f);
+        if (spark > 0.02f) drawSpark(c);
+        c.restore();
+        if (orchard.trees > 1 || orchard.sapling) drawDots(c, w, h);
+    }
+
+    private void drawSky(Canvas c, int w, int h, boolean night) {
+        int top = night ? 0xFF1A1630 : 0xFF8ECFF5;
+        int bot = night ? 0xFF2A2450 : 0xFFE8F6FF;
+        paint.setShader(new LinearGradient(0, 0, 0, h, top, bot, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, paint);
+        paint.setShader(null);
+        if (night) {
+            paint.setColor(0x66F5C16C);
+            c.drawCircle(w - 64 * d, 58 * d, 36 * d, paint);
+            paint.setColor(0xFFF5C16C);
+            c.drawCircle(w - 64 * d, 58 * d, 22 * d, paint);
+        } else {
+            paint.setColor(0x55FFF59D);
+            c.drawCircle(w - 60 * d, 56 * d, 44 * d, paint);
+            paint.setColor(0xFFFFE082);
+            c.drawCircle(w - 60 * d, 56 * d, 28 * d, paint);
+            float t = (SystemClock.uptimeMillis() % 90000L) / 90000f;
+            drawCloud(c, (t * (w + 200 * d)) - 100 * d, 70 * d, 1f);
+            drawCloud(c, ((t + 0.5f) % 1f) * (w + 200 * d) - 100 * d, 130 * d, 0.7f);
+            postInvalidateDelayed(250);
+        }
+    }
+
+    private void drawCloud(Canvas c, float x, float y, float s) {
+        paint.setColor(0xEEFFFFFF);
+        c.drawCircle(x, y, 22 * d * s, paint);
+        c.drawCircle(x + 24 * d * s, y - 10 * d * s, 26 * d * s, paint);
+        c.drawCircle(x + 52 * d * s, y, 20 * d * s, paint);
+        c.drawRect(x, y, x + 52 * d * s, y + 18 * d * s, paint);
+    }
+
+    private void drawHills(Canvas c, int w, int h, boolean night) {
+        float gy = orchard.groundY;
+        float right = Math.max(w, orchard.contentW) + w;
+        float left = -w;
+        Path back = new Path();
+        back.moveTo(left, gy - 30 * d);
+        for (float x = left; x <= right; x += 220 * d) {
+            back.quadTo(x + 110 * d, gy - 80 * d, x + 220 * d, gy - 30 * d);
+        }
+        back.lineTo(right, h);
+        back.lineTo(left, h);
+        back.close();
+        paint.setColor(night ? 0xFF2F5A38 : 0xFFA5D6A7);
+        c.drawPath(back, paint);
+        paint.setShader(new LinearGradient(0, gy - 10 * d, 0, h,
+                night ? 0xFF3D7A46 : 0xFF7CB342,
+                night ? 0xFF245030 : 0xFF558B2F, Shader.TileMode.CLAMP));
+        Path front = new Path();
+        front.moveTo(left, gy);
+        for (float x = left; x <= right; x += 300 * d) {
+            front.quadTo(x + 150 * d, gy - 24 * d, x + 300 * d, gy);
+        }
+        front.lineTo(right, h);
+        front.lineTo(left, h);
+        front.close();
+        c.drawPath(front, paint);
+        paint.setShader(null);
+        // Заборчик позади деревьев
+        paint.setColor(night ? 0x996E4C32 : 0xB396704A);
+        paint.setStrokeWidth(3 * d);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        float fy = gy - 36 * d;
+        c.drawLine(left, fy + 10 * d, right, fy + 10 * d, paint);
+        paint.setStyle(Paint.Style.FILL);
+        for (float x = left; x <= right; x += 18 * d) {
+            c.drawRect(x, fy, x + 3.5f * d, fy + 28 * d, paint);
+        }
+        // Тропинка только если есть дерево, иначе чистый луг.
+        if (!isEmpty() && orchard.trees > 0) {
+            paint.setColor(night ? 0x665C4630 : 0x8CB49660);
+            for (int t = 0; t < orchard.trees; t++) {
+                float tx = orchard.treeCenterX(t);
+                c.drawOval(new RectF(tx - 70 * d, gy - 6 * d, tx + 90 * d, gy + 22 * d), paint);
+            }
+        }
+    }
+
+    private void drawEmptyPlot(Canvas c, int w, int h) {
+        float gy = orchard.groundY;
+        float cx = w / 2f - offsetX();
+        paint.setColor(0xC0805C36);
+        c.drawOval(new RectF(cx - 48 * d, gy - 8 * d, cx + 48 * d, gy + 16 * d), paint);
+        paint.setColor(0xFF5A3C24);
+        c.drawCircle(cx, gy + 2 * d, 6 * d, paint);
+    }
+
+    private void drawTree(Canvas c, float tx, int h, int stage, float grow, boolean night) {
+        float cy = orchard.canopyCy;
+        float rx = orchard.canopyRx * (1.12f + 0.03f * stage) * grow;
+        float ry = orchard.canopyRy * (1.18f + 0.03f * stage) * grow;
+        float base = orchard.groundY + 6 * d;
+        float trunkW = Math.max(14 * d, rx * 0.15f) * (0.6f + 0.4f * grow);
+        paint.setColor(0x33000000);
+        c.drawOval(new RectF(tx - rx * 0.7f, base - 8 * d, tx + rx * 0.7f, base + 10 * d), paint);
+        // Ствол
+        paint.setShader(new LinearGradient(tx - trunkW, 0, tx + trunkW, 0, 0xFF8D6E63, 0xFF5D4037, Shader.TileMode.CLAMP));
+        Path trunk = new Path();
+        trunk.moveTo(tx - trunkW * 1.1f, base + 4 * d);
+        trunk.cubicTo(tx - trunkW * 0.6f, cy + ry * 0.5f, tx - trunkW * 0.5f, cy + ry * 0.2f, tx - trunkW * 0.35f, cy);
+        trunk.lineTo(tx + trunkW * 0.35f, cy);
+        trunk.cubicTo(tx + trunkW * 0.5f, cy + ry * 0.2f, tx + trunkW * 0.6f, cy + ry * 0.5f, tx + trunkW * 1.1f, base + 4 * d);
+        trunk.close();
+        c.drawPath(trunk, paint);
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setColor(0xFF6D4C41);
+        paint.setStrokeWidth(trunkW * 0.42f);
+        c.drawLine(tx, cy + ry * 0.28f, tx - rx * 0.55f, cy - ry * 0.08f, paint);
+        c.drawLine(tx, cy + ry * 0.22f, tx + rx * 0.55f, cy - ry * 0.12f, paint);
+        paint.setStyle(Paint.Style.FILL);
+        // Силуэт кроны — одно дерево, не «брокколи из восьми кругов»
+        int deep = night ? 0xFF1E5A28 : 0xFF22682C;
+        int mid = night ? 0xFF2E7A3A : 0xFF2E8A38;
+        int lite = night ? 0xFF4C9A52 : 0xFF5FBE5A;
+        paint.setColor(deep);
+        c.drawOval(new RectF(tx - rx * 1.02f, cy - ry * 1.05f, tx + rx * 1.02f, cy + ry * 1.02f), paint);
+        paint.setColor(mid);
+        c.drawOval(new RectF(tx - rx * 0.72f, cy - ry * 1.18f, tx + rx * 0.72f, cy - ry * 0.15f), paint);
+        c.drawOval(new RectF(tx - rx * 1.12f, cy - ry * 0.35f, tx - rx * 0.12f, cy + ry * 0.72f), paint);
+        c.drawOval(new RectF(tx + rx * 0.12f, cy - ry * 0.35f, tx + rx * 1.12f, cy + ry * 0.72f), paint);
+        // Листья поверх силуэта
+        float leafR = Math.min(rx, ry) * 0.16f;
+        int[] cols = {mid, lite, night ? 0xFF3D8A44 : 0xFF43A047, night ? 0xFF6AAA66 : 0xFF81C784};
+        for (int i = 0; i < 36; i++) {
+            double a = i * 0.7 + i * 0.13;
+            float rad = (float) Math.sqrt((i % 7) / 6.5f);
+            float lx = tx + (float) Math.cos(a) * rx * rad * 0.92f;
+            float ly = cy + (float) Math.sin(a) * ry * rad * 0.92f;
+            paint.setColor(cols[i % cols.length]);
+            c.drawOval(new RectF(lx - leafR, ly - leafR * 0.65f, lx + leafR, ly + leafR * 0.65f), paint);
+        }
+        paint.setColor(0x33FFFFFF);
+        c.drawCircle(tx - rx * 0.35f, cy - ry * 0.55f, Math.min(rx, ry) * 0.16f, paint);
+    }
+
+    private void drawSapling(Canvas c, float x, int h) {
+        float base = orchard.groundY + 4 * d;
+        paint.setColor(0xC0805C36);
+        c.drawOval(new RectF(x - 28 * d, base - 6 * d, x + 28 * d, base + 10 * d), paint);
+        paint.setColor(0xFF6D4C41);
+        Path st = new Path();
+        st.moveTo(x - 5 * d, base);
+        st.lineTo(x, base - 56 * d);
+        st.lineTo(x + 5 * d, base);
+        st.close();
+        c.drawPath(st, paint);
+        paint.setColor(0xFF66BB6A);
+        c.drawOval(new RectF(x - 26 * d, base - 78 * d, x + 4 * d, base - 50 * d), paint);
+        paint.setColor(0xFF43A047);
+        c.drawOval(new RectF(x - 4 * d, base - 88 * d, x + 28 * d, base - 56 * d), paint);
+        paint.setColor(0xFF81C784);
+        c.drawCircle(x, base - 96 * d, 14 * d, paint);
+        // Искорки появления
+        paint.setColor(0xCCF5C16C);
+        for (int k = 0; k < 6; k++) {
+            double a = k * Math.PI / 3.0 + SystemClock.uptimeMillis() / 400.0;
+            c.drawCircle(x + (float) Math.cos(a) * 36 * d, base - 70 * d + (float) Math.sin(a) * 22 * d, 3.5f * d, paint);
+        }
+        postInvalidateDelayed(80);
+    }
+
+    private void drawFlowers(Canvas c, int h) {
+        int flowers = Math.min(18, careCount);
+        if (flowers <= 0) return;
+        float y = orchard.groundY + (h - orchard.groundY) * 0.45f;
+        float span = Math.max(getWidth(), orchard.contentW);
+        for (int i = 0; i < flowers; i++) {
+            float x = (i + 0.5f) * span / Math.max(1, flowers);
+            int col = (i % 3 == 0) ? 0xFFF06292 : (i % 3 == 1 ? 0xFFFFB74D : 0xFFBA68C8);
+            paint.setColor(col);
+            for (int k = 0; k < 5; k++) {
+                double a = k * Math.PI * 2 / 5;
+                c.drawCircle(x + (float) Math.cos(a) * 5 * d, y + (float) Math.sin(a) * 5 * d, 4 * d, paint);
+            }
+            paint.setColor(0xFFFFF176);
+            c.drawCircle(x, y, 3.5f * d, paint);
+        }
+    }
+
+    private void drawFruit(Canvas c, Fruit f) {
+        TreeLayout.Slot s = f.slot;
+        float scale = 1f;
+        if (plantId != null && f.item != null && plantId.equals(f.item.id)) scale = plantScale;
+        if (f == pressed) scale *= pressAnim;
+        float sway = (float) Math.sin(SystemClock.uptimeMillis() / 900.0 + s.index) * 2f * d;
+        float x = s.x + sway * 0.4f, y = s.y;
+        if (f.bud) {
+            scale *= 1f + 0.05f * (float) Math.sin(SystemClock.uptimeMillis() / 300.0 + s.index);
+        }
+        float r = s.r * scale;
+        // Тень
+        paint.setColor(0x33000000);
+        c.drawCircle(x + 2 * d, y + 4 * d, r * 1.02f, paint);
+        // Листья вокруг яблока
+        paint.setColor(0xFF3D9A4A);
+        c.save();
+        c.rotate(-40, x, y);
+        c.drawOval(new RectF(x - r * 1.15f, y - r * 0.38f, x - r * 0.35f, y + r * 0.38f), paint);
+        c.restore();
+        paint.setColor(0xFF2E7D32);
+        c.save();
+        c.rotate(35, x, y);
+        c.drawOval(new RectF(x + r * 0.3f, y - r * 0.34f, x + r * 1.12f, y + r * 0.34f), paint);
+        c.restore();
+        paint.setColor(0xFF66BB6A);
+        c.save();
+        c.rotate(200, x, y);
+        c.drawOval(new RectF(x - r * 1.02f, y - r * 0.28f, x - r * 0.25f, y + r * 0.28f), paint);
+        c.restore();
+        // Светлое кольцо и обложка
+        paint.setColor(0xFFFFF8E6);
+        c.drawCircle(x, y, r + 3 * d, paint);
+        Bitmap bm = (f.item != null) ? thumbs.get(f.item.id) : null;
+        drawCover(c, bm, x, y, r, f.bud ? 0.85f : 1f);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(2 * d);
+        paint.setColor(0x66FFFFFF);
+        c.drawArc(new RectF(x - r + 3 * d, y - r + 3 * d, x + r - 3 * d, y + r - 3 * d), 210, 90, false, paint);
+        paint.setStyle(Paint.Style.FILL);
+        // Стебелёк
+        paint.setColor(0xFF6D4C41);
+        paint.setStrokeWidth(2.5f * d);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(x, y - r - 1 * d, x + 3 * d, y - r - 8 * d, paint);
+        paint.setStyle(Paint.Style.FILL);
+        if (f.bud) {
+            // Метка «ещё не подтверждён»
+            paint.setColor(0xFFFF7A18);
+            c.drawCircle(x + r * 0.62f, y + r * 0.62f, r * 0.22f, paint);
+        }
+        postInvalidateDelayed(200);
+    }
+
+    private void drawCover(Canvas c, Bitmap bm, float x, float y, float rr, float alpha) {
+        if (bm == null) {
+            paint.setColor(0xFFFFF3E0);
+            c.drawCircle(x, y, rr, paint);
+            // Векторная «плей», не глиф шрифта — не превратиться в палочку.
+            paint.setColor(0xFFFF6B1A);
+            Path tri = new Path();
+            tri.moveTo(x - rr * 0.18f, y - rr * 0.32f);
+            tri.lineTo(x + rr * 0.38f, y);
+            tri.lineTo(x - rr * 0.18f, y + rr * 0.32f);
+            tri.close();
+            c.drawPath(tri, paint);
+            return;
+        }
+        c.save();
+        Path clip = new Path();
+        clip.addCircle(x, y, rr, Path.Direction.CW);
+        c.clipPath(clip);
+        float bw = bm.getWidth(), bh = bm.getHeight();
+        float sc = Math.max(2 * rr / bw, 2 * rr / bh);
+        float dw = bw * sc, dh = bh * sc;
+        imgPaint.setAlpha((int) (255 * alpha));
+        c.drawBitmap(bm, null, new RectF(x - dw / 2, y - dh / 2, x + dw / 2, y + dh / 2), imgPaint);
+        c.restore();
+    }
+
+    private void drawSpark(Canvas c) {
+        Fruit t = find(plantId);
+        if (t == null) return;
+        float prog = 1f - spark;
+        paint.setColor(((int) (spark * 255) << 24) | 0x00FFEB3B);
+        for (int k = 0; k < 10; k++) {
+            double a = k * Math.PI / 5;
+            float rr = t.slot.r * (1.1f + prog * 0.9f);
+            c.drawCircle(t.slot.x + (float) Math.cos(a) * rr, t.slot.y + (float) Math.sin(a) * rr, 5 * d * spark + 2 * d, paint);
+        }
+    }
+
+    private void drawDots(Canvas c, int w, int h) {
+        int n = orchard.trees;
+        float r = 5 * d, gap = 16 * d;
+        float total = (n - 1) * gap;
+        float x0 = w / 2f - total / 2f;
+        float y = 14 * d;
+        int cur = Math.round((scroll + w / 2f) / orchard.treeW - 0.5f);
+        for (int i = 0; i < n; i++) {
+            paint.setColor(i == cur ? 0xFFFF7A18 : 0x88FFFFFF);
+            c.drawCircle(x0 + i * gap, y, i == cur ? r * 1.3f : r, paint);
+        }
+    }
+
+    // ================= Касания =================
+
+    private Fruit hit(float x, float y) {
+        float cx = x - offsetX();
+        Fruit best = null;
+        float bestD = Float.MAX_VALUE;
+        for (Fruit f : fruits) {
+            float dx = cx - f.slot.x, dy = y - f.slot.y;
+            float lim = f.slot.r * 1.1f;
+            float d2 = dx * dx + dy * dy;
+            if (d2 <= lim * lim && d2 < bestD) { best = f; bestD = d2; }
+        }
+        return best;
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent ev) {
+        if (vt == null) vt = VelocityTracker.obtain();
+        vt.addMovement(ev);
+        float x = ev.getX(), y = ev.getY();
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                scroller.forceFinished(true);
+                downX = lastX = x; downY = y; dragging = false;
+                pressed = hit(x, y);
+                if (pressed != null) {
+                    animatePress(0.9f);
+                    getHandler().postDelayed(longPress, longMs);
+                }
+                getParent().requestDisallowInterceptTouchEvent(true);
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (!dragging && Math.abs(x - downX) > touchSlop) {
+                    dragging = true;
+                    getHandler().removeCallbacks(longPress);
+                    if (pressed != null) { pressed = null; animatePress(1f); }
+                }
+                if (dragging) {
+                    scroll = clampScroll(scroll - (x - lastX));
+                    invalidate();
+                }
+                lastX = x;
+                return true;
+            case MotionEvent.ACTION_UP: {
+                getHandler().removeCallbacks(longPress);
+                if (dragging) {
+                    vt.computeCurrentVelocity(1000);
+                    snapWithVelocity(vt.getXVelocity());
+                } else {
+                    Fruit f = pressed;
+                    if (f != null && hit(x, y) == f && listener != null) {
+                        if (f.bud) listener.onConfirm(f.item); else listener.onPlay(f.item);
+                        performClick();
+                    }
+                }
+                pressed = null;
+                animatePress(1f);
+                vt.recycle(); vt = null;
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL:
+                getHandler().removeCallbacks(longPress);
+                pressed = null;
+                animatePress(1f);
+                if (vt != null) { vt.recycle(); vt = null; }
+                return true;
+        }
+        return super.onTouchEvent(ev);
+    }
+
+    private void snapWithVelocity(float vx) {
+        if (orchard == null || orchard.contentW <= getWidth()) return;
+        float tree = (scroll + getWidth() / 2f) / orchard.treeW - 0.5f;
+        int target = Math.round(tree);
+        if (vx < -800) target = (int) Math.ceil(tree);
+        else if (vx > 800) target = (int) Math.floor(tree);
+        int maxT = orchard.trees - 1 + (orchard.sapling ? 1 : 0);
+        target = Math.max(0, Math.min(maxT, target));
+        scrollToTree(target);
+    }
+
+    private void animatePress(float to) {
+        ValueAnimator a = ValueAnimator.ofFloat(pressAnim, to);
+        a.setDuration(110);
+        a.addUpdateListener(v -> { pressAnim = (float) v.getAnimatedValue(); invalidate(); });
+        a.start();
+    }
+
+    @Override public boolean performClick() { return super.performClick(); }
+}

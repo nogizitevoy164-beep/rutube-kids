@@ -1,0 +1,1070 @@
+package ru.evgeniy.multiki;
+
+import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.ImageView;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.app.AlertDialog;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import org.json.JSONObject;
+
+import ru.evgeniy.multiki.adlog.AdLogController;
+import ru.evgeniy.multiki.adlog.AndroidAdLog;
+import ru.evgeniy.multiki.adlog.ShowContext;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class PlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
+    private static final String TAG = "MultikiPlayer";
+    private static final long PANEL_HIDE_MS = 5000L;
+    private WebView web;
+    private View rest;
+    private View panel;
+    private View edge;
+    private View rateBar;
+    private LinearLayout recsBox;
+    private List<Episode> episodes;
+    private int index;
+    private String showId;
+    private boolean playing;
+    private boolean advertising;
+    private boolean muted;
+    private final List<Integer> availableQualities = new ArrayList<>();
+    private String currentQuality = "auto";
+    private boolean customViewVisible;
+    private boolean contentStarted;
+    private boolean ended;
+    private boolean ratedThis;
+    private double duration;
+    private double time;
+    private boolean completeLogged;
+    private int pendingSeek;
+    private boolean seekSent;
+    private boolean seekConfirmed;
+    private int seekAttempts;
+    private View btnNext;
+    private FrameLayout customSlot;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customCb;
+    private int lastLoggedSec;
+    private boolean launchedEye;
+    private boolean eyeThenNext;
+    private View tapLock;
+    private boolean tapUnlocked;
+    private int autoplayed;
+    private boolean pendingRest;
+    private boolean sessionWarned;
+    private boolean finishAfterEpisode;
+    private boolean pendingEye;
+    private boolean waitingPauseEye;
+    private int eyePauseTries;
+    private View endActions;
+    private View sessionWarn;
+    private View distanceHint;
+    private View adStatus;
+    private AdLogController adLog;
+    private DistanceMonitor distance;
+    private boolean distanceSpoken;
+    private static final int REQ_CARE = 47;
+    private final Runnable relock = () -> setTapLocked(true);
+    private final Runnable unlockLong = this::unlockTaps;
+    private WatchTimer timer;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable hidePanel = this::autoHideOrAdvance;
+    private final Runnable retrySeek = this::retrySeekIfNeeded;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface", "ClickableViewAccessibility"})
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setContentView(R.layout.activity_player);
+        NightMode.apply(this);
+        episodes = (ArrayList<Episode>) getIntent().getSerializableExtra("episodes");
+        index = getIntent().getIntExtra("index", 0);
+        showId = getIntent().getStringExtra("show_id");
+        if (episodes == null) episodes = new ArrayList<>();
+        if ((showId == null || showId.isEmpty()) && index >= 0 && index < episodes.size()) {
+            showId = episodes.get(index).showId;
+        }
+        web = findViewById(R.id.web);
+        rest = findViewById(R.id.rest);
+        panel = findViewById(R.id.side_panel);
+        edge = findViewById(R.id.edge_hot);
+        rateBar = findViewById(R.id.rate_bar);
+        recsBox = findViewById(R.id.recs);
+        btnNext = findViewById(R.id.btn_next);
+        customSlot = findViewById(R.id.custom_video);
+        endActions = findViewById(R.id.end_actions);
+        sessionWarn = findViewById(R.id.session_warn);
+        distanceHint = findViewById(R.id.distance_hint);
+        adStatus = findViewById(R.id.ad_status);
+        adLog = AndroidAdLog.create(this);
+        distance = new DistanceMonitor(this, this, new DistanceMonitor.Listener() {
+            @Override public void onTooClose(float cm, boolean pause) {
+                if (advertising) return;
+                if (distanceHint != null) distanceHint.setVisibility(View.VISIBLE);
+                if (!distanceSpoken) {
+                    distanceSpoken = true;
+                    Speaker.get(PlayerActivity.this).speak(getString(pause ? R.string.distance_pause : R.string.distance_hint));
+                }
+                if (pause) {
+                    try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
+                    timer.setPlaying(false);
+                }
+            }
+            @Override public void onComfortable() {
+                if (distanceHint != null) distanceHint.setVisibility(View.GONE);
+                distanceSpoken = false;
+            }
+        });
+        if (endActions != null) {
+            View el = findViewById(R.id.btn_end_like);
+            View ed = findViewById(R.id.btn_end_dislike);
+            View en = findViewById(R.id.btn_end_next);
+            if (el != null) el.setOnClickListener(v -> { if (!advertising) rate(true); });
+            if (ed != null) ed.setOnClickListener(v -> { if (!advertising) rate(false); });
+            if (en != null) en.setOnClickListener(v -> { if (!advertising) nextEpisode(); });
+        }
+        if (btnNext != null) btnNext.setOnClickListener(v -> { if (!advertising) nextEpisode(); });
+        Button direct = new Button(this);
+        direct.setText("Открыть в Media3 (HLS)");
+        ((LinearLayout) panel).addView(direct, 0);
+        direct.setOnClickListener(v -> {
+            Intent intent = new Intent(this, LocalPlayerActivity.class);
+            intent.putExtra("episodes", new ArrayList<>(episodes));
+            intent.putExtra("index", index);
+            startActivity(intent);
+            finish();
+        });
+        findViewById(R.id.btn_back10).setOnClickListener(v -> seekRelative(-10));
+        findViewById(R.id.btn_forward10).setOnClickListener(v -> seekRelative(10));
+        findViewById(R.id.btn_mute).setOnClickListener(v -> toggleMute());
+        findViewById(R.id.btn_quality).setOnClickListener(v -> showQualityDialog());
+        bindTapLock();
+        timer = WatchTimer.get(this);
+        setupWeb();
+        View.OnClickListener like = v -> rate(true);
+        View.OnClickListener dislike = v -> rate(false);
+        findViewById(R.id.btn_like).setOnClickListener(like);
+        findViewById(R.id.btn_like_bar).setOnClickListener(like);
+        findViewById(R.id.btn_dislike).setOnClickListener(dislike);
+        findViewById(R.id.btn_dislike_bar).setOnClickListener(dislike);
+        edge.setOnClickListener(v -> { if (!advertising) showPanel(false); });
+        edge.setOnTouchListener((v, ev) -> {
+            if (ev.getAction() == MotionEvent.ACTION_DOWN && !advertising) {
+                showPanel(false);
+                return true;
+            }
+            return false;
+        });
+        findViewById(R.id.btn_unlock).setOnClickListener(v ->
+                ParentGate.ask(this, () -> {
+                    timer.reset();
+                    rest.setVisibility(View.GONE);
+                    loadCurrent();
+                }));
+        timer.addListener(this);
+        if (timer.isExpired()) showRest();
+        else loadCurrent();
+    }
+
+    private void setupWeb() {
+        web.setLayerType(View.LAYER_TYPE_NONE, null);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setSupportMultipleWindows(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(ConsoleMessage m) {
+                if (m != null) {
+                    Log.i(TAG, "console " + m.messageLevel() + " " + m.sourceId() + ":" + m.lineNumber() + " " + m.message());
+                }
+                return super.onConsoleMessage(m);
+            }
+            @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                return false;
+            }
+            @Override public void onShowCustomView(View view, CustomViewCallback callback) {
+                Log.i(TAG, "onShowCustomView " + (view == null ? "null" : view.getClass().getName()));
+                if (customView != null) {
+                    if (callback != null) callback.onCustomViewHidden();
+                    return;
+                }
+                customView = view;
+                customCb = callback;
+                if (customSlot == null) customSlot = findViewById(R.id.custom_video);
+                if (customSlot == null || view == null) {
+                    if (callback != null) callback.onCustomViewHidden();
+                    customView = null;
+                    Log.w(TAG, "custom view skipped: no slot");
+                    return;
+                }
+                hideBlockingChrome();
+                customViewVisible = true;
+                // Сначала показать слот: SurfaceView в родителе GONE часто остаётся чёрным.
+                customSlot.setVisibility(View.VISIBLE);
+                customSlot.bringToFront();
+                customSlot.setClickable(true);
+                if (view.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) view.getParent()).removeView(view);
+                }
+                customSlot.addView(view, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                // INVISIBLE, не GONE: WebView сохраняет поверхность, пока custom view крепится.
+                web.setVisibility(View.INVISIBLE);
+            }
+            @Override public void onHideCustomView() {
+                Log.i(TAG, "onHideCustomView");
+                customViewVisible = false;
+                if (customSlot != null && customView != null) customSlot.removeView(customView);
+                if (customSlot != null) {
+                    customSlot.setVisibility(View.GONE);
+                    customSlot.setClickable(false);
+                }
+                web.setVisibility(View.VISIBLE);
+                if (customCb != null) customCb.onCustomViewHidden();
+                customView = null;
+                customCb = null;
+                if (!advertising) updateNext();
+            }
+        });
+        web.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {});
+        web.addJavascriptInterface(new JsBridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request == null || request.getUrl() == null) return true;
+                boolean block = shouldBlockNavigation(request.getUrl(), request.isForMainFrame());
+                if (block) Log.w(TAG, "block nav main=" + request.isForMainFrame() + " " + request.getUrl());
+                return block;
+            }
+
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                try {
+                    return shouldBlockNavigation(Uri.parse(url), true);
+                } catch (Exception e) {
+                    return true;
+                }
+            }
+
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request != null && request.isForMainFrame()) {
+                    Log.e(TAG, "main error " + (request.getUrl()) + " " + (error == null ? "" : error.getErrorCode() + " " + error.getDescription()));
+                } else {
+                    Log.w(TAG, "frame error " + (request == null ? "" : request.getUrl()) + " " + (error == null ? "" : error.getErrorCode() + " " + error.getDescription()));
+                }
+            }
+
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+                int code = response == null ? -1 : response.getStatusCode();
+                Uri u = request == null ? null : request.getUrl();
+                Log.w(TAG, "http " + code + " main=" + (request != null && request.isForMainFrame()) + " " + u);
+            }
+
+            @Override public void onPageFinished(WebView view, String url) {
+                Log.i(TAG, "page finished " + url);
+            }
+        });
+    }
+
+    /** Главный кадр — только официальный embed. Подкадры (плеер, реклама, CDN) не блокируем. */
+    static boolean shouldBlockNavigation(Uri u, boolean mainFrame) {
+        if (u == null) return mainFrame;
+        String scheme = u.getScheme();
+        if (scheme != null) {
+            String sch = scheme.toLowerCase();
+            if ("about".equals(sch) || "javascript".equals(sch) || "data".equals(sch)) return false;
+        }
+        if (!mainFrame) return false;
+        return !isAllowedEmbed(u);
+    }
+
+    /** Навигация главного кадра только на официальный embed. Ссылки наружу и логотип не открываются. */
+    static boolean isAllowedEmbed(Uri u) {
+        if (u == null) return false;
+        String s = u.toString();
+        if (s.startsWith("about:")) return true;
+        if (!"https".equalsIgnoreCase(u.getScheme())) return false;
+        String host = u.getHost();
+        if (host == null) return false;
+        host = host.toLowerCase();
+        if (!host.equals("rutube.ru") && !host.equals("www.rutube.ru")) return false;
+        String path = u.getPath();
+        if (path == null) path = "";
+        return path.startsWith("/play/embed");
+    }
+
+    private void loadCurrent() {
+        if (index < 0 || index >= episodes.size()) {
+            finish();
+            return;
+        }
+        ended = false;
+        ratedThis = false;
+        advertising = false;
+        muted = false;
+        currentQuality = "auto";
+        availableQualities.clear();
+        customViewVisible = false;
+        contentStarted = false;
+        completeLogged = false;
+        seekSent = false;
+        seekConfirmed = false;
+        seekAttempts = 0;
+        main.removeCallbacks(retrySeek);
+        adVoiced = false;
+        duration = episodes.get(index).duration;
+        time = 0;
+        pendingSeek = Prefs.resumeSeconds(this, episodes.get(index).id);
+        playing = false;
+        hideChrome(true);
+        Episode e = episodes.get(index);
+        if (e.showId != null && !e.showId.isEmpty()) showId = e.showId;
+        String id = e.id;
+        if (adLog != null) {
+            String title = e.title;
+            ShowItem show = Catalog.load(this).byId(currentShowId());
+            adLog.setShow(new ShowContext(currentShowId(),
+                    show == null ? currentShowId() : show.title,
+                    e.id, title, e.id, show == null ? null : show.age));
+        }
+        if (endActions != null) endActions.setVisibility(View.GONE);
+        Log.i(TAG, "loadCurrent id=" + id + " seek=" + pendingSeek);
+        String html = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'>"
+                + "<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}"
+                + "iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head><body>"
+                + "<iframe id='p' src='https://rutube.ru/play/embed/" + id
+                + "?autoplay=true&skinColor=ff7a18&getPlayOptions=advert" + (pendingSeek >= 5 ? ("&t=" + pendingSeek) : "")
+                + "' allow='autoplay; fullscreen; encrypted-media' allowfullscreen></iframe>"
+                + "<script>"
+                + "function send(type,data){try{var f=document.getElementById('p');"
+                + "f.contentWindow.postMessage(JSON.stringify({type:type,data:data||{}}),'https://rutube.ru');}catch(e){}}"
+                + "window.addEventListener('message',function(ev){"
+                + "try{if(ev.origin&&ev.origin.indexOf('rutube.ru')===-1)return;"
+                + "var m=typeof ev.data==='string'?JSON.parse(ev.data):ev.data;"
+                + "if(m&&m.type){Android.onPlayerEvent(m.type, JSON.stringify(m.data||{}));}"
+                + "}catch(e){}});"
+                + "window.pausePlayer=function(){send('player:pause',{});};"
+                + "window.playPlayer=function(){send('player:play',{});};"
+                + "window.seekTo=function(t){send('player:setCurrentTime',{time:t});};"
+                + "</script></body></html>";
+        web.loadDataWithBaseURL("https://rutube.ru/play/embed/", html, "text/html", "utf-8", null);
+        lastLoggedSec = 0;
+        tapUnlocked = false;
+        hideBlockingChrome();
+        setTapLocked(Prefs.tapLockEnabled(this));
+        updateNext();
+    }
+
+    private void sendPlayerCommand(String type, String data) {
+        if (advertising || web == null) return;
+        String safe = data == null ? "{}" : data;
+        String js = "send(" + JSONObject.quote(type) + "," + safe + ")";
+        try { web.evaluateJavascript(js, null); } catch (Exception ignored) {}
+    }
+
+    private void seekRelative(int seconds) {
+        sendPlayerCommand("player:relativelySeek", "{time:" + seconds + "}");
+    }
+
+    private void toggleMute() {
+        muted = !muted;
+        sendPlayerCommand(muted ? "player:mute" : "player:unMute", "{}");
+        Button button = findViewById(R.id.btn_mute);
+        if (button != null) button.setText(muted ? "🔇" : "🔊");
+    }
+
+    private void showQualityDialog() {
+        if (advertising || availableQualities.isEmpty()) return;
+        final String[] values = new String[availableQualities.size() + 1];
+        values[0] = "Авто";
+        for (int i = 0; i < availableQualities.size(); i++) values[i + 1] = availableQualities.get(i) + "p";
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) if (values[i].startsWith(currentQuality)) checked = i;
+        new AlertDialog.Builder(this).setTitle("Качество")
+                .setSingleChoiceItems(values, checked, (dialog, which) -> {
+                    String quality = which == 0 ? "auto" : String.valueOf(availableQualities.get(which - 1));
+                    currentQuality = quality;
+                    sendPlayerCommand("player:changeQuality", "{quality:" + JSONObject.quote(quality) + "}");
+                    dialog.dismiss();
+                }).show();
+    }
+
+
+    private void bindTapLock() {
+        tapLock = findViewById(R.id.tap_lock);
+        if (tapLock == null) return;
+        tapLock.setOnTouchListener((v, ev) -> {
+            if (advertising) return false;
+            if (ev.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                main.postDelayed(unlockLong, 3000);
+                return true;
+            }
+            if (ev.getAction() == android.view.MotionEvent.ACTION_UP
+                    || ev.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                main.removeCallbacks(unlockLong);
+                return true;
+            }
+            return true;
+        });
+        setTapLocked(Prefs.tapLockEnabled(this));
+    }
+
+    private void hideBlockingChrome() {
+        if (tapLock != null) {
+            tapLock.setVisibility(View.GONE);
+            tapLock.setClickable(false);
+        }
+        if (btnNext != null) btnNext.setVisibility(View.GONE);
+        if (edge != null) edge.setVisibility(View.GONE);
+        if (panel != null) panel.setVisibility(View.GONE);
+        if (rateBar != null) rateBar.setVisibility(View.GONE);
+        main.removeCallbacks(relock);
+        main.removeCallbacks(unlockLong);
+    }
+
+    private void setTapLocked(boolean locked) {
+        if (tapLock == null) return;
+        if (!PlayerOverlayPolicy.allowOurOverlays(advertising, customViewVisible)
+                || !Prefs.tapLockEnabled(this) || !contentStarted) {
+            tapLock.setVisibility(View.GONE);
+            tapLock.setClickable(false);
+            tapUnlocked = true;
+            return;
+        }
+        tapUnlocked = !locked;
+        tapLock.setVisibility(locked ? View.VISIBLE : View.GONE);
+        tapLock.setClickable(locked);
+        if (!locked) {
+            main.removeCallbacks(relock);
+            main.postDelayed(relock, 20000);
+        }
+    }
+
+    private void unlockTaps() {
+        setTapLocked(false);
+        Chime.soft();
+    }
+
+    private String predictAskedFor;
+
+    /** 1.2: «А что будет дальше?» только голосом, только на паузе контента ближе к концу; на экран ничего не кладём. */
+    private void maybeAskPredict() {
+        if (advertising || duration <= 60 || time <= 0) return;
+        if (time / duration < 0.6 || time / duration > 0.97) return;
+        String id = (index >= 0 && index < episodes.size()) ? episodes.get(index).id : null;
+        if (id == null || id.equals(predictAskedFor)) return;
+        predictAskedFor = id;
+        Speaker.get(this).speak("А что будет дальше? Как ты думаешь?");
+    }
+
+    private void maybeStartCare(boolean ritual) {
+        if (advertising) return;
+        timer.setPlaying(false);
+        try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
+        hideChrome(true);
+        if (btnNext != null) btnNext.setVisibility(View.GONE);
+        setTapLocked(false);
+        if (tapLock != null) tapLock.setVisibility(View.GONE);
+        Intent i = new Intent(this, CareActivity.class);
+        i.putExtra(CareActivity.EXTRA_SHOW_ID, currentShowId());
+        if (index >= 0 && index < episodes.size()) i.putExtra(CareActivity.EXTRA_TITLE, episodes.get(index).title);
+        i.putExtra(CareActivity.EXTRA_RITUAL, ritual);
+        startActivityForResult(i, REQ_CARE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_CARE) return;
+        if (resultCode == Care.RESULT_ANOTHER) {
+            autoplayed = 0;
+            if (finishAfterEpisode || timer.isExpired() || Prefs.oneEpisode(this)) openSessionEnd();
+            else nextEpisode();
+        } else {
+            finish();
+        }
+    }
+
+    private void updateNext() {
+        if (btnNext == null) return;
+        boolean has = false;
+        int n = index + 1;
+        boolean hide = Prefs.hideWatched(this);
+        while (n < episodes.size() && hide && Prefs.isWatched(this, episodes.get(n).id)) n++;
+        has = n < episodes.size();
+        double progress = duration > 0 ? time / duration : 0;
+        boolean restOn = rest != null && rest.getVisibility() == View.VISIBLE;
+        boolean paused = contentStarted && !playing && !ended;
+        boolean show = PlayerOverlayPolicy.showNext(advertising, customViewVisible, restOn,
+                has, ended, paused, contentStarted, progress);
+        btnNext.setVisibility(show ? View.VISIBLE : View.GONE);
+        btnNext.setClickable(show);
+        if (show && n < episodes.size()) {
+            Episode nx = episodes.get(n);
+            android.widget.TextView title = btnNext.findViewById(R.id.next_title);
+            android.widget.ImageView thumb = btnNext.findViewById(R.id.next_thumb);
+            if (title != null) title.setText(EpisodeGroups.nextLabel(nx, episodes));
+            if (thumb != null && nx.thumbnail != null && !nx.thumbnail.isEmpty()) {
+                ImageLoader.get().load(thumb, nx.thumbnail);
+            }
+        }
+        updateEndActions();
+    }
+
+    private void updateEndActions() {
+        if (endActions == null) return;
+        boolean show = ended && !advertising && !customViewVisible
+                && (rest == null || rest.getVisibility() != View.VISIBLE);
+        endActions.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void openSessionEnd() {
+        if (advertising) { pendingRest = true; finishAfterEpisode = true; return; }
+        timer.setPlaying(false);
+        stopDistance();
+        try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
+        startActivity(new Intent(this, SessionEndActivity.class));
+        finish();
+    }
+
+    private void startDistanceIfNeeded() {
+        if (distance == null || advertising || !contentStarted) return;
+        distance.start(this);
+    }
+
+    private void stopDistance() {
+        if (distance != null) distance.stop();
+        if (distanceHint != null) distanceHint.setVisibility(View.GONE);
+    }
+
+    private void maybeStartEyeBreak(boolean thenNext) {
+        if (advertising) { pendingEye = true; eyeThenNext = thenNext; return; }
+        if (launchedEye) return;
+        eyeThenNext = thenNext;
+        waitingPauseEye = true;
+        eyePauseTries = 0;
+        timer.setPlaying(false);
+        try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
+        hideChrome(true);
+        if (btnNext != null) btnNext.setVisibility(View.GONE);
+        if (endActions != null) endActions.setVisibility(View.GONE);
+        main.postDelayed(this::confirmEyePause, 400);
+    }
+
+    private void confirmEyePause() {
+        if (!waitingPauseEye || launchedEye) return;
+        if (playing && eyePauseTries < 6) {
+            eyePauseTries++;
+            try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
+            main.postDelayed(this::confirmEyePause, 400);
+            return;
+        }
+        waitingPauseEye = false;
+        launchedEye = true;
+        startActivity(new Intent(this, EyeBreakActivity.class));
+    }
+
+    private void rate(boolean up) {
+        String sid = currentShowId();
+        if (up) Recommend.like(this, sid);
+        else Recommend.dislike(this, sid);
+        ratedThis = true;
+        TextView hint = findViewById(R.id.rate_hint);
+        if (hint != null) hint.setText(up ? R.string.liked : R.string.disliked);
+        bumpPanelTimer();
+    }
+
+    private String currentShowId() {
+        if (index >= 0 && index < episodes.size()) {
+            String s = episodes.get(index).showId;
+            if (s != null && !s.isEmpty()) return s;
+        }
+        return showId == null ? "" : showId;
+    }
+
+    private String currentId() {
+        if (index >= 0 && index < episodes.size()) return episodes.get(index).id;
+        return "";
+    }
+
+    private void showPanel(boolean atEnd) {
+        if (advertising) return;
+        ended = atEnd || ended;
+        panel.setVisibility(View.VISIBLE);
+        rateBar.setVisibility(View.VISIBLE);
+        edge.setVisibility(View.GONE);
+        fillRecs();
+        bumpPanelTimer();
+    }
+
+    private void hideChrome(boolean full) {
+        main.removeCallbacks(hidePanel);
+        main.removeCallbacks(relock);
+        main.removeCallbacks(unlockLong);
+        panel.setVisibility(View.GONE);
+        rateBar.setVisibility(View.GONE);
+        edge.setVisibility(full || advertising ? View.GONE : View.VISIBLE);
+    }
+
+    private void bumpPanelTimer() {
+        main.removeCallbacks(hidePanel);
+        main.removeCallbacks(relock);
+        main.removeCallbacks(unlockLong);
+        main.postDelayed(hidePanel, PANEL_HIDE_MS);
+    }
+
+    private void autoHideOrAdvance() {
+        if (ended) {
+            if (finishAfterEpisode || timer.isExpired() || Prefs.oneEpisode(this)) openSessionEnd();
+            else nextEpisode();
+        } else {
+            hideChrome(false);
+        }
+    }
+
+    private void fillRecs() {
+        recsBox.removeAllViews();
+        List<Episode> rec = Recommend.pick(this, currentShowId(), currentId(), 5);
+        if (rec.isEmpty() && index + 1 < episodes.size()) {
+            int from = index + 1;
+            int to = Math.min(episodes.size(), from + 5);
+            rec = new ArrayList<>(episodes.subList(from, to));
+        }
+        for (final Episode e : rec) {
+            View row = getLayoutInflater().inflate(R.layout.item_rec, recsBox, false);
+            TextView name = row.findViewById(R.id.name);
+            ImageView thumb = row.findViewById(R.id.thumb);
+            name.setText(e.title);
+            if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(thumb, e.thumbnail);
+            else thumb.setImageResource(R.drawable.ic_local);
+            row.setOnClickListener(v -> playRecommended(e));
+            recsBox.addView(row);
+        }
+    }
+
+    private void playRecommended(Episode e) {
+        if (e == null) return;
+        if (e.isLocal()) {
+            ArrayList<Episode> one = new ArrayList<>();
+            one.add(e);
+            Intent i = new Intent(this, LocalPlayerActivity.class);
+            i.putExtra("episodes", one);
+            i.putExtra("index", 0);
+            startActivity(i);
+            finish();
+            return;
+        }
+        int found = -1;
+        for (int i = 0; i < episodes.size(); i++) {
+            if (e.id.equals(episodes.get(i).id)) { found = i; break; }
+        }
+        if (found >= 0) {
+            index = found;
+        } else {
+            List<Episode> more = Recommend.Library.of(this, e.showId);
+            if (!more.isEmpty()) {
+                episodes = new ArrayList<>(more);
+                found = 0;
+                for (int i = 0; i < episodes.size(); i++) {
+                    if (e.id.equals(episodes.get(i).id)) { found = i; break; }
+                }
+                index = found;
+            } else {
+                episodes.add(e);
+                index = episodes.size() - 1;
+            }
+        }
+        showId = e.showId;
+        loadCurrent();
+    }
+
+    private void trySeek() {
+        // Не сикаем во время рекламы и не раньше старта контента: player:ready часто
+        // приходит на преролле, и единственный seek тогда пропадает, а seekSent блокирует повтор.
+        if (!PlayerResumePolicy.shouldAttemptSeek(advertising, contentStarted, pendingSeek, seekConfirmed)) {
+            return;
+        }
+        if (seekAttempts >= PlayerResumePolicy.MAX_SEEK_ATTEMPTS) return;
+        seekSent = true;
+        seekAttempts++;
+        final int s = pendingSeek;
+        Log.i(TAG, "seek attempt " + seekAttempts + " -> " + s);
+        try { web.evaluateJavascript("seekTo(" + s + ")", null); } catch (Exception ignored) {}
+        main.removeCallbacks(retrySeek);
+        main.postDelayed(retrySeek, 800);
+    }
+
+    private void retrySeekIfNeeded() {
+        if (seekConfirmed || advertising || pendingSeek < PlayerResumePolicy.MIN_RESUME_SEC) return;
+        if (PlayerResumePolicy.isSeekConfirmed(pendingSeek, time)) {
+            seekConfirmed = true;
+            return;
+        }
+        trySeek();
+    }
+
+    /** После возврата в приложение / сброса часов WebView снова целимся в сохранённое место. */
+    private void armResumeSeek() {
+        if (advertising || index < 0 || index >= episodes.size()) return;
+        double saved = Math.max(time, Prefs.progressTime(this, episodes.get(index).id));
+        int resume = (int) Math.floor(saved);
+        if (resume < PlayerResumePolicy.MIN_RESUME_SEC) return;
+        pendingSeek = Math.max(pendingSeek, resume);
+        if (PlayerResumePolicy.isSeekConfirmed(pendingSeek, time)) return;
+        seekConfirmed = false;
+        seekAttempts = 0;
+        main.postDelayed(this::trySeek, 400);
+    }
+
+    private void savePos() {
+        savePos(false);
+    }
+
+    private void savePos(boolean sync) {
+        if (index < 0 || index >= episodes.size()) return;
+        Episode e = episodes.get(index);
+        double saved = Prefs.progressTime(this, e.id);
+        boolean outstanding = pendingSeek >= PlayerResumePolicy.MIN_RESUME_SEC && !seekConfirmed;
+        if (!PlayerResumePolicy.shouldWriteProgress(advertising, contentStarted, time, saved, outstanding)) {
+            return;
+        }
+        Prefs.saveProgress(this, e.id, time, duration, currentShowId(), e.title, e.thumbnail, sync);
+    }
+
+    private boolean adVoiced;
+
+    private void onAd(boolean start) {
+        boolean was = advertising;
+        advertising = start;
+        if (start) {
+            if (adStatus != null) adStatus.setVisibility(View.VISIBLE);
+            hideBlockingChrome();
+            hideChrome(true);
+            if (endActions != null) endActions.setVisibility(View.GONE);
+            if (sessionWarn != null) sessionWarn.setVisibility(View.GONE);
+            if (distanceHint != null) distanceHint.setVisibility(View.GONE);
+            stopDistance();
+            // Не озвучиваем рекламу и не перекрываем официальный плеер.
+        } else {
+            if (adStatus != null) adStatus.setVisibility(View.GONE);
+            seekSent = false;
+            // После преролла контент может ещё не слать playing — trySeek сам подождёт contentStarted.
+            trySeek();
+            setTapLocked(Prefs.tapLockEnabled(this) && !tapUnlocked);
+            startDistanceIfNeeded();
+            if (pendingEye) {
+                pendingEye = false;
+                maybeStartEyeBreak(eyeThenNext);
+            } else if (pendingRest) {
+                // Не режем серию: только помечаем последнее, rest — если уже кончилось.
+                finishAfterEpisode = true;
+                pendingRest = false;
+            } else updateNext();
+        }
+    }
+
+    private void onContentEnded() {
+        if (ended) return;
+        Episode e = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
+        if (e != null && !completeLogged) {
+            if (!Prefs.isWatched(this, e.id)) Recommend.completed(this, currentShowId(), e.id);
+            completeLogged = true;
+        }
+        playing = false;
+        timer.setPlaying(false);
+        ended = true;
+        updateEndActions();
+        if (SessionEndPolicy.shouldEndNow(finishAfterEpisode || timer.isExpired() || Prefs.oneEpisode(this), true, advertising)) {
+            openSessionEnd();
+            return;
+        }
+        autoplayed++;
+        if (Prefs.careBreaksEnabled(this) && autoplayed >= Care.autoplayMax(this)) {
+            maybeStartCare(false);
+            return;
+        }
+        if (Prefs.eyeBreakBetween(this)) {
+            maybeStartEyeBreak(true);
+            return;
+        }
+        showPanel(true);
+        updateNext();
+    }
+
+    private void maybeWatchProgress() {
+        if (advertising) return;
+        savePos(false);
+        int sec = (int) Math.floor(time);
+        if (sec > lastLoggedSec) {
+            WatchLog.addSeconds(this, sec - lastLoggedSec);
+            lastLoggedSec = sec;
+        }
+        boolean outstanding = pendingSeek >= PlayerResumePolicy.MIN_RESUME_SEC && !seekConfirmed;
+        if (PlayerResumePolicy.shouldMarkWatched(false, outstanding, time, duration)
+                && Recommend.maybeMarkWatched(this, currentShowId(), currentId(), time, duration)) {
+            completeLogged = true;
+        }
+        if (duration > 0 && time / duration >= 0.90) updateNext();
+    }
+
+    private void showRest() {
+        if (advertising) { pendingRest = true; return; }
+        pendingRest = false;
+        timer.setPlaying(false);
+        try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
+        hideChrome(true);
+        rest.setVisibility(View.VISIBLE);
+        if (tapLock != null) tapLock.setVisibility(View.GONE);
+        Speaker.get(this).speak(Care.ritualLine());
+        updateNext();
+    }
+
+    private void nextEpisode() {
+        if (finishAfterEpisode || timer.isExpired() || Prefs.oneEpisode(this)) {
+            openSessionEnd();
+            return;
+        }
+        int next = index + 1;
+        boolean hide = Prefs.hideWatched(this);
+        while (next < episodes.size() && hide && Prefs.isWatched(this, episodes.get(next).id)) next++;
+        if (next < episodes.size()) {
+            index = next;
+            loadCurrent();
+        } else {
+            finish();
+        }
+    }
+
+    @Override public void onTick(long remainingMs, boolean expired) {
+        SessionEndPolicy.Action act = SessionEndPolicy.onTick(remainingMs, advertising, sessionWarned, finishAfterEpisode);
+        if (act == SessionEndPolicy.Action.WARN) {
+            sessionWarned = true;
+            if (sessionWarn != null) sessionWarn.setVisibility(View.VISIBLE);
+            Speaker.get(this).speak(getString(R.string.session_warn));
+        } else if (act == SessionEndPolicy.Action.MARK_LAST) {
+            finishAfterEpisode = true;
+            Speaker.get(this).speak(getString(R.string.session_last));
+        }
+        if (!expired && !advertising && rest.getVisibility() != View.VISIBLE
+                && timer.shouldEyeBreak(this)) {
+            maybeStartEyeBreak(false);
+        }
+    }
+
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (web != null) web.requestLayout();
+        if (customSlot != null) customSlot.requestLayout();
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        stopDistance();
+        timer.setPlaying(false);
+        // Не ставим плеер на паузу при смене конфигурации: иначе автозапуск зависает на постере.
+        if (!isChangingConfigurations()) {
+            try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
+            web.onPause();
+        }
+        // commit(), не apply(): иначе при убийстве процесса позиция не успевает записаться.
+        savePos(true);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        armResumeSeek();
+        if (launchedEye) {
+            launchedEye = false;
+            waitingPauseEye = false;
+            timer.resetEyeBreak();
+            boolean next = eyeThenNext;
+            eyeThenNext = false;
+            if (next) { nextEpisode(); return; }
+            try { web.evaluateJavascript("playPlayer()", null); } catch (Exception ignored) {}
+            if (!advertising && (!timer.isExpired() || finishAfterEpisode)) timer.setPlaying(true);
+            startDistanceIfNeeded();
+            updateNext();
+            return;
+        }
+        boolean restOn = rest != null && rest.getVisibility() == View.VISIBLE;
+        if (!advertising && !restOn) {
+            if (timer.isExpired()) finishAfterEpisode = true;
+            try { web.evaluateJavascript("playPlayer()", null); } catch (Exception ignored) {}
+            if (playing || finishAfterEpisode) timer.setPlaying(true);
+            startDistanceIfNeeded();
+        }
+    }
+
+    @Override protected void onStop() {
+        savePos(true);
+        super.onStop();
+    }
+
+    @Override protected void onDestroy() {
+        main.removeCallbacks(hidePanel);
+        main.removeCallbacks(relock);
+        main.removeCallbacks(unlockLong);
+        main.removeCallbacks(retrySeek);
+        stopDistance();
+        savePos(true);
+        timer.removeListener(this);
+        timer.setPlaying(false);
+        web.loadUrl("about:blank");
+        web.destroy();
+        super.onDestroy();
+    }
+
+    public class JsBridge {
+        @JavascriptInterface
+        public void onPlayerEvent(String type, String data) {
+            runOnUiThread(() -> handleEvent(type, data));
+        }
+    }
+
+    private void handleEvent(String type, String data) {
+        if (type == null) return;
+        if (adLog != null) {
+            try { adLog.onPlayerEvent(type, data == null ? "{}" : data); } catch (Exception ignored) {}
+        }
+        Log.i(TAG, "event " + type + " " + (data == null ? "" : data));
+        JSONObject d = new JSONObject();
+        try { if (data != null && !data.isEmpty()) d = new JSONObject(data); } catch (Exception ignored) {}
+        switch (type) {
+            case "player:ready":
+                // Не сикаем на ready: событие часто приходит до или во время преролла.
+                // setCurrentTime тогда либо крутит рекламу, либо теряется, а повтор был заблокирован.
+                return;
+            case "player:adStart":
+                onAd(true);
+                return;
+            case "player:adEnd":
+            case "player:adError":
+                onAd(false);
+                return;
+            case "player:rollState": {
+                String st = d.optString("state", "");
+                String roll = d.optString("rollState", d.optString("type", ""));
+                boolean overlay = roll.toLowerCase().contains("overlay") || roll.toLowerCase().contains("pausebanner");
+                if ("play".equals(st) && !overlay) onAd(true);
+                else if ("complete".equals(st)) onAd(false);
+                return;
+            }
+            case "player:durationChange":
+                if (d.has("duration")) {
+                    double nd = d.optDouble("duration", duration);
+                    if (PlayerResumePolicy.shouldAcceptDuration(advertising, nd, duration, pendingSeek)) {
+                        duration = nd;
+                    }
+                }
+                return;
+            case "player:qualityList":
+                availableQualities.clear();
+                org.json.JSONArray list = d.optJSONArray("list");
+                if (list != null) for (int i = 0; i < list.length(); i++) {
+                    int q = list.optInt(i, 0);
+                    if (q > 0 && !availableQualities.contains(q)) availableQualities.add(q);
+                }
+                java.util.Collections.sort(availableQualities);
+                return;
+            case "player:currentQuality":
+                JSONObject quality = d.optJSONObject("quality");
+                if (quality != null) currentQuality = quality.optString("quality", currentQuality);
+                return;
+            case "player:currentTime":
+                if (advertising) return;
+                if (d.has("duration")) {
+                    double nd = d.optDouble("duration", 0);
+                    if (PlayerResumePolicy.shouldAcceptDuration(false, nd, duration, pendingSeek)) {
+                        duration = nd;
+                    }
+                }
+                if (d.has("time")) {
+                    double nt = d.optDouble("time", time);
+                    if (PlayerResumePolicy.isClockReset(contentStarted, seekConfirmed, time, nt)) {
+                        pendingSeek = PlayerResumePolicy.pendingAfterReset(pendingSeek, time);
+                        seekConfirmed = false;
+                        seekAttempts = 0;
+                        main.post(this::trySeek);
+                        return;
+                    }
+                    if (!PlayerResumePolicy.shouldAcceptTime(advertising, contentStarted,
+                            pendingSeek, seekConfirmed, time, nt)) {
+                        return;
+                    }
+                    time = nt;
+                    if (PlayerResumePolicy.isSeekConfirmed(pendingSeek, time)) seekConfirmed = true;
+                }
+                maybeWatchProgress();
+                return;
+            case "player:playComplete":
+                onContentEnded();
+                return;
+            case "player:changeState": {
+                String state = d.optString("state", "");
+                if ("lockScreenOn".equals(state) || "lockScreenOff".equals(state)) return;
+                if ("playing".equals(state)) {
+                    if (advertising) return;
+                    if (timer.isExpired()) finishAfterEpisode = true;
+                    playing = true;
+                    contentStarted = true;
+                    timer.setPlaying(true);
+                    trySeek();
+                    if (Prefs.tapLockEnabled(this) && !tapUnlocked) setTapLocked(true);
+                    updateNext();
+                    if (edge.getVisibility() != View.VISIBLE && panel.getVisibility() != View.VISIBLE) {
+                        edge.setVisibility(View.VISIBLE);
+                    }
+                    return;
+                }
+                if ("paused".equals(state)) {
+                    playing = false;
+                    timer.setPlaying(false);
+                    if (waitingPauseEye) {
+                        main.removeCallbacks(this::confirmEyePause);
+                        confirmEyePause();
+                        return;
+                    }
+                    maybeAskPredict();
+                    updateNext();
+                    return;
+                }
+                if ("stopped".equals(state) || "completed".equals(state)) {
+                    onContentEnded();
+                }
+            }
+        }
+    }
+}

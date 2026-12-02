@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#1A1630</color>
+    <color name="card">#2A2450</color>
+    <color name="text">#F6F0E6</color>
+    <color name="muted">#C8BBA8</color>
+    <color name="accent">#F5C16C</color>
+    <color name="accent_dark">#E0A84A</color>
+    <color name="accent_soft">#3A3158</color>
+    <color name="text_light">#1A1630</color>
+    <color name="line">#3A3158</color>
+    <color name="tree">#6FCB7A</color>
+    <color name="tree_soft">#243A30</color>
+    <color name="make">#CBA3E8</color>
+    <color name="make_soft">#3A2A50</color>
+    <color name="parent_bg">#F3EFE7</color>
+    <color name="parent_ink">#2C2A28</color>
+    <color name="parent_accent">#345C4A</color>
+    <color name="parent_icon_bg">#E7EEE9</color>
+    <color name="scrim">#CC1A1630</color>
+</resources>

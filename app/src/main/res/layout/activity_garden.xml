@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ru.evgeniy.multiki.GardenView
+            android:id="@+id/garden"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingLeft="20dp"
+            android:paddingTop="8dp"
+            android:paddingRight="16dp">
+
+            <TextView
+                android:id="@+id/garden_title"
+                style="@style/Multiki.Title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:shadowColor="#CCFFFFFF"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="6"
+                android:text="@string/nav_tree"
+                android:textColor="#1F4A28" />
+
+            <ImageButton
+                android:id="@+id/btn_parent"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_icon_btn"
+                android:contentDescription="@string/parent_hub"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_lock_sun" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/garden_empty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="160dp"
+                android:layout_height="160dp"
+                android:background="@drawable/bg_empty_blob_green"
+                android:contentDescription="@null"
+                android:padding="28dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_empty_sun" />
+
+            <TextView
+                style="@style/Multiki.Title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/garden_empty_title"
+                android:textColor="#1F4A28" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/nunito_bold"
+                android:gravity="center"
+                android:text="@string/garden_empty_text"
+                android:textColor="@color/muted"
+                android:textSize="16sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_empty_home"
+                android:layout_width="wrap_content"
+                android:layout_height="64dp"
+                android:layout_marginTop="20dp"
+                android:backgroundTint="@color/tree"
+                android:minWidth="220dp"
+                android:text="@string/garden_to_heroes"
+                android:textSize="20sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_add"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:background="@drawable/bg_fab"
+            android:contentDescription="@string/garden_add"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_add_sun" />
+
+        <LinearLayout
+            android:id="@+id/picker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="#F01A120C"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/btn_close_picker"
+                style="@style/Multiki.IconBtn"
+                android:layout_gravity="end"
+                android:background="@android:color/transparent"
+                android:contentDescription="Закрыть"
+                android:elevation="0dp"
+                android:text="@string/sym_close"
+                android:textColor="@color/text_light" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/picker_list"
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:clipToPadding="false"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <include layout="@layout/include_bottom_nav" />
+</LinearLayout>

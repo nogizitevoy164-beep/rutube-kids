@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Солнышко: docs/ДИЗАЙН.md -->
+    <color name="bg">#FFF6EB</color>
+    <color name="card">#FFFCF8</color>
+    <color name="text">#2A201C</color>
+    <color name="muted">#7A5E52</color>
+    <color name="accent">#FF6B1A</color>
+    <color name="accent_dark">#E25510</color>
+    <color name="accent_soft">#FFE8D6</color>
+    <color name="text_light">#FFF8F0</color>
+    <color name="line">#E8D6C4</color>
+    <color name="tree">#3D9A4A</color>
+    <color name="tree_soft">#E6F5E8</color>
+    <color name="make">#7B3FA1</color>
+    <color name="make_soft">#F3E8FA</color>
+    <color name="parent_bg">#F3EFE7</color>
+    <color name="parent_ink">#2C2A28</color>
+    <color name="parent_accent">#345C4A</color>
+    <color name="parent_icon_bg">#E7EEE9</color>
+    <color name="night_bg">#1A1630</color>
+    <color name="night_card">#2A2450</color>
+    <color name="night_ink">#F6F0E6</color>
+    <color name="night_amber">#F5C16C</color>
+    <color name="bg_dark">#0B0A10</color>
+    <color name="rest">#3D9A4A</color>
+    <color name="scrim">#B32A201C</color>
+</resources>

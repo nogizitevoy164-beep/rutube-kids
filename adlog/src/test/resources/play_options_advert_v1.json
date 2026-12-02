@@ -1,0 +1,26 @@
+{
+  "title": "Крошки. Серия 3. Зелёные половинки",
+  "pg_rating": {
+    "age": 0
+  },
+  "advert_rule_id": null,
+  "advert": [
+    {
+      "name": "preroll1",
+      "start": 0.0,
+      "delay": 0.0,
+      "count": 1,
+      "adtimeout": 3.0,
+      "xmltimeout": 2.0,
+      "url_template": "https://playoptions.rutube.ru/adfoxsdk?ownerId=277740&p1=dfdgi#https://a.rutube.ru/api/v1/ad?pub_id=Rutube&ownerId=100",
+      "vast": null
+    },
+    {
+      "name": "midroll101",
+      "start": 160.0,
+      "delay": 0.0,
+      "count": 1,
+      "url_template": "https://a.rutube.ru/api/v1/ad?pub_id=Rutube"
+    }
+  ]
+}

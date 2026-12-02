@@ -1,0 +1,144 @@
+package ru.evgeniy.multiki;
+
+import android.net.Uri;
+import android.os.Bundle;
+import android.widget.RadioGroup;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
+
+public class SettingsActivity extends AppCompatActivity {
+    private TextView folderNow;
+    private final ActivityResultLauncher<Uri> pickTree =
+            registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
+                if (uri == null) return;
+                LocalFiles.persistTree(this, uri);
+                updateFolderLabel();
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_settings);
+        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        RadioGroup g = findViewById(R.id.timer_group);
+        int m = Prefs.timerMinutes(this);
+        if (m == 30) g.check(R.id.t30);
+        else if (m == 45) g.check(R.id.t45);
+        else g.check(R.id.t20);
+        g.setOnCheckedChangeListener((group, id) -> {
+            int minutes = 20;
+            if (id == R.id.t30) minutes = 30;
+            else if (id == R.id.t45) minutes = 45;
+            WatchTimer.get(this).setLimitMinutes(this, minutes);
+        });
+        SwitchCompat hide = findViewById(R.id.hide_watched);
+        hide.setChecked(Prefs.hideWatched(this));
+        hide.setOnCheckedChangeListener((v, on) -> Prefs.setHideWatched(this, on));
+        findViewById(R.id.btn_reset_watched).setOnClickListener(v -> {
+            Prefs.clearWatched(this);
+            Toast.makeText(this, R.string.watched_reset, Toast.LENGTH_SHORT).show();
+        });
+        RadioGroup ages = findViewById(R.id.age_group);
+        String band = Prefs.childAgeBand(this);
+        if (AgeBand.A02.equals(band)) ages.check(R.id.age_02);
+        else if (AgeBand.A56.equals(band)) ages.check(R.id.age_56);
+        else ages.check(R.id.age_34);
+        ages.setOnCheckedChangeListener((group, id) -> {
+            String b = AgeBand.A34;
+            if (id == R.id.age_02) b = AgeBand.A02;
+            else if (id == R.id.age_56) b = AgeBand.A56;
+            Prefs.setChildAgeBand(this, b);
+        });
+        SwitchCompat ads = findViewById(R.id.ads_free_only);
+        ads.setChecked(Prefs.adsFreeOnly(this));
+        ads.setOnCheckedChangeListener((v, on) -> Prefs.setAdsFreeOnly(this, on));
+        folderNow = findViewById(R.id.folder_now);
+        findViewById(R.id.btn_pick_folder).setOnClickListener(v -> pickTree.launch(null));
+        updateFolderLabel();
+        RadioGroup eyes = findViewById(R.id.eye_group);
+        int em = Prefs.eyeBreakMinutes(this);
+        if (em == 0) eyes.check(R.id.eye_off);
+        else if (em == 15) eyes.check(R.id.eye_15);
+        else eyes.check(R.id.eye_20);
+        eyes.setOnCheckedChangeListener((group, id) -> {
+            int v = 20;
+            if (id == R.id.eye_off) v = 0;
+            else if (id == R.id.eye_15) v = 15;
+            Prefs.setEyeBreakMinutes(this, v);
+        });
+        SwitchCompat between = findViewById(R.id.eye_between);
+        between.setChecked(Prefs.eyeBreakBetween(this));
+        between.setOnCheckedChangeListener((v, on) -> Prefs.setEyeBreakBetween(this, on));
+        SwitchCompat tts = findViewById(R.id.tts_enabled);
+        tts.setChecked(Prefs.ttsEnabled(this));
+        tts.setOnCheckedChangeListener((v, on) -> Prefs.setTtsEnabled(this, on));
+        RadioGroup ap = findViewById(R.id.autoplay_group);
+        if (Prefs.autoplayMax(this) == 1) ap.check(R.id.autoplay_1);
+        else ap.check(R.id.autoplay_2);
+        ap.setOnCheckedChangeListener((group, id) -> Prefs.setAutoplayMax(this, id == R.id.autoplay_1 ? 1 : 2));
+        SwitchCompat tap = findViewById(R.id.tap_lock);
+        tap.setChecked(Prefs.tapLockEnabled(this));
+        tap.setOnCheckedChangeListener((v, on) -> Prefs.setTapLockEnabled(this, on));
+        SwitchCompat care = new SwitchCompat(this);
+        care.setText(R.string.care_breaks_title);
+        care.setTextSize(18);
+        care.setMinHeight((int) (56 * getResources().getDisplayMetrics().density));
+        care.setChecked(Prefs.careBreaksEnabled(this));
+        care.setOnCheckedChangeListener((v, on) -> Prefs.setCareBreaksEnabled(this, on));
+        TextView careHint = new TextView(this);
+        careHint.setText(R.string.care_breaks_explain);
+        careHint.setTextColor(getColor(R.color.muted));
+        android.view.ViewGroup parentGroup = (android.view.ViewGroup) tap.getParent();
+        int at = parentGroup.indexOfChild(tap);
+        parentGroup.addView(care, at);
+        parentGroup.addView(careHint, at + 1);
+        TextView week = findViewById(R.id.week_report);
+        week.setText(WatchLog.weekReport(this));
+        bindProfiles();
+        findViewById(R.id.btn_add_profile).setOnClickListener(v -> {
+            int[] colors = {0xFFFF7A18, 0xFF43A047, 0xFF1E88E5, 0xFF8E24AA, 0xFFD81B60};
+            int n = Prefs.profiles(this).length();
+            String id = Prefs.addProfile(this, "Ребёнок " + (n + 1), colors[n % colors.length]);
+            Prefs.setProfileId(this, id);
+            bindProfiles();
+        });
+    }
+
+    private void bindProfiles() {
+        android.widget.LinearLayout row = findViewById(R.id.profile_row);
+        row.removeAllViews();
+        org.json.JSONArray a = Prefs.profiles(this);
+        String cur = Prefs.profileId(this);
+        float d = getResources().getDisplayMetrics().density;
+        for (int i = 0; i < a.length(); i++) {
+            org.json.JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            String id = o.optString("id", "1");
+            android.widget.Button b = new android.widget.Button(this);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams((int)(72*d), (int)(72*d));
+            lp.setMargins((int)(6*d), 0, (int)(6*d), 0);
+            b.setLayoutParams(lp);
+            b.setText(o.optString("name", "Я"));
+            b.setTextSize(12f);
+            int col = o.optInt("color", 0xFFFF7A18);
+            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(col));
+            b.setTextColor(0xFFFFFFFF);
+            if (id.equals(cur)) b.setAlpha(1f); else b.setAlpha(0.55f);
+            b.setOnClickListener(v -> {
+                Prefs.setProfileId(this, id);
+                bindProfiles();
+            });
+            row.addView(b);
+        }
+    }
+
+    private void updateFolderLabel() {
+        if (LocalFiles.hasTree(this)) folderNow.setText(R.string.folder_chosen);
+        else folderNow.setText(getString(R.string.folder_default, LocalFiles.defaultPathLabel()));
+    }
+}

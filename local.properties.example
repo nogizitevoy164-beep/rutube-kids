@@ -1,0 +1,4 @@
+# Укажите путь к Android SDK на своём компьютере, сохраните файл как local.properties
+# Windows, пример:
+# sdk.dir=C:\\Users\\Евгений\\AppData\\Local\\Android\\Sdk
+sdk.dir=/workspace/jarvis_phone/sdk/android-sdk

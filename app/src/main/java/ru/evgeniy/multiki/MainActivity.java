@@ -1,0 +1,305 @@
+package ru.evgeniy.multiki;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.annotation.SuppressLint;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Главный экран ребёнка: одна кнопка Play, до 4 героев и «Ещё мультики». */
+public class MainActivity extends AppCompatActivity {
+    private Catalog catalog;
+    private final ExecutorService pool = Executors.newFixedThreadPool(4);
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Set<String> hidden = new HashSet<>();
+    private final List<ShowItem> tiles = new ArrayList<>();
+    private TilesAdapter adapter;
+    private ImageView playPoster;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        SunTheme.sync(this);
+        setContentView(R.layout.activity_main);
+        SunTheme.apply(this);
+        catalog = Catalog.load(this);
+        hidden.addAll(Prefs.knownEmptyShows(this));
+        ChildChrome.bind(this, ChildChrome.HOME);
+        View retry = findViewById(R.id.btn_offline_retry);
+        if (retry != null) retry.setOnClickListener(v -> { TapFeedback.bounce(v); showOffline(!Connectivity.online(this)); refresh(); });
+        RecyclerView grid = findViewById(R.id.tiles);
+        GridLayoutManager glm = new GridLayoutManager(this, 2);
+        glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override public int getSpanSize(int position) { return position < 2 ? 2 : 1; }
+        });
+        grid.setLayoutManager(glm);
+        adapter = new TilesAdapter();
+        grid.setAdapter(adapter);
+        handleDebugIntent(getIntent());
+        refresh();
+        probeEmpty();
+        grid.post(() -> Warmup.start(this));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        SunTheme.apply(this);
+        showOffline(!Connectivity.online(this));
+        hidden.clear();
+        hidden.addAll(Prefs.knownEmptyShows(this));
+        refresh();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        pool.shutdownNow();
+    }
+
+    private void showOffline(boolean off) {
+        View o = findViewById(R.id.offline);
+        View tiles = findViewById(R.id.tiles);
+        if (o != null) o.setVisibility(off ? View.VISIBLE : View.GONE);
+        if (tiles != null) tiles.setVisibility(off ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    private Episode hero;
+
+    private void refresh() {
+        tiles.clear();
+        for (ShowItem s : HomePlay.tiles(this, catalog, hidden)) {
+            if (s != null && !"garden".equals(s.type)) tiles.add(s);
+        }
+        hero = HomePlay.playTarget(this, catalog, hidden);
+        adapter.notifyDataSetChanged();
+        View more = findViewById(R.id.btn_more_shows);
+        if (more != null) {
+            boolean show = HomePlay.hasMore(this, catalog, hidden, tiles);
+            more.setVisibility(show ? View.VISIBLE : View.GONE);
+            more.setOnClickListener(v -> {
+                TapFeedback.bounce(v);
+                Chime.play();
+                Speaker.get(this).speak(getString(R.string.more_shows));
+                startActivity(new Intent(this, AllShowsActivity.class));
+            });
+        }
+    }
+
+    /** Только с adb: заполнить тестовый профиль сада, не трогая любимые ребёнка. */
+    private void handleDebugIntent(Intent i) {
+        if (i == null) return;
+        if (i.hasExtra("debug_clear")) {
+            Prefs.debugExit(this);
+            return;
+        }
+        if (i.hasExtra("debug_seed")) {
+            Prefs.debugEnter(this);
+            android.content.Intent b = new android.content.Intent("ru.evgeniy.multiki.DEBUG_SEED");
+            b.setPackage(getPackageName());
+            b.putExtra("n", i.getIntExtra("debug_seed", 0));
+            sendBroadcast(b);
+        }
+    }
+
+    private void playMain() {
+        Episode e = HomePlay.playTarget(this, catalog, hidden);
+        if (e != null) {
+            Speaker.get(this).speak(e.title);
+            openEpisode(e);
+            return;
+        }
+        if (!tiles.isEmpty() && "garden".equals(tiles.get(0).type) && tiles.size() == 1) {
+            Speaker.get(this).speak(getString(R.string.garden_open));
+            startActivity(new Intent(this, GardenActivity.class));
+            return;
+        }
+        Speaker.get(this).speak(getString(R.string.play_empty));
+    }
+
+    private void onTile(ShowItem s) {
+        if (s == null) return;
+        if ("garden".equals(s.type) || "garden".equals(s.id)) {
+            Speaker.get(this).speak(getString(R.string.garden_open));
+            startActivity(new Intent(this, GardenActivity.class));
+            return;
+        }
+        // 1.4: карточка героя открывает папку серий. Большая «Продолжить» — сразу смотреть.
+        Speaker.get(this).speak(s.title);
+        Intent i = new Intent(this, EpisodesActivity.class);
+        i.putExtra("show_id", s.id);
+        startActivity(i);
+    }
+
+    private void openEpisode(Episode e) {
+        if (e == null) return;
+        if (WatchTimer.get(this).isExpired()) {
+            ParentGate.ask(this, () -> {
+                WatchTimer.get(this).reset();
+                openEpisodeNow(e);
+            });
+            return;
+        }
+        openEpisodeNow(e);
+    }
+
+    private void openEpisodeNow(Episode e) {
+        ArrayList<Episode> list = new ArrayList<>();
+        if (e.isLocal() || "local".equals(e.showId)) {
+            try { list.addAll(LocalFiles.list(this)); } catch (Exception ignored) {}
+            if (list.isEmpty()) list.add(e);
+            int idx = 0;
+            for (int i = 0; i < list.size(); i++) if (e.id.equals(list.get(i).id)) idx = i;
+            Intent i = new Intent(this, LocalPlayerActivity.class);
+            i.putExtra("episodes", list);
+            i.putExtra("index", idx);
+            startActivity(i);
+            return;
+        }
+        List<Episode> more = Recommend.Library.of(this, e.showId);
+        if (!more.isEmpty()) list.addAll(Dedup.unique(more));
+        if (list.isEmpty()) list.add(e);
+        int idx = 0;
+        for (int i = 0; i < list.size(); i++) if (e.id.equals(list.get(i).id)) idx = i;
+        Intent i = new Intent(this, PlayerActivity.class);
+        i.putExtra("episodes", list);
+        i.putExtra("index", idx);
+        i.putExtra("show_id", e.showId);
+        startActivity(i);
+    }
+
+    private void probeEmpty() {
+        final Set<String> official = catalog.officialChannelIds();
+        for (final ShowItem s : catalog.shows) {
+            pool.execute(() -> {
+                try {
+                    RutubeApi.Page p = RutubeApi.loadShowPage(s, 1, null, official);
+                    int n = p.items.size();
+                    if (n > 0) {
+                        List<Episode> tagged = new ArrayList<>();
+                        for (Episode e : Dedup.unique(p.items)) tagged.add(e.withShow(s.id));
+                        Recommend.Library.put(MainActivity.this, s.id, tagged);
+                    }
+                    Prefs.setHasVideos(MainActivity.this, s.id, n);
+                    main.post(() -> {
+                        if (n <= 0) hidden.add(s.id);
+                        else hidden.remove(s.id);
+                        refresh();
+                    });
+                } catch (Exception e) {
+                    android.util.Log.w(RutubeApi.TAG, "probe " + s.id, e);
+                }
+            });
+        }
+    }
+
+    /** Позиция 0 — большая карточка «Продолжить», 1 — заголовок «Герои», дальше герои. */
+    class TilesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        static final int T_HERO = 0, T_SECTION = 1, T_TILE = 2, T_MORE = 3;
+
+        boolean isMore(int position) {
+            return HomePlay.hasMore(MainActivity.this, catalog, hidden, tiles)
+                    && position == 2 + tiles.size();
+        }
+
+        @Override public int getItemViewType(int position) {
+            if (position == 0) return T_HERO;
+            if (position == 1) return T_SECTION;
+            if (isMore(position)) return T_MORE;
+            return T_TILE;
+        }
+
+        @NonNull @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            int res = viewType == T_HERO ? R.layout.item_home_hero
+                    : viewType == T_SECTION ? R.layout.item_home_section
+                    : viewType == T_MORE ? R.layout.item_home_more
+                    : R.layout.item_home_tile;
+            View v = getLayoutInflater().inflate(res, parent, false);
+            return new RecyclerView.ViewHolder(v) {};
+        }
+
+        @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int position) {
+            View v = h.itemView;
+            if (position == 0) {
+                ImageView poster = v.findViewById(R.id.play_poster);
+                TextView label = v.findViewById(R.id.hero_label);
+                TextView title = v.findViewById(R.id.hero_title);
+                playPoster = poster;
+                boolean cont = hero != null && Prefs.resumeSeconds(MainActivity.this, hero.id) >= 5;
+                label.setText(cont ? R.string.home_continue : R.string.home_start);
+                if (hero != null) {
+                    title.setText(hero.title);
+                    if (hero.thumbnail != null && !hero.thumbnail.isEmpty()) ImageLoader.get().load(poster, hero.thumbnail);
+                } else if (!tiles.isEmpty() && tiles.get(0).poster != null && !tiles.get(0).poster.isEmpty()) {
+                    title.setText(tiles.get(0).title);
+                    ImageLoader.get().load(poster, tiles.get(0).poster);
+                } else {
+                    title.setText("");
+                    poster.setImageResource(R.drawable.ic_local);
+                }
+                String desc = hero != null ? getString(R.string.play_now) + ". " + hero.title : getString(R.string.play_now);
+                v.setContentDescription(desc);
+                pressable(v, () -> { Chime.play(); playMain(); });
+                return;
+            }
+            if (position == 1) return;
+            if (getItemViewType(position) == T_MORE) {
+                v.setContentDescription(getString(R.string.more_shows));
+                pressable(v, () -> {
+                    Chime.play();
+                    Speaker.get(MainActivity.this).speak(getString(R.string.more_shows));
+                    startActivity(new Intent(MainActivity.this, AllShowsActivity.class));
+                });
+                return;
+            }
+            ShowItem s = tiles.get(position - 2);
+            ImageView poster = v.findViewById(R.id.poster);
+            TextView name = v.findViewById(R.id.name);
+            v.setContentDescription(s.title);
+            name.setText(s.title);
+            if (s.poster != null && !s.poster.isEmpty()) {
+                poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                ImageLoader.get().load(poster, s.poster);
+            } else {
+                poster.setImageResource(R.drawable.ic_local);
+            }
+            pressable(v, () -> { Chime.play(); onTile(s); });
+        }
+
+        @Override public int getItemCount() { return 2 + tiles.size(); }
+    }
+
+    /** Нажатие: карточка мягко вдавливается под пальцем и пружинит обратно. */
+    @SuppressLint("ClickableViewAccessibility")
+    private void pressable(View v, Runnable action) {
+        v.setOnTouchListener((view, ev) -> {
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).start();
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(160)
+                            .setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+                    break;
+            }
+            return false;
+        });
+        v.setOnClickListener(x -> action.run());
+    }
+}
