@@ -112,7 +112,14 @@ public class GardenActivity extends AppCompatActivity {
         StoryProgress.State s = StoryProgress.current(this);
         story.setText(s.title + "  ·  › " + s.next);
         story.setContentDescription(s.title + ". " + s.text + " Следующий шаг: " + s.next);
+        story.removeCallbacks(hideStory);
+        story.setVisibility(View.VISIBLE);
+        story.postDelayed(hideStory, 4500);
     }
+
+    private final Runnable hideStory = () -> {
+        if (story != null) story.setVisibility(View.GONE);
+    };
 
     /** Одна понятная кнопка-переход вместо поиска нужного раздела ребёнком. */
     private void openStoryAction() {

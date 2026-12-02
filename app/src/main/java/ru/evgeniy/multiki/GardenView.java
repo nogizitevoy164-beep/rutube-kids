@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Calendar;
 
 /**
  * 1.5.1: «Живой сад» — сцена (небо, холмы, забор, тропа), крона-силуэт, яблоки-обложки
@@ -244,6 +245,7 @@ public class GardenView extends View {
         }
         if (orchard.sapling) drawSapling(c, orchard.treeW * orchard.trees + orchard.treeW * 0.28f, h);
         drawFlowers(c, h);
+        drawGardenLife(c, w, h, night);
         for (Fruit f : fruits) drawFruit(c, f);
         if (spark > 0.02f) drawSpark(c);
         c.restore();
@@ -251,8 +253,11 @@ public class GardenView extends View {
     }
 
     private void drawSky(Canvas c, int w, int h, boolean night) {
-        int top = night ? 0xFF1A1630 : 0xFF8ECFF5;
-        int bot = night ? 0xFF2A2450 : 0xFFE8F6FF;
+        int month = Calendar.getInstance().get(Calendar.MONTH);
+        boolean winter = month == Calendar.DECEMBER || month <= Calendar.FEBRUARY;
+        boolean autumn = month >= Calendar.SEPTEMBER && month <= Calendar.NOVEMBER;
+        int top = night ? 0xFF1A1630 : (winter ? 0xFFB7D7EA : autumn ? 0xFFF2D4A8 : 0xFF8ECFF5);
+        int bot = night ? 0xFF2A2450 : (winter ? 0xFFEAF4FA : autumn ? 0xFFFFF0D8 : 0xFFE8F6FF);
         paint.setShader(new LinearGradient(0, 0, 0, h, top, bot, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, paint);
         paint.setShader(null);
@@ -270,6 +275,20 @@ public class GardenView extends View {
             drawCloud(c, (t * (w + 200 * d)) - 100 * d, 70 * d, 1f);
             drawCloud(c, ((t + 0.5f) % 1f) * (w + 200 * d) - 100 * d, 130 * d, 0.7f);
             postInvalidateDelayed(250);
+        }
+    }
+
+    private void drawGardenLife(Canvas c, int w, int h, boolean night) {
+        int count = Math.min(5, careCount / 2);
+        if (count <= 0) return;
+        float y = orchard.groundY - 38 * d;
+        for (int i = 0; i < count; i++) {
+            float x = 56 * d + i * 74 * d;
+            paint.setColor(night ? 0xFFFFD166 : 0xFFFFB74D);
+            c.drawCircle(x, y + (i % 2) * 8 * d, 4 * d, paint);
+            paint.setColor(night ? 0xFFFFF3B0 : 0xFFFFE082);
+            c.drawCircle(x + 7 * d, y + (i % 2) * 8 * d, 3 * d, paint);
+            c.drawCircle(x - 7 * d, y + (i % 2) * 8 * d, 3 * d, paint);
         }
     }
 
