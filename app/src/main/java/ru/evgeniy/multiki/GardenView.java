@@ -590,12 +590,11 @@ public class GardenView extends View {
         if (f == null || f.slot == null) return;
         float x = f.slot.x, y = f.slot.y, r = f.slot.r * 0.72f;
         paint.setColor(0xFF67A94B);
-        c.save();
-        c.rotate(-28, x, y);
-        c.drawOval(new RectF(x - r * 1.10f, y - r * 0.18f, x - r * 0.35f, y + r * 0.42f), paint);
-        c.restore();
-        paint.setColor(0xFF3D7F3E);
-        c.drawOval(new RectF(x + r * 0.34f, y - r * 0.98f, x + r * 0.62f, y - r * 0.30f), paint);
+        Path leaf = new Path();
+        leaf.moveTo(x + r * 0.52f, y - r * 0.62f);
+        leaf.quadTo(x + r * 0.95f, y - r * 0.92f, x + r * 0.88f, y - r * 0.40f);
+        leaf.quadTo(x + r * 0.66f, y - r * 0.25f, x + r * 0.52f, y - r * 0.62f);
+        c.drawPath(leaf, paint);
     }
 
     private void drawCover(Canvas c, Bitmap bm, float x, float y, float rr, float alpha) {
