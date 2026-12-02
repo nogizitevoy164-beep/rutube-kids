@@ -3,6 +3,7 @@ package ru.evgeniy.multiki;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -46,6 +47,7 @@ public class GardenView extends View {
     private final Paint imgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final List<Fruit> fruits = new ArrayList<>();
     private final Map<String, Bitmap> thumbs = new HashMap<>();
+    private final Bitmap storybookBackground;
     private Listener listener;
     private int careCount;
     private float treeGrow = 1f;
@@ -79,6 +81,7 @@ public class GardenView extends View {
     public GardenView(Context c, AttributeSet a, int s) {
         super(c, a, s);
         d = getResources().getDisplayMetrics().density;
+        storybookBackground = BitmapFactory.decodeResource(getResources(), R.drawable.garden_storybook_bg);
         scroller = new OverScroller(c);
         touchSlop = ViewConfiguration.get(c).getScaledTouchSlop();
         setClickable(true);
@@ -229,19 +232,22 @@ public class GardenView extends View {
         if (orchard == null) return;
         boolean night = SunTheme.nightPalette(getContext());
         drawSky(c, w, h, night);
+        drawStorybookBackground(c, w, h);
         float ox = offsetX();
         c.save();
         c.translate(ox, 0);
-        drawHills(c, w, h, night);
+        if (storybookBackground == null) drawHills(c, w, h, night);
         if (isEmpty() || orchard.trees == 0) {
             // Луг уже нарисован; «Пока пусто» — оверлей, без ямы и без дерева.
             c.restore();
             return;
         }
         int stage = TreeLayout.growthStage(careCount);
-        for (int t = 0; t < orchard.trees; t++) {
-            float g = (t == orchard.trees - 1) ? treeGrow : 1f;
-            drawTree(c, orchard.treeCenterX(t), h, stage, g, night, t % 3);
+        if (storybookBackground == null) {
+            for (int t = 0; t < orchard.trees; t++) {
+                float g = (t == orchard.trees - 1) ? treeGrow : 1f;
+                drawTree(c, orchard.treeCenterX(t), h, stage, g, night, t % 3);
+            }
         }
         if (orchard.sapling) drawSapling(c, orchard.treeW * orchard.trees + orchard.treeW * 0.28f, h);
         drawFlowers(c, h);
@@ -276,6 +282,16 @@ public class GardenView extends View {
             drawCloud(c, ((t + 0.5f) % 1f) * (w + 200 * d) - 100 * d, 130 * d, 0.7f);
             postInvalidateDelayed(250);
         }
+    }
+
+    private void drawStorybookBackground(Canvas c, int w, int h) {
+        if (storybookBackground == null) return;
+        float scale = Math.max(w / (float) storybookBackground.getWidth(), h / (float) storybookBackground.getHeight());
+        float dw = storybookBackground.getWidth() * scale;
+        float dh = storybookBackground.getHeight() * scale;
+        float left = (w - dw) / 2f;
+        float top = (h - dh) / 2f;
+        c.drawBitmap(storybookBackground, null, new RectF(left, top, left + dw, top + dh), imgPaint);
     }
 
     private void drawGardenLife(Canvas c, int w, int h, boolean night) {
