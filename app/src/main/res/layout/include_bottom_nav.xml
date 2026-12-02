@@ -3,9 +3,9 @@
     android:id="@+id/bottom_nav"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginLeft="12dp"
-    android:layout_marginRight="12dp"
-    android:layout_marginBottom="8dp"
+    android:layout_marginLeft="8dp"
+    android:layout_marginRight="8dp"
+    android:layout_marginBottom="4dp"
     android:background="@drawable/bg_bottom_nav"
     android:elevation="10dp"
     android:orientation="horizontal"
@@ -13,21 +13,21 @@
 
     <LinearLayout android:id="@+id/nav_home" style="@style/Multiki.NavItem"
         android:contentDescription="@string/nav_home">
-        <ImageView android:id="@+id/nav_home_icon" android:layout_width="36dp" android:layout_height="36dp"
+        <ImageView android:id="@+id/nav_home_icon" android:layout_width="30dp" android:layout_height="30dp"
             android:src="@drawable/nav_home" android:contentDescription="@null" />
         <TextView android:id="@+id/nav_home_label" style="@style/Multiki.NavLabel" android:text="@string/nav_home" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/nav_tree" style="@style/Multiki.NavItem"
         android:contentDescription="@string/nav_tree">
-        <ImageView android:id="@+id/nav_tree_icon" android:layout_width="36dp" android:layout_height="36dp"
+        <ImageView android:id="@+id/nav_tree_icon" android:layout_width="30dp" android:layout_height="30dp"
             android:src="@drawable/nav_garden" android:contentDescription="@null" />
         <TextView android:id="@+id/nav_tree_label" style="@style/Multiki.NavLabel" android:text="@string/nav_tree" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/nav_make" style="@style/Multiki.NavItem"
         android:contentDescription="@string/nav_make">
-        <ImageView android:id="@+id/nav_make_icon" android:layout_width="36dp" android:layout_height="36dp"
+        <ImageView android:id="@+id/nav_make_icon" android:layout_width="30dp" android:layout_height="30dp"
             android:src="@drawable/nav_make" android:contentDescription="@null" />
         <TextView android:id="@+id/nav_make_label" style="@style/Multiki.NavLabel" android:text="@string/nav_make" />
     </LinearLayout>

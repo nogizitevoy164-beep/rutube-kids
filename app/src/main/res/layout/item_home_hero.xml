@@ -4,17 +4,17 @@
     android:id="@+id/btn_play"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="6dp"
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="@color/card"
-    app:cardCornerRadius="40dp"
+    app:cardCornerRadius="28dp"
     app:cardElevation="8dp"
     app:strokeWidth="0dp">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="200dp">
+        android:layout_height="164dp">
 
         <ImageView
             android:id="@+id/play_poster"
@@ -65,17 +65,17 @@
                     android:maxLines="2"
                     android:paddingEnd="8dp"
                     android:textColor="@android:color/white"
-                    android:textSize="20sp" />
+                    android:textSize="17sp" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/play_icon"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
                 android:background="@drawable/bg_play_circle"
                 android:elevation="6dp"
                 android:importantForAccessibility="no"
-                android:padding="22dp"
+                android:padding="18dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_play" />
         </LinearLayout>
