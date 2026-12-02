@@ -35,14 +35,14 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_photo"
         android:layout_width="match_parent"
-        android:layout_height="96dp"
+        android:layout_height="72dp"
         android:layout_marginLeft="20dp"
         android:layout_marginTop="8dp"
         android:layout_marginRight="20dp"
         android:backgroundTint="@color/make"
         android:fontFamily="@font/nunito_extrabold"
         android:text="@string/photo_big"
-        android:textSize="22sp" />
+        android:textSize="18sp" />
 
     <FrameLayout
         android:layout_width="match_parent"
