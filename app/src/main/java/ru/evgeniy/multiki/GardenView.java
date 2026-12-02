@@ -253,6 +253,8 @@ public class GardenView extends View {
         drawFlowers(c, h);
         drawGardenLife(c, w, h, night);
         for (Fruit f : fruits) drawFruit(c, f);
+        // Листья перед плодами связывают обложку с кроной: она становится частью дерева.
+        for (Fruit f : fruits) drawFruitForeground(c, f);
         if (spark > 0.02f) drawSpark(c);
         c.restore();
         if (orchard.trees > 1 || orchard.sapling) drawDots(c, w, h);
@@ -539,7 +541,7 @@ public class GardenView extends View {
         if (f.bud) {
             scale *= 1f + 0.05f * (float) Math.sin(SystemClock.uptimeMillis() / 300.0 + s.index);
         }
-        float r = s.r * scale;
+        float r = s.r * scale * 0.72f;
         // Тень
         paint.setColor(0x33000000);
         c.drawCircle(x + 2 * d, y + 4 * d, r * 1.02f, paint);
@@ -582,6 +584,18 @@ public class GardenView extends View {
             c.drawCircle(x + r * 0.62f, y + r * 0.62f, r * 0.22f, paint);
         }
         postInvalidateDelayed(200);
+    }
+
+    private void drawFruitForeground(Canvas c, Fruit f) {
+        if (f == null || f.slot == null) return;
+        float x = f.slot.x, y = f.slot.y, r = f.slot.r * 0.72f;
+        paint.setColor(0xFF67A94B);
+        c.save();
+        c.rotate(-28, x, y);
+        c.drawOval(new RectF(x - r * 1.10f, y - r * 0.18f, x - r * 0.35f, y + r * 0.42f), paint);
+        c.restore();
+        paint.setColor(0xFF3D7F3E);
+        c.drawOval(new RectF(x + r * 0.34f, y - r * 0.98f, x + r * 0.62f, y - r * 0.30f), paint);
     }
 
     private void drawCover(Canvas c, Bitmap bm, float x, float y, float rr, float alpha) {
