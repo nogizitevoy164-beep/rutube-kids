@@ -466,43 +466,60 @@ public class GardenView extends View {
 
     private void drawPine(Canvas c, float tx, int stage, float grow, boolean night) {
         float base = orchard.groundY;
-        float height = orchard.canopyRy * 1.35f * grow;
-        float half = orchard.canopyRx * 0.42f * grow;
-        paint.setColor(0xFF795548);
-        c.drawRoundRect(new RectF(tx - 9 * d, base - height * 0.18f, tx + 9 * d, base + 8 * d), 8 * d, 8 * d, paint);
-        int dark = night ? 0xFF315B48 : 0xFF2E6F4E;
-        int light = night ? 0xFF4F8060 : 0xFF5D9E67;
-        for (int i = 0; i < 3; i++) {
-            float y = base - height * (0.25f + i * 0.23f);
-            float w = half * (0.95f - i * 0.18f);
-            Path tri = new Path();
-            tri.moveTo(tx, y - height * 0.32f);
-            tri.lineTo(tx - w, y + height * 0.22f);
-            tri.lineTo(tx + w, y + height * 0.22f);
-            tri.close();
-            paint.setColor(i == 1 ? light : dark);
-            c.drawPath(tri, paint);
+        float height = orchard.canopyRy * 1.55f * grow;
+        float half = orchard.canopyRx * 0.48f * grow;
+        paint.setColor(0xFF76513A);
+        c.drawRoundRect(new RectF(tx - 8 * d, base - height * 0.16f, tx + 8 * d, base + 8 * d), 5 * d, 5 * d, paint);
+        int dark = night ? 0xFF234A38 : 0xFF245B3A;
+        int mid = night ? 0xFF376E4B : 0xFF34764A;
+        int light = night ? 0xFF5D8B5D : 0xFF5D9E67;
+        // Неровные ярусы ветвей с округлыми концами, без треугольников.
+        for (int i = 0; i < 5; i++) {
+            float y = base - height * (0.22f + i * 0.16f);
+            float w = half * (0.42f + i * 0.14f);
+            Path branch = new Path();
+            branch.moveTo(tx, y - height * 0.18f);
+            branch.cubicTo(tx - w * 0.42f, y - height * 0.08f, tx - w * 0.78f, y + height * 0.02f, tx - w, y + height * 0.10f);
+            branch.quadTo(tx - w * 0.74f, y + height * 0.17f, tx, y + height * 0.08f);
+            branch.cubicTo(tx + w * 0.72f, y + height * 0.17f, tx + w * 0.78f, y + height * 0.02f, tx + w, y + height * 0.10f);
+            branch.quadTo(tx + w * 0.42f, y - height * 0.08f, tx, y - height * 0.18f);
+            branch.close();
+            paint.setColor(i % 2 == 0 ? dark : mid);
+            c.drawPath(branch, paint);
+            paint.setColor(light);
+            c.drawOval(new RectF(tx - w * 0.48f, y - height * 0.02f, tx - w * 0.12f, y + height * 0.05f), paint);
         }
     }
 
     private void drawPalm(Canvas c, float tx, int stage, float grow, boolean night) {
         float base = orchard.groundY;
-        float height = orchard.canopyRy * 1.3f * grow;
-        float trunkW = Math.max(10 * d, orchard.canopyRx * 0.08f);
+        float height = orchard.canopyRy * 1.45f * grow;
+        float trunkW = Math.max(9 * d, orchard.canopyRx * 0.06f);
         paint.setColor(0xFF9A6A3A);
         Path trunk = new Path();
-        trunk.moveTo(tx - trunkW, base); trunk.lineTo(tx - trunkW * 0.35f, base - height);
-        trunk.lineTo(tx + trunkW * 0.35f, base - height); trunk.lineTo(tx + trunkW, base); trunk.close();
-        c.drawPath(trunk, paint);
-        paint.setColor(night ? 0xFF527A45 : 0xFF4E934B);
         float top = base - height;
-        for (int i = 0; i < 7; i++) {
-            double a = -Math.PI * 0.92 + i * Math.PI * 0.84 / 6.0;
+        trunk.moveTo(tx - trunkW, base);
+        trunk.cubicTo(tx - trunkW * 1.25f, base - height * 0.35f, tx + trunkW * 0.75f, top + height * 0.25f, tx + trunkW * 0.22f, top);
+        trunk.lineTo(tx - trunkW * 0.22f, top);
+        trunk.cubicTo(tx - trunkW * 0.75f, top + height * 0.25f, tx - trunkW * 1.25f, base - height * 0.35f, tx + trunkW, base);
+        trunk.close();
+        c.drawPath(trunk, paint);
+        paint.setColor(0x55805A35);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1.5f * d);
+        for (int i = 1; i < 5; i++) c.drawLine(tx - trunkW, base - i * height * 0.18f, tx + trunkW * 0.5f, base - i * height * 0.18f + 3 * d, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(night ? 0xFF527A45 : 0xFF4E934B);
+        for (int i = 0; i < 9; i++) {
+            double a = -Math.PI * 0.98 + i * Math.PI * 0.96 / 8.0;
             Path leaf = new Path();
             leaf.moveTo(tx, top);
-            leaf.quadTo(tx + (float) Math.cos(a) * orchard.canopyRx * 0.48f, top + (float) Math.sin(a) * height * 0.12f,
-                    tx + (float) Math.cos(a) * orchard.canopyRx * 0.62f, top + (float) Math.sin(a) * height * 0.28f);
-            leaf.quadTo(tx + (float) Math.cos(a) * orchard.canopyRx * 0.35f, top + (float) Math.sin(a) * height * 0.07f, tx, top);
+            float length = orchard.canopyRx * (0.45f + (i % 3) * 0.08f);
+            float ex = tx + (float) Math.cos(a) * length;
+            float ey = top + (float) Math.sin(a) * height * 0.30f - 6 * d;
+            leaf.cubicTo(tx + (ex - tx) * 0.42f, top + (ey - top) * 0.18f - 8 * d,
+                    tx + (ex - tx) * 0.78f, ey - 8 * d, ex, ey);
+            leaf.cubicTo(tx + (ex - tx) * 0.72f, ey + 4 * d, tx + (ex - tx) * 0.32f, top + 8 * d, tx, top);
             c.drawPath(leaf, paint);
         }
         paint.setColor(0xFFFFB74D);
