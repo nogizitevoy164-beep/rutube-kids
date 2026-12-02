@@ -148,7 +148,7 @@
     <string name="whitelist_row">Белый список</string>
     <string name="whitelist_row_sub">Только выбранные сериалы</string>
     <string name="about_row">О приложении</string>
-    <string name="about_row_sub">Мультики 1.5.1</string>
+    <string name="about_row_sub">Мультики · версия установлена на устройстве</string>
     <string name="offline_title">Нет сети</string>
     <string name="offline_text">Мультик появится, когда интернет вернётся</string>
     <string name="offline_retry">Попробовать</string>

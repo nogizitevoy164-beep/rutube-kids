@@ -86,8 +86,16 @@ public class ParentHubActivity extends AppCompatActivity {
         addChevron(rows, R.string.sym_list, R.string.whitelist_row, getString(R.string.whitelist_row_sub),
                 v -> startActivity(new Intent(this, ParentCatalogActivity.class)));
 
-        addChevron(rows, R.string.sym_info, R.string.about_row, getString(R.string.about_row_sub),
+        addChevron(rows, R.string.sym_info, R.string.about_row, aboutVersion(),
                 v -> startActivity(new Intent(this, SettingsActivity.class)));
+    }
+
+    private String aboutVersion() {
+        try {
+            return "Мультики · версия " + getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+            return getString(R.string.about_row_sub);
+        }
     }
 
     private View inflateRow(LinearLayout rows, int icon, int title, int sub, boolean sw, boolean chev) {
