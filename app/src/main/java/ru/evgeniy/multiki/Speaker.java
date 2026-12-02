@@ -76,11 +76,9 @@ public class Speaker {
         }
         // Системный TTS не используем: он даёт непредсказуемый мужской голос.
         // Динамические фразы вернутся после подключения локального XTTS.
-        if (!ready || tts == null) return;
-        try {
-            stopWav();
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "title");
-        } catch (Exception ignored) {}
+        // До подключения локального XTTS не включаем системный голос:
+        // смешение WAV и системного TTS давало ребёнку случайный мужской голос.
+        return;
     }
 
     private Integer matchWav(String text) {

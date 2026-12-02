@@ -254,7 +254,6 @@ public class GardenView extends View {
 
     /** Слой дерева: за ним можно менять фон, не затрагивая интерактивные плоды. */
     private void drawOrchard(Canvas c, int h, boolean night) {
-        if (storybookBackground != null) return;
         int stage = TreeLayout.growthStage(careCount);
         for (int t = 0; t < orchard.trees; t++) {
             float g = (t == orchard.trees - 1) ? treeGrow : 1f;
@@ -549,7 +548,7 @@ public class GardenView extends View {
         if (f.bud) {
             scale *= 1f + 0.05f * (float) Math.sin(SystemClock.uptimeMillis() / 300.0 + s.index);
         }
-        float r = s.r * scale * 0.72f;
+        float r = s.r * scale * 0.58f;
         // Тень
         paint.setColor(0x33000000);
         c.drawCircle(x + 2 * d, y + 4 * d, r * 1.02f, paint);
@@ -596,7 +595,7 @@ public class GardenView extends View {
 
     private void drawFruitForeground(Canvas c, Fruit f) {
         if (f == null || f.slot == null) return;
-        float x = f.slot.x, y = f.slot.y, r = f.slot.r * 0.72f;
+        float x = f.slot.x, y = f.slot.y, r = f.slot.r * 0.58f;
         paint.setColor(0xFF67A94B);
         Path leaf = new Path();
         leaf.moveTo(x + r * 0.52f, y - r * 0.62f);

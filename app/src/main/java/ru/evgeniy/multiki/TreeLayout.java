@@ -180,7 +180,7 @@ public final class TreeLayout {
 
     // ===== 1.4: сад из нескольких деревьев =====
     /** На одном дереве не больше 6 плодов — дальше вырастает следующее дерево. */
-    public static final int PER_TREE = 6;
+    public static final int PER_TREE = 3;
 
     public static final class Orchard {
         public final List<Slot> slots;

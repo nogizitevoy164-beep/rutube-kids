@@ -54,9 +54,9 @@
     <string name="age_56">5–6 лет</string>
     <string name="ads_section">Реклама</string>
     <string name="ads_explain">Рекламу в официальном плеере RUTUBE нельзя отключать или перекрывать — так устроены правила площадки. Режим ниже не вырезает рекламу, а показывает только ролики с телефона и свободные файлы без плеера RUTUBE.</string>
-    <string name="ads_free_only">Только без рекламы (файлы на телефоне)</string>
-    <string name="ads_free_title">Без рекламы</string>
-    <string name="ads_free_hint">В этом режиме видны только файлы на телефоне и раздел свободных загрузок. Сериалы RUTUBE скрыты, потому что в их плеере может быть реклама площадки.</string>
+    <string name="ads_free_only">Только локальные и свободные видео</string>
+    <string name="ads_free_title">Источники без плеера RUTUBE</string>
+    <string name="ads_free_hint">В этом режиме показываются только файлы на телефоне и материалы со свободной лицензией. Официальные ролики RUTUBE скрыты, потому что их плеер может показывать рекламу.</string>
     <string name="ad_playing_status">Реклама · продолжим автоматически</string>
 
     <string name="continue_episode">Продолжить: серия</string>
