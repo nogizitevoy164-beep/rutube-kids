@@ -41,6 +41,8 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private int index;
     private boolean playing;
     private boolean ended;
+    /** 0 — нет реакции, 1 — лайк, 2 — дизлайк. Защищает от повторного начисления. */
+    private int reaction;
     private boolean completeLogged;
     private boolean launchedEye;
     private boolean eyeThenNext;
@@ -167,6 +169,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         }
         ended = false;
         completeLogged = false;
+        reaction = 0;
         playing = false;
         hideChrome();
         Episode e = episodes.get(index);
@@ -245,9 +248,17 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
 
     private void rate(boolean up) {
         if (index < 0 || index >= episodes.size()) return;
+        int next = up ? 1 : 2;
+        if (reaction == next) {
+            TextView sameHint = findViewById(R.id.rate_hint);
+            if (sameHint != null) sameHint.setText(up ? R.string.liked : R.string.disliked);
+            bumpPanelTimer();
+            return;
+        }
         String sid = episodes.get(index).showId;
         if (up) Recommend.like(this, sid);
         else Recommend.dislike(this, sid);
+        reaction = next;
         TextView hint = findViewById(R.id.rate_hint);
         if (hint != null) hint.setText(up ? R.string.liked : R.string.disliked);
         bumpPanelTimer();

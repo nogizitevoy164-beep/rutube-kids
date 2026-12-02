@@ -598,6 +598,12 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     private void rate(boolean up) {
         String sid = currentShowId();
+        if (ratedThis) {
+            TextView sameHint = findViewById(R.id.rate_hint);
+            if (sameHint != null) sameHint.setText(up ? R.string.liked : R.string.disliked);
+            bumpPanelTimer();
+            return;
+        }
         if (up) Recommend.like(this, sid);
         else Recommend.dislike(this, sid);
         ratedThis = true;
