@@ -242,22 +242,30 @@ public class GardenView extends View {
             c.restore();
             return;
         }
-        int stage = TreeLayout.growthStage(careCount);
-        if (storybookBackground == null) {
-            for (int t = 0; t < orchard.trees; t++) {
-                float g = (t == orchard.trees - 1) ? treeGrow : 1f;
-                drawTree(c, orchard.treeCenterX(t), h, stage, g, night, t % 3);
-            }
-        }
+        drawOrchard(c, h, night);
         if (orchard.sapling) drawSapling(c, orchard.treeW * orchard.trees + orchard.treeW * 0.28f, h);
         drawFlowers(c, h);
         drawGardenLife(c, w, h, night);
-        for (Fruit f : fruits) drawFruit(c, f);
-        // Листья перед плодами связывают обложку с кроной: она становится частью дерева.
-        for (Fruit f : fruits) drawFruitForeground(c, f);
+        drawFruitLayer(c);
         if (spark > 0.02f) drawSpark(c);
         c.restore();
         if (orchard.trees > 1 || orchard.sapling) drawDots(c, w, h);
+    }
+
+    /** Слой дерева: за ним можно менять фон, не затрагивая интерактивные плоды. */
+    private void drawOrchard(Canvas c, int h, boolean night) {
+        if (storybookBackground != null) return;
+        int stage = TreeLayout.growthStage(careCount);
+        for (int t = 0; t < orchard.trees; t++) {
+            float g = (t == orchard.trees - 1) ? treeGrow : 1f;
+            drawTree(c, orchard.treeCenterX(t), h, stage, g, night, t % 3);
+        }
+    }
+
+    /** Интерактивный слой: обложка, стебелёк и лист перед плодом. */
+    private void drawFruitLayer(Canvas c) {
+        for (Fruit f : fruits) drawFruit(c, f);
+        for (Fruit f : fruits) drawFruitForeground(c, f);
     }
 
     private void drawSky(Canvas c, int w, int h, boolean night) {
