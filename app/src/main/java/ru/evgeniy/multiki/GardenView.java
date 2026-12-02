@@ -344,8 +344,9 @@ public class GardenView extends View {
         float cy = orchard.canopyCy;
         // Яблоня не должна закрывать карточки мультфильмов: крона компактная,
         // но поднята выше, чтобы хорошо читался силуэт дерева.
-        float rx = orchard.canopyRx * (0.78f + 0.02f * stage) * grow;
-        float ry = orchard.canopyRy * (0.92f + 0.02f * stage) * grow;
+        float rx = orchard.canopyRx * (0.86f + 0.02f * stage) * grow;
+        float ry = orchard.canopyRy * (0.88f + 0.02f * stage) * grow;
+        cy -= orchard.canopyRy * 0.12f;
         float base = orchard.groundY + 6 * d;
         float trunkW = Math.max(14 * d, rx * 0.15f) * (0.6f + 0.4f * grow);
         paint.setColor(0x33000000);
@@ -353,10 +354,11 @@ public class GardenView extends View {
         // Ствол
         paint.setShader(new LinearGradient(tx - trunkW, 0, tx + trunkW, 0, 0xFF8D6E63, 0xFF5D4037, Shader.TileMode.CLAMP));
         Path trunk = new Path();
+        float crownBase = cy + ry * 0.62f;
         trunk.moveTo(tx - trunkW * 1.1f, base + 4 * d);
-        trunk.cubicTo(tx - trunkW * 0.6f, cy + ry * 0.5f, tx - trunkW * 0.5f, cy + ry * 0.2f, tx - trunkW * 0.35f, cy);
-        trunk.lineTo(tx + trunkW * 0.35f, cy);
-        trunk.cubicTo(tx + trunkW * 0.5f, cy + ry * 0.2f, tx + trunkW * 0.6f, cy + ry * 0.5f, tx + trunkW * 1.1f, base + 4 * d);
+        trunk.cubicTo(tx - trunkW * 0.6f, crownBase + ry * 0.18f, tx - trunkW * 0.5f, crownBase + ry * 0.05f, tx - trunkW * 0.35f, crownBase);
+        trunk.lineTo(tx + trunkW * 0.35f, crownBase);
+        trunk.cubicTo(tx + trunkW * 0.5f, crownBase + ry * 0.05f, tx + trunkW * 0.6f, crownBase + ry * 0.18f, tx + trunkW * 1.1f, base + 4 * d);
         trunk.close();
         c.drawPath(trunk, paint);
         paint.setShader(null);
@@ -364,19 +366,19 @@ public class GardenView extends View {
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setColor(0xFF6D4C41);
         paint.setStrokeWidth(trunkW * 0.42f);
-        c.drawLine(tx, cy + ry * 0.28f, tx - rx * 0.55f, cy - ry * 0.08f, paint);
-        c.drawLine(tx, cy + ry * 0.22f, tx + rx * 0.55f, cy - ry * 0.12f, paint);
+        c.drawLine(tx, crownBase, tx - rx * 0.55f, cy + ry * 0.10f, paint);
+        c.drawLine(tx, crownBase, tx + rx * 0.55f, cy + ry * 0.06f, paint);
         paint.setStyle(Paint.Style.FILL);
         // Мягкая округлая крона яблони с читаемым контуром.
         int deep = night ? 0xFF1E5A28 : 0xFF22682C;
         int mid = night ? 0xFF2E7A3A : 0xFF2E8A38;
         int lite = night ? 0xFF4C9A52 : 0xFF5FBE5A;
         paint.setColor(deep);
-        c.drawOval(new RectF(tx - rx * 1.02f, cy - ry * 1.05f, tx + rx * 1.02f, cy + ry * 1.02f), paint);
+        c.drawOval(new RectF(tx - rx * 0.88f, cy - ry * 0.92f, tx + rx * 0.88f, cy + ry * 0.86f), paint);
         paint.setColor(mid);
-        c.drawOval(new RectF(tx - rx * 0.72f, cy - ry * 1.18f, tx + rx * 0.72f, cy - ry * 0.15f), paint);
-        c.drawOval(new RectF(tx - rx * 1.12f, cy - ry * 0.35f, tx - rx * 0.12f, cy + ry * 0.72f), paint);
-        c.drawOval(new RectF(tx + rx * 0.12f, cy - ry * 0.35f, tx + rx * 1.12f, cy + ry * 0.72f), paint);
+        c.drawOval(new RectF(tx - rx * 0.58f, cy - ry, tx + rx * 0.58f, cy - ry * 0.12f), paint);
+        c.drawOval(new RectF(tx - rx, cy - ry * 0.32f, tx - rx * 0.04f, cy + ry * 0.55f), paint);
+        c.drawOval(new RectF(tx + rx * 0.04f, cy - ry * 0.32f, tx + rx, cy + ry * 0.55f), paint);
         // Листья поверх силуэта
         float leafR = Math.min(rx, ry) * 0.16f;
         int[] cols = {mid, lite, night ? 0xFF3D8A44 : 0xFF43A047, night ? 0xFF6AAA66 : 0xFF81C784};
@@ -390,12 +392,23 @@ public class GardenView extends View {
         }
         paint.setColor(0x33FFFFFF);
         c.drawCircle(tx - rx * 0.35f, cy - ry * 0.55f, Math.min(rx, ry) * 0.16f, paint);
+        // Маленькие красные яблочки на листве делают дерево узнаваемым,
+        // не путая их с крупными ягодами-обложками мультфильмов.
+        for (int i = 0; i < 5; i++) {
+            double a = i * 2.4 + 0.35;
+            float px = tx + (float) Math.cos(a) * rx * 0.60f;
+            float py = cy + (float) Math.sin(a) * ry * 0.52f;
+            paint.setColor(0xFFE95D58);
+            c.drawCircle(px, py, 4.2f * d, paint);
+            paint.setColor(0xFF558B45);
+            c.drawOval(new RectF(px + 1 * d, py - 6 * d, px + 5 * d, py - 3 * d), paint);
+        }
     }
 
     private void drawPine(Canvas c, float tx, int stage, float grow, boolean night) {
         float base = orchard.groundY;
-        float height = orchard.canopyRy * 2.2f * grow;
-        float half = orchard.canopyRx * 0.72f * grow;
+        float height = orchard.canopyRy * 1.35f * grow;
+        float half = orchard.canopyRx * 0.42f * grow;
         paint.setColor(0xFF795548);
         c.drawRoundRect(new RectF(tx - 9 * d, base - height * 0.18f, tx + 9 * d, base + 8 * d), 8 * d, 8 * d, paint);
         int dark = night ? 0xFF315B48 : 0xFF2E6F4E;
@@ -415,7 +428,7 @@ public class GardenView extends View {
 
     private void drawPalm(Canvas c, float tx, int stage, float grow, boolean night) {
         float base = orchard.groundY;
-        float height = orchard.canopyRy * 2.0f * grow;
+        float height = orchard.canopyRy * 1.3f * grow;
         float trunkW = Math.max(10 * d, orchard.canopyRx * 0.08f);
         paint.setColor(0xFF9A6A3A);
         Path trunk = new Path();
@@ -428,13 +441,13 @@ public class GardenView extends View {
             double a = -Math.PI * 0.92 + i * Math.PI * 0.84 / 6.0;
             Path leaf = new Path();
             leaf.moveTo(tx, top);
-            leaf.quadTo(tx + (float) Math.cos(a) * orchard.canopyRx * 0.75f, top + (float) Math.sin(a) * height * 0.12f,
-                    tx + (float) Math.cos(a) * orchard.canopyRx, top + (float) Math.sin(a) * height * 0.35f);
-            leaf.quadTo(tx + (float) Math.cos(a) * orchard.canopyRx * 0.55f, top + (float) Math.sin(a) * height * 0.08f, tx, top);
+            leaf.quadTo(tx + (float) Math.cos(a) * orchard.canopyRx * 0.48f, top + (float) Math.sin(a) * height * 0.12f,
+                    tx + (float) Math.cos(a) * orchard.canopyRx * 0.62f, top + (float) Math.sin(a) * height * 0.28f);
+            leaf.quadTo(tx + (float) Math.cos(a) * orchard.canopyRx * 0.35f, top + (float) Math.sin(a) * height * 0.07f, tx, top);
             c.drawPath(leaf, paint);
         }
         paint.setColor(0xFFFFB74D);
-        c.drawCircle(tx + orchard.canopyRx * 0.25f, top + 8 * d, 8 * d, paint);
+        c.drawCircle(tx + orchard.canopyRx * 0.16f, top + 7 * d, 5 * d, paint);
     }
 
     private void drawSapling(Canvas c, float x, int h) {

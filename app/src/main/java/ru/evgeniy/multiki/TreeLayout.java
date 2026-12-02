@@ -219,13 +219,14 @@ public final class TreeLayout {
         int n = Math.max(0, Math.min(count, MAX_GROWN));
         boolean land = width > height * 1.3f;
         float treeW = land ? Math.min(width * 0.5f, height * 1.3f) : width * 0.72f;
-        float cy = height * (land ? 0.44f : 0.36f);
-        float rx = treeW * 0.36f;
-        float ry = height * (land ? 0.34f : 0.22f);
+        float cy = height * (land ? 0.42f : 0.34f);
+        float rx = treeW * 0.29f;
+        float ry = height * (land ? 0.25f : 0.16f);
         float gap = 10f * density;
         float diam;
-        if (land) diam = Math.min(Math.min(120f * density, 0.80f * rx), 0.85f * ry) - gap;
-        else diam = Math.min(Math.min(120f * density, 0.80f * rx), 0.65f * ry) - gap;
+        // Обложка — это плод дерева, а не главный объект сцены.
+        if (land) diam = Math.min(Math.min(54f * density, 0.48f * rx), 0.48f * ry) - gap;
+        else diam = Math.min(Math.min(54f * density, 0.48f * rx), 0.48f * ry) - gap;
         diam = Math.max(diam, MIN_TARGET_DP * density);
         float r = diam / 2f;
         float[][] pat = land ? LANDSCAPE : PORTRAIT;
@@ -236,8 +237,8 @@ public final class TreeLayout {
             int tree = i / PER_TREE;
             int k = i % PER_TREE;
             float tx = treeW * (tree + 0.5f);
-            float x = tx + pat[k][0] * rx;
-            float y = cy + pat[k][1] * ry;
+            float x = tx + pat[k][0] * rx * 0.76f;
+            float y = cy + pat[k][1] * ry * 0.76f;
             y = clamp(y, r + 4f * density, height - r - 4f * density);
             out.add(new Slot(x, y, r, false, i, tree));
         }
