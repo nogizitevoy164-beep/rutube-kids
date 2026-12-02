@@ -428,16 +428,18 @@ public class GardenView extends View {
         c.drawLine(tx - trunkW * 0.25f, base - 8 * d, tx - trunkW * 0.10f, crownBase + 4 * d, paint);
         c.drawLine(tx + trunkW * 0.28f, base - 5 * d, tx + trunkW * 0.12f, crownBase + 7 * d, paint);
         paint.setStyle(Paint.Style.FILL);
-        // Мягкая округлая крона яблони с читаемым контуром.
+        // Крона собирается из живых ярусов, а не из одного большого овала:
+        // так читаются отдельные ветви и дерево не превращается в «зелёный шар».
         int deep = night ? 0xFF1E5A28 : 0xFF22682C;
         int mid = night ? 0xFF2E7A3A : 0xFF2E8A38;
         int lite = night ? 0xFF4C9A52 : 0xFF5FBE5A;
         paint.setColor(deep);
-        c.drawOval(new RectF(tx - rx * 0.88f, cy - ry * 0.92f, tx + rx * 0.88f, cy + ry * 0.86f), paint);
+        c.drawOval(new RectF(tx - rx * 0.78f, cy - ry * 0.94f, tx + rx * 0.78f, cy + ry * 0.84f), paint);
         paint.setColor(mid);
-        c.drawOval(new RectF(tx - rx * 0.58f, cy - ry, tx + rx * 0.58f, cy - ry * 0.12f), paint);
-        c.drawOval(new RectF(tx - rx, cy - ry * 0.32f, tx - rx * 0.04f, cy + ry * 0.55f), paint);
-        c.drawOval(new RectF(tx + rx * 0.04f, cy - ry * 0.32f, tx + rx, cy + ry * 0.55f), paint);
+        c.drawOval(new RectF(tx - rx * 0.58f, cy - ry * 0.98f, tx + rx * 0.58f, cy - ry * 0.18f), paint);
+        c.drawOval(new RectF(tx - rx * 0.92f, cy - ry * 0.38f, tx - rx * 0.08f, cy + ry * 0.46f), paint);
+        c.drawOval(new RectF(tx + rx * 0.08f, cy - ry * 0.38f, tx + rx * 0.92f, cy + ry * 0.46f), paint);
+        c.drawOval(new RectF(tx - rx * 0.62f, cy + ry * 0.12f, tx + rx * 0.62f, cy + ry * 0.72f), paint);
         // Листья поверх силуэта
         float leafR = Math.min(rx, ry) * 0.16f;
         int[] cols = {mid, lite, night ? 0xFF3D8A44 : 0xFF43A047, night ? 0xFF6AAA66 : 0xFF81C784};
@@ -633,7 +635,7 @@ public class GardenView extends View {
             c.drawPath(check, paint);
             paint.setStyle(Paint.Style.FILL);
         }
-        if (f.bud) {
+        if (f.bud && !watched) {
             // Метка «ещё не подтверждён»
             paint.setColor(0xFFFF7A18);
             c.drawCircle(x + r * 0.62f, y + r * 0.62f, r * 0.22f, paint);
