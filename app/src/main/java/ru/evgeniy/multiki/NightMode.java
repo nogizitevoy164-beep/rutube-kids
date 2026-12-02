@@ -26,6 +26,14 @@ public class NightMode {
     public static void apply(Activity a) {
         if (a == null || a.getWindow() == null) return;
         if (!isEvening(a)) return;
+        // Главная, сад и настройки не должны неожиданно темнеть.
+        // Мягкое затемнение нужно только во время просмотра и спокойных пауз.
+        boolean mediaScreen = a instanceof PlayerActivity
+                || a instanceof LocalPlayerActivity
+                || a instanceof EyeBreakActivity
+                || a instanceof CareActivity
+                || a instanceof MoveBreakActivity;
+        if (!mediaScreen) return;
         WindowManager.LayoutParams lp = a.getWindow().getAttributes();
         float target = isBedtime(a) ? 0.18f : 0.45f;
         if (lp.screenBrightness <= 0 || lp.screenBrightness > target) {

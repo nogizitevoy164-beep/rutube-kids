@@ -218,10 +218,10 @@ public final class TreeLayout {
     public static Orchard orchard(int count, float width, float height, float density) {
         int n = Math.max(0, Math.min(count, MAX_GROWN));
         boolean land = width > height * 1.3f;
-        float treeW = land ? Math.min(width * 0.5f, height * 1.3f) : width * 0.86f;
-        float cy = height * (land ? 0.44f : 0.40f);
-        float rx = treeW * 0.40f;
-        float ry = height * (land ? 0.36f : 0.27f);
+        float treeW = land ? Math.min(width * 0.5f, height * 1.3f) : width * 0.72f;
+        float cy = height * (land ? 0.44f : 0.36f);
+        float rx = treeW * 0.36f;
+        float ry = height * (land ? 0.34f : 0.22f);
         float gap = 10f * density;
         float diam;
         if (land) diam = Math.min(Math.min(120f * density, 0.80f * rx), 0.85f * ry) - gap;
@@ -242,6 +242,6 @@ public final class TreeLayout {
             out.add(new Slot(x, y, r, false, i, tree));
         }
         float contentW = trees == 0 ? width : treeW * trees + (sapling ? treeW * 0.6f : 0f);
-        return new Orchard(out, trees, sapling, treeW, contentW, cy, rx, ry, height * (land ? 0.86f : 0.82f), land);
+        return new Orchard(out, trees, sapling, treeW, contentW, cy, rx, ry, height * (land ? 0.86f : 0.76f), land);
     }
 }

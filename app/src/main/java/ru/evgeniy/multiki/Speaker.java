@@ -10,8 +10,7 @@ import java.util.Map;
 
 /**
  * Подсказки интерфейса: готовые фразы — голос Piper denis (CC0),
- * всё остальное (названия сериалов) — системный Android TTS.
- * Клонирование голоса и модель onnx в приложение не входят.
+ * До подключения локального XTTS автоматически проигрываем только проверенные WAV-фразы.
  */
 public class Speaker {
     private static Speaker inst;
@@ -75,10 +74,9 @@ public class Speaker {
             playWav(raw);
             return;
         }
-        if (!ready || tts == null) {
-            pendingText = text;
-            return;
-        }
+        // Системный TTS не используем: он даёт непредсказуемый мужской голос.
+        // Динамические фразы вернутся после подключения локального XTTS.
+        if (!ready || tts == null) return;
         try {
             stopWav();
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "title");

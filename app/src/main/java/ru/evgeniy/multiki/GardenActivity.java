@@ -110,7 +110,7 @@ public class GardenActivity extends AppCompatActivity {
     private void updateStory() {
         if (story == null) return;
         StoryProgress.State s = StoryProgress.current(this);
-        story.setText(s.title + "\n" + s.text + "\n› " + s.next);
+        story.setText(s.title + "  ·  › " + s.next);
         story.setContentDescription(s.title + ". " + s.text + " Следующий шаг: " + s.next);
     }
 
