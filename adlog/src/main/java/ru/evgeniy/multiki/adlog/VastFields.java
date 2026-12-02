@@ -12,6 +12,7 @@ public final class VastFields {
     public String duration;          // как в XML, например 00:00:12
     public Double durationSeconds;
     public String creativeId;
+    public String mediaUrl;
     public String clickThrough;
     public String mediaType;         // например application/javascript + VPAID
     public String mediaApiFramework; // VPAID и т.п.

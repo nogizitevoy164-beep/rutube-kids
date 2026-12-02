@@ -24,6 +24,8 @@ public final class AdImpression {
     public String duration;
     public Double durationSeconds;
     public String creativeId;
+    public String mediaUrl;
+    public String mediaType;
     public String clickThrough;
     public final List<String> landingUrls = new ArrayList<>();
     public String vastFileName;
@@ -71,6 +73,8 @@ public final class AdImpression {
         o.put("duration", nz(duration));
         if (durationSeconds != null) o.put("durationSeconds", durationSeconds); else o.put("durationSeconds", JSONObject.NULL);
         o.put("creativeId", nz(creativeId));
+        o.put("mediaUrl", nz(mediaUrl));
+        o.put("mediaType", nz(mediaType));
         o.put("clickThrough", nz(clickThrough));
         o.put("landingUrls", new JSONArray(landingUrls));
         o.put("vastFile", nz(vastFileName));
@@ -118,6 +122,8 @@ public final class AdImpression {
         i.duration = empty(o, "duration");
         if (o.has("durationSeconds") && !o.isNull("durationSeconds")) i.durationSeconds = o.getDouble("durationSeconds");
         i.creativeId = empty(o, "creativeId");
+        i.mediaUrl = empty(o, "mediaUrl");
+        i.mediaType = empty(o, "mediaType");
         i.clickThrough = empty(o, "clickThrough");
         JSONArray lands = o.optJSONArray("landingUrls");
         if (lands != null) for (int k = 0; k < lands.length(); k++) i.landingUrls.add(lands.getString(k));
@@ -146,6 +152,8 @@ public final class AdImpression {
         if (duration == null) duration = f.duration;
         if (durationSeconds == null) durationSeconds = f.durationSeconds;
         if (creativeId == null) creativeId = f.creativeId;
+        if (mediaUrl == null) mediaUrl = f.mediaUrl;
+        if (mediaType == null) mediaType = f.mediaType;
         if (clickThrough == null || clickThrough.isEmpty()) clickThrough = f.clickThrough;
         for (String e : f.erids) if (!erids.contains(e)) erids.add(e);
         for (String u : f.landingUrls) if (!landingUrls.contains(u)) landingUrls.add(u);

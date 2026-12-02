@@ -8,6 +8,9 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.ImageView;
+import android.widget.VideoView;
+import android.net.Uri;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -20,9 +23,12 @@ import ru.evgeniy.multiki.adlog.AdImpression;
 import ru.evgeniy.multiki.adlog.AdLogShare;
 import ru.evgeniy.multiki.adlog.AdLogStore;
 import ru.evgeniy.multiki.adlog.AndroidAdLog;
+import com.bumptech.glide.Glide;
+import java.time.format.DateTimeFormatter;
 
 /** Локальный просмотр журнала: аналитика и подробности остаются на устройстве. */
 public class AdLogActivity extends AppCompatActivity {
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
     private LinearLayout list;
     private List<AdImpression> data = new ArrayList<>();
 
@@ -88,7 +94,7 @@ public class AdLogActivity extends AppCompatActivity {
 
         Button export = new Button(this);
         export.setText("Экспортировать подробный отчёт");
-        export.setOnClickListener(v -> ParentGate.ask(this, this::export));
+        export.setOnClickListener(v -> export());
         list.addView(export);
         list.addView(text("Последние события", 20, true));
         for (int n = data.size() - 1; n >= 0; n--) addRow(data.get(n));
@@ -96,7 +102,7 @@ public class AdLogActivity extends AppCompatActivity {
 
     private void addRow(AdImpression i) {
         String show = i.show == null ? "Видео без названия" : safe(i.show.episodeTitle, safe(i.show.showTitle, "Видео"));
-        String line = safe(i.startedAt == null ? null : i.startedAt.toString(), "Время неизвестно")
+        String line = formatDate(i) + "\n"
                 + "\n" + show
                 + "\n" + safe(i.brand, safe(i.advertiser, "Рекламодатель не определён"))
                 + "  •  " + safe(i.duration, "длительность неизвестна");
@@ -119,7 +125,34 @@ public class AdLogActivity extends AppCompatActivity {
         if (!i.erids.isEmpty()) b.append("\nERID: ").append(String.join(", ", i.erids));
         if (i.fetchError != null) b.append("\nОшибка описания: ").append(i.fetchError);
         b.append("\nСобытий: ").append(i.eventLog.size());
-        new AlertDialog.Builder(this).setTitle("Подробности показа").setMessage(b.toString()).setPositiveButton("Закрыть", null).show();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(text(b.toString(), 15, false));
+        if (i.mediaUrl != null && !i.mediaUrl.isEmpty()) {
+            TextView label = text("Визуальное содержимое объявления", 16, true);
+            label.setPadding(0, 18, 0, 8);
+            box.addView(label);
+            if (i.mediaType != null && i.mediaType.toLowerCase().startsWith("image")) {
+                ImageView image = new ImageView(this);
+                image.setAdjustViewBounds(true);
+                image.setMaxHeight(360);
+                box.addView(image, new LinearLayout.LayoutParams(-1, -2));
+                Glide.with(this).load(i.mediaUrl).into(image);
+            } else {
+                Button play = new Button(this);
+                play.setText("Открыть рекламное видео");
+                play.setOnClickListener(v -> {
+                    VideoView video = new VideoView(this);
+                    video.setVideoURI(Uri.parse(i.mediaUrl));
+                    video.setOnPreparedListener(mp -> mp.setLooping(false));
+                    new AlertDialog.Builder(this).setTitle("Предпросмотр видео").setView(video)
+                            .setPositiveButton("Закрыть", null).show();
+                    video.start();
+                });
+                box.addView(play);
+            }
+        }
+        new AlertDialog.Builder(this).setTitle("Подробности показа").setView(box).setPositiveButton("Закрыть", null).show();
     }
 
     private void export() {
@@ -142,6 +175,7 @@ public class AdLogActivity extends AppCompatActivity {
         return v;
     }
     private static String safe(String a, String b) { return a == null || a.trim().isEmpty() ? b : a; }
+    private static String formatDate(AdImpression i) { return i.startedAt == null ? "Время неизвестно" : i.startedAt.format(DATE); }
     private static String formatSeconds(double s) { return s <= 0 ? "не определено" : Math.round(s) + " с"; }
     private static String join(Map<String,Integer> m) { StringBuilder b = new StringBuilder(); for (Map.Entry<String,Integer> e:m.entrySet()) { if (b.length()>0)b.append(", "); b.append(e.getKey()).append(" (" ).append(e.getValue()).append(")"); } return b.toString(); }
 }

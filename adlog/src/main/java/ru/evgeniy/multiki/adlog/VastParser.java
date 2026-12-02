@@ -57,6 +57,8 @@ public final class VastParser {
             if (media != null) {
                 f.mediaType = emptyToNull(media.getAttribute("type"));
                 f.mediaApiFramework = emptyToNull(media.getAttribute("apiFramework"));
+                String mediaUrl = media.getTextContent();
+                f.mediaUrl = emptyToNull(mediaUrl == null ? null : mediaUrl.trim());
             }
             f.impressionUrlCount = countTags(root, "Impression") + countTags(root, "Tracking")
                     + countTags(root, "ClickTracking");
