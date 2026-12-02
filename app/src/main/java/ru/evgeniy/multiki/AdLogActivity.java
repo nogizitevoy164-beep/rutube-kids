@@ -1,0 +1,147 @@
+package ru.evgeniy.multiki;
+
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import ru.evgeniy.multiki.adlog.AdImpression;
+import ru.evgeniy.multiki.adlog.AdLogShare;
+import ru.evgeniy.multiki.adlog.AdLogStore;
+import ru.evgeniy.multiki.adlog.AndroidAdLog;
+
+/** Локальный просмотр журнала: аналитика и подробности остаются на устройстве. */
+public class AdLogActivity extends AppCompatActivity {
+    private LinearLayout list;
+    private List<AdImpression> data = new ArrayList<>();
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        SunTheme.sync(this);
+        buildUi();
+        load();
+    }
+
+    private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(20, 16, 20, 24);
+        TextView title = text("Журнал рекламы", 26, true);
+        root.addView(title);
+        TextView intro = text("Локальная аналитика показов. Ничего не отправляется автоматически.", 14, false);
+        intro.setTextColor(getColor(R.color.muted));
+        root.addView(intro);
+        list = root;
+        scroll.addView(root);
+        setContentView(scroll);
+    }
+
+    private void load() {
+        new Thread(() -> {
+            List<AdImpression> read = new ArrayList<>();
+            try { read = new AdLogStore(AndroidAdLog.storeRoot(this)).readAll(); } catch (Exception ignored) {}
+            List<AdImpression> result = read;
+            runOnUiThread(() -> render(result));
+        }, "adlog-read").start();
+    }
+
+    private void render(List<AdImpression> rows) {
+        data = rows == null ? new ArrayList<>() : rows;
+        while (list.getChildCount() > 2) list.removeViewAt(2);
+        if (data.isEmpty()) {
+            TextView empty = text("Показов пока нет. Журнал появится после рекламного события официального плеера.", 17, false);
+            empty.setPadding(0, 24, 0, 24);
+            list.addView(empty);
+            return;
+        }
+        int completed = 0, skipped = 0, errors = 0;
+        double seconds = 0;
+        Map<String, Integer> platforms = new LinkedHashMap<>();
+        for (AdImpression i : data) {
+            if (i.completed) completed++;
+            if (i.skipped) skipped++;
+            if (i.error) errors++;
+            if (i.durationSeconds != null) seconds += i.durationSeconds;
+            String p = i.platform == null || i.platform.isEmpty() ? "Не определено" : i.platform;
+            platforms.put(p, platforms.containsKey(p) ? platforms.get(p) + 1 : 1);
+        }
+        TextView analytics = text("Всего показов: " + data.size()
+                + "\nЗавершено: " + completed + "  •  Пропущено: " + skipped
+                + "  •  Ошибок: " + errors
+                + "\nРекламное время: " + formatSeconds(seconds)
+                + "\nПлатформы: " + join(platforms), 16, true);
+        analytics.setBackgroundResource(R.drawable.bg_chip);
+        analytics.setPadding(16, 14, 16, 14);
+        list.addView(analytics);
+
+        Button export = new Button(this);
+        export.setText("Экспортировать подробный отчёт");
+        export.setOnClickListener(v -> ParentGate.ask(this, this::export));
+        list.addView(export);
+        list.addView(text("Последние события", 20, true));
+        for (int n = data.size() - 1; n >= 0; n--) addRow(data.get(n));
+    }
+
+    private void addRow(AdImpression i) {
+        String show = i.show == null ? "Видео без названия" : safe(i.show.episodeTitle, safe(i.show.showTitle, "Видео"));
+        String line = safe(i.startedAt == null ? null : i.startedAt.toString(), "Время неизвестно")
+                + "\n" + show
+                + "\n" + safe(i.brand, safe(i.advertiser, "Рекламодатель не определён"))
+                + "  •  " + safe(i.duration, "длительность неизвестна");
+        TextView row = text(line, 15, false);
+        row.setPadding(14, 12, 14, 12);
+        row.setBackgroundResource(R.drawable.bg_parent_row);
+        row.setOnClickListener(v -> details(i));
+        list.addView(row);
+    }
+
+    private void details(AdImpression i) {
+        StringBuilder b = new StringBuilder();
+        b.append("Что записано\n\n");
+        b.append("Бренд: ").append(safe(i.brand, "не определён"));
+        b.append("\nПлатформа: ").append(safe(i.platform, "не определена"));
+        b.append("\nФормат: ").append(safe(i.aformat, "не определён"));
+        b.append("\nПозиция: ").append(i.position == null ? "неизвестно" : i.position.wireName());
+        b.append("\nСтатус: ").append(i.error ? "ошибка" : i.skipped ? "пропущено" : i.completed ? "завершено" : "незавершённо");
+        if (i.creativeId != null) b.append("\nCreative ID: ").append(i.creativeId);
+        if (!i.erids.isEmpty()) b.append("\nERID: ").append(String.join(", ", i.erids));
+        if (i.fetchError != null) b.append("\nОшибка описания: ").append(i.fetchError);
+        b.append("\nСобытий: ").append(i.eventLog.size());
+        new AlertDialog.Builder(this).setTitle("Подробности показа").setMessage(b.toString()).setPositiveButton("Закрыть", null).show();
+    }
+
+    private void export() {
+        new Thread(() -> {
+            try {
+                java.io.File zip = AdLogShare.exportReports(this);
+                runOnUiThread(() -> startActivity(AdLogShare.shareReports(this, zip,
+                        new java.io.File(zip.getParentFile(), "ЖАЛОБА_ФАС_черновик.md"),
+                        new java.io.File(zip.getParentFile(), "ЖАЛОБА_ФАС_черновик.docx"))));
+            } catch (Exception ignored) {}
+        }, "adlog-export").start();
+    }
+
+    private TextView text(String s, int size, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(s); v.setTextSize(size); v.setTextColor(getColor(R.color.text));
+        if (bold) v.setTypeface(v.getTypeface(), android.graphics.Typeface.BOLD);
+        v.setGravity(Gravity.START);
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        return v;
+    }
+    private static String safe(String a, String b) { return a == null || a.trim().isEmpty() ? b : a; }
+    private static String formatSeconds(double s) { return s <= 0 ? "не определено" : Math.round(s) + " с"; }
+    private static String join(Map<String,Integer> m) { StringBuilder b = new StringBuilder(); for (Map.Entry<String,Integer> e:m.entrySet()) { if (b.length()>0)b.append(", "); b.append(e.getKey()).append(" (" ).append(e.getValue()).append(")"); } return b.toString(); }
+}

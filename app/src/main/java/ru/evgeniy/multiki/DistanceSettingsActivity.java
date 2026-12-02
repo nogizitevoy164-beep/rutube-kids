@@ -18,6 +18,7 @@ public class DistanceSettingsActivity extends AppCompatActivity {
     private SwitchCompat sw;
     private TextView status;
     private float lastCm;
+    private DistanceMonitor monitor;
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         SunTheme.sync(this);
@@ -36,8 +37,10 @@ public class DistanceSettingsActivity extends AppCompatActivity {
                     return;
                 }
                 Prefs.setDistanceEnabled(this, true);
+                startCalibrationMonitor();
             } else {
                 Prefs.setDistanceEnabled(this, false);
+                stopCalibrationMonitor();
             }
         });
         findViewById(R.id.btn_calibrate).setOnClickListener(v -> {
@@ -52,6 +55,36 @@ public class DistanceSettingsActivity extends AppCompatActivity {
                 status.setText("Включите опцию, вытяните руку с телефоном и нажмите ещё раз через пару секунд.");
             }
         });
+    }
+
+    private void startCalibrationMonitor() {
+        if (monitor != null) return;
+        monitor = new DistanceMonitor(this, this, new DistanceMonitor.Listener() {
+            @Override public void onTooClose(float cm, boolean pause) {
+                lastCm = cm;
+                status.setText(String.format(java.util.Locale.US, "Сейчас примерно %.0f см. Отодвиньте телефон и нажмите калибровку.", cm));
+            }
+            @Override public void onComfortable() {
+                if (lastCm <= 0) status.setText("Камера видит лицо. Держите телефон на расстоянии вытянутой руки.");
+            }
+        });
+        monitor.start(this);
+        status.setText("Камера включена только на этом экране и ничего не сохраняет…");
+    }
+
+    private void stopCalibrationMonitor() {
+        if (monitor != null) monitor.stop();
+        monitor = null;
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (Prefs.distanceEnabled(this) && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCalibrationMonitor();
+    }
+
+    @Override protected void onDestroy() {
+        stopCalibrationMonitor();
+        super.onDestroy();
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {

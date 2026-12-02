@@ -93,6 +93,7 @@
         <activity android:name=".SessionEndActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" />
         <activity android:name=".DistanceSettingsActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />
         <activity android:name=".ParentHubActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />
+        <activity android:name=".AdLogActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />
         <activity android:name=".ParentCatalogActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />
         <!-- Только для проверки сада: шлёт лишь adb shell (нужно DUMP), данные в отдельном профиле. -->
         <receiver

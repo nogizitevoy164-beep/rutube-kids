@@ -58,7 +58,9 @@ public class ParentHubActivity extends AppCompatActivity {
         nightSw.setChecked(Prefs.nightPalette(this));
         nightSw.setOnCheckedChangeListener((b, on) -> {
             Prefs.setNightPalette(this, on);
+            Prefs.setNightMode(this, on);
             SunTheme.sync(this);
+            NightMode.apply(this);
             recreate();
         });
 
@@ -81,7 +83,7 @@ public class ParentHubActivity extends AppCompatActivity {
                 v -> startActivity(new Intent(this, DistanceSettingsActivity.class)));
 
         addChevron(rows, R.string.sym_info, R.string.adlog_row, getString(R.string.adlog_row_sub),
-                v -> ParentGate.ask(this, this::exportAdLog));
+                v -> ParentGate.ask(this, () -> startActivity(new Intent(this, AdLogActivity.class))));
 
         addChevron(rows, R.string.sym_list, R.string.whitelist_row, getString(R.string.whitelist_row_sub),
                 v -> startActivity(new Intent(this, ParentCatalogActivity.class)));
