@@ -18,8 +18,9 @@ public class SessionEndActivity extends AppCompatActivity {
         if (sun != null) sun.setImageResource(R.drawable.ic_lock_sun);
         TextView title = findViewById(R.id.title);
         TextView text = findViewById(R.id.text);
-        title.setText(R.string.session_end_title);
-        text.setText(R.string.session_end_text);
+        StoryProgress.State story = StoryProgress.current(this);
+        title.setText(story.title);
+        text.setText(story.text + "\n\n" + Praise.afterWatch());
         findViewById(R.id.btn_garden).setOnClickListener(v -> {
             Chime.play();
             startActivity(new Intent(this, GardenActivity.class)
@@ -37,6 +38,6 @@ public class SessionEndActivity extends AppCompatActivity {
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             finish();
         });
-        Speaker.get(this).hint(getString(R.string.session_end_text));
+        Speaker.get(this).hint(text.getText().toString());
     }
 }

@@ -41,6 +41,7 @@ public class GardenActivity extends AppCompatActivity {
         picker = findViewById(R.id.picker);
         pickerList = findViewById(R.id.picker_list);
         story = findViewById(R.id.story_hint);
+        if (story != null) story.setOnClickListener(v -> openStoryAction());
         pickerList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         View emptyHome = findViewById(R.id.btn_empty_home);
         if (emptyHome != null) emptyHome.setOnClickListener(v -> {
@@ -111,6 +112,23 @@ public class GardenActivity extends AppCompatActivity {
         StoryProgress.State s = StoryProgress.current(this);
         story.setText(s.title + "\n" + s.text + "\n\n" + s.next);
         story.setContentDescription(s.title + ". " + s.text + " Следующий шаг: " + s.next);
+    }
+
+    /** Одна понятная кнопка-переход вместо поиска нужного раздела ребёнком. */
+    private void openStoryAction() {
+        StoryProgress.State s = StoryProgress.current(this);
+        Chime.play();
+        if (s.chapter == 1) {
+            startActivity(new Intent(this, MainActivity.class));
+        } else if (s.chapter == 2 || s.chapter == 4) {
+            startActivity(new Intent(this, CareActivity.class));
+        } else if (s.chapter == 3) {
+            startActivity(new Intent(this, RitualActivity.class));
+        } else {
+            List<Favorites.Item> items = Favorites.grown(this);
+            if (!items.isEmpty()) play(items.get(0));
+            else startActivity(new Intent(this, MainActivity.class));
+        }
     }
 
     private void buildTray() {

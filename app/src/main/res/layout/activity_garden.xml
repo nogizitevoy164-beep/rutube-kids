@@ -58,6 +58,9 @@
             android:elevation="3dp"
             android:fontFamily="@font/nunito_bold"
             android:padding="14dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
             android:textColor="@color/text"
             android:textSize="15sp" />
 
