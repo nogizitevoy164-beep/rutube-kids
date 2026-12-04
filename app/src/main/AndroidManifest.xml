@@ -88,7 +88,7 @@
             android:exported="false"
             android:parentActivityName=".MainActivity" />
         <activity android:name=".CreationsActivity" android:exported="false" android:parentActivityName=".MainActivity" />
-        <activity android:name=".MoveBreakActivity" android:exported="false" android:theme="@style/Theme.Multiki.Player" />
+        <activity android:name=".MoveBreakActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Player" />
         <activity android:name=".AllShowsActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" />
         <activity android:name=".SessionEndActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" />
         <activity android:name=".DistanceSettingsActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />

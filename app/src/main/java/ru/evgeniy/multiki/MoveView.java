@@ -37,7 +37,9 @@ public class MoveView extends View {
         switch (mode) {
             case REACH: armUp = 0.5f + 0.5f * Math.abs(wave); dy = -s * 0.2f * Math.abs(wave); break;
             case HOP: dy = -s * 0.8f * Math.abs(wave); armUp = 0.6f; break;
-            case TURN: rot = (t * 60f) % 360f; break;
+            // Не вращаем персонажа на 360°: на телефоне он выглядит перевёрнутым.
+            // Показываем безопасное покачивание корпуса.
+            case TURN: rot = 12f * wave; break;
             case MARCH: legA = wave; armUp = 0.2f; break;
             case DANCE: rot = 12f * wave; armUp = 0.5f + 0.5f * wave; dy = -s * 0.2f * Math.abs(wave); break;
             case BREATH: scale = 1f + 0.06f * wave; armUp = 0.2f; break;
