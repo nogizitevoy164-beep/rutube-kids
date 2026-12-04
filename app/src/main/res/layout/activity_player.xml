@@ -63,20 +63,20 @@
 
             <Button
                 android:id="@+id/btn_like"
-                android:layout_width="88dp"
-                android:layout_height="72dp"
+                android:layout_width="64dp"
+                android:layout_height="52dp"
                 android:backgroundTint="#3D9A4A"
                 android:text="👍"
-                android:textSize="28sp" />
+                android:textSize="20sp" />
 
             <Button
                 android:id="@+id/btn_dislike"
-                android:layout_width="88dp"
-                android:layout_height="72dp"
+                android:layout_width="64dp"
+                android:layout_height="52dp"
                 android:layout_marginStart="10dp"
                 android:backgroundTint="#C4544A"
                 android:text="👎"
-                android:textSize="28sp" />
+                android:textSize="20sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -154,7 +154,7 @@
     <LinearLayout
         android:id="@+id/rate_bar"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
+        android:layout_height="56dp"
         android:layout_gravity="bottom"
         android:background="#E61A120C"
         android:gravity="center"
@@ -163,20 +163,20 @@
 
         <Button
             android:id="@+id/btn_like_bar"
-            android:layout_width="100dp"
-            android:layout_height="64dp"
+            android:layout_width="72dp"
+            android:layout_height="48dp"
             android:backgroundTint="#3D9A4A"
             android:text="👍"
-            android:textSize="28sp" />
+            android:textSize="20sp" />
 
         <Button
             android:id="@+id/btn_dislike_bar"
-            android:layout_width="100dp"
-            android:layout_height="64dp"
+            android:layout_width="72dp"
+            android:layout_height="48dp"
             android:layout_marginStart="16dp"
             android:backgroundTint="#C4544A"
             android:text="👎"
-            android:textSize="28sp" />
+            android:textSize="20sp" />
     </LinearLayout>
 
     <LinearLayout

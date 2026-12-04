@@ -121,7 +121,7 @@ public class AllShowsActivity extends AppCompatActivity {
             ImageView poster = h.itemView.findViewById(R.id.poster);
             TextView name = h.itemView.findViewById(R.id.name);
             h.itemView.setContentDescription(s.title);
-            name.setText(s.title);
+            name.setText(s.title + "\n" + AgeBand.shortLabel(s.ageBand));
             if (s.poster != null && !s.poster.isEmpty()) {
                 poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 ImageLoader.get().load(poster, s.poster);
