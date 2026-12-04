@@ -7,27 +7,27 @@
     android:layout_marginRight="0dp"
     android:layout_marginBottom="0dp"
     android:background="@drawable/bg_bottom_nav"
-    android:elevation="10dp"
+    android:elevation="3dp"
     android:orientation="horizontal"
     android:padding="6dp">
 
     <LinearLayout android:id="@+id/nav_home" style="@style/Multiki.NavItem"
         android:contentDescription="@string/nav_home">
-        <ImageView android:id="@+id/nav_home_icon" android:layout_width="30dp" android:layout_height="30dp"
+        <ImageView android:id="@+id/nav_home_icon" android:layout_width="26dp" android:layout_height="26dp"
             android:src="@drawable/nav_home" android:contentDescription="@null" />
         <TextView android:id="@+id/nav_home_label" style="@style/Multiki.NavLabel" android:text="@string/nav_home" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/nav_tree" style="@style/Multiki.NavItem"
         android:contentDescription="@string/nav_tree">
-        <ImageView android:id="@+id/nav_tree_icon" android:layout_width="30dp" android:layout_height="30dp"
+        <ImageView android:id="@+id/nav_tree_icon" android:layout_width="26dp" android:layout_height="26dp"
             android:src="@drawable/nav_garden" android:contentDescription="@null" />
         <TextView android:id="@+id/nav_tree_label" style="@style/Multiki.NavLabel" android:text="@string/nav_tree" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/nav_make" style="@style/Multiki.NavItem"
         android:contentDescription="@string/nav_make">
-        <ImageView android:id="@+id/nav_make_icon" android:layout_width="30dp" android:layout_height="30dp"
+        <ImageView android:id="@+id/nav_make_icon" android:layout_width="26dp" android:layout_height="26dp"
             android:src="@drawable/nav_make" android:contentDescription="@null" />
         <TextView android:id="@+id/nav_make_label" style="@style/Multiki.NavLabel" android:text="@string/nav_make" />
     </LinearLayout>
