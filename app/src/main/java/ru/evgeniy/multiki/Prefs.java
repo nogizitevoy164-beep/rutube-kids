@@ -440,14 +440,14 @@ public class Prefs {
         get(c).edit().putString(pkey(c, "favorites"), o == null ? "{\"items\":[]}" : o.toString()).apply();
     }
 
-    /** Сколько серий подряд можно включить без паузы с выбором: 1 или 2. */
+    /** Сколько серий подряд можно включить без паузы с выбором: 1, 2 или 3. */
     public static int autoplayMax(Context c) {
         return get(c).getInt("autoplay_max", 2);
     }
 
     public static void setAutoplayMax(Context c, int n) {
         if (n < 1) n = 1;
-        if (n > 2) n = 2;
+        if (n > 3) n = 3;
         get(c).edit().putInt("autoplay_max", n).apply();
     }
 

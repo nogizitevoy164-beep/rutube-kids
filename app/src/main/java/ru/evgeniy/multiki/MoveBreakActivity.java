@@ -20,7 +20,8 @@ public class MoveBreakActivity extends AppCompatActivity {
     private Button done;
     private int step;
     private final int[] modes = {MoveView.REACH, MoveView.HOP, MoveView.TURN, MoveView.MARCH, MoveView.DANCE, MoveView.BREATH, MoveView.DONE};
-    private final int[] seconds = {10, 10, 8, 10, 14, 8, 0};
+    // Короткая полноценная зарядка: 45 секунд, без длинного зависания на одном упражнении.
+    private final int[] seconds = {7, 8, 7, 8, 10, 5, 0};
     private final String[] lines = {
             "Тянемся к солнышку! Ручки вверх, высоко-высоко.",
             "Прыгаем как зайчик. Прыг, прыг!",

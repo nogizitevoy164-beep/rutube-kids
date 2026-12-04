@@ -53,7 +53,7 @@ public class Care {
     public static int autoplayMax(Context c) {
         int n = Prefs.autoplayMax(c);
         if (n < 1) n = 1;
-        if (n > 2) n = 2;
+        if (n > 3) n = 3;
         return n;
     }
 

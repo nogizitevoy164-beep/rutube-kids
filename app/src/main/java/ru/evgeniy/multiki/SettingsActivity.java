@@ -80,9 +80,12 @@ public class SettingsActivity extends AppCompatActivity {
         tts.setChecked(Prefs.ttsEnabled(this));
         tts.setOnCheckedChangeListener((v, on) -> Prefs.setTtsEnabled(this, on));
         RadioGroup ap = findViewById(R.id.autoplay_group);
-        if (Prefs.autoplayMax(this) == 1) ap.check(R.id.autoplay_1);
+        int max = Prefs.autoplayMax(this);
+        if (max == 1) ap.check(R.id.autoplay_1);
+        else if (max == 3) ap.check(R.id.autoplay_3);
         else ap.check(R.id.autoplay_2);
-        ap.setOnCheckedChangeListener((group, id) -> Prefs.setAutoplayMax(this, id == R.id.autoplay_1 ? 1 : 2));
+        ap.setOnCheckedChangeListener((group, id) -> Prefs.setAutoplayMax(this,
+                id == R.id.autoplay_1 ? 1 : id == R.id.autoplay_3 ? 3 : 2));
         SwitchCompat tap = findViewById(R.id.tap_lock);
         tap.setChecked(Prefs.tapLockEnabled(this));
         tap.setOnCheckedChangeListener((v, on) -> Prefs.setTapLockEnabled(this, on));

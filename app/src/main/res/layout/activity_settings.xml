@@ -312,6 +312,12 @@
                 android:layout_height="56dp"
                 android:text="@string/autoplay_2"
                 android:textSize="16sp" />
+            <RadioButton
+                android:id="@+id/autoplay_3"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="@string/autoplay_3"
+                android:textSize="16sp" />
         </RadioGroup>
 
         <androidx.appcompat.widget.SwitchCompat
