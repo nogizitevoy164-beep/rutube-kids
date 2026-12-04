@@ -57,6 +57,10 @@ public class AllShowsActivity extends AppCompatActivity {
             reload(selectedBand);
             adapter.notifyDataSetChanged();
         });
+        findViewById(R.id.open_legal_movies).setOnClickListener(v -> {
+            TapFeedback.bounce(v);
+            startActivity(new Intent(this, FreeCatalogActivity.class));
+        });
         adapter.notifyDataSetChanged();
         Speaker.get(this).hint(getString(R.string.more_shows));
     }
