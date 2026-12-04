@@ -16,9 +16,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.google.android.material.button.MaterialButtonToggleGroup;
+
 /** Полный белый список: все разрешённые мультики, не только 4 героя с главной. */
 public class AllShowsActivity extends AppCompatActivity {
     private final List<ShowItem> items = new ArrayList<>();
+    private final List<ShowItem> allItems = new ArrayList<>();
+    private String selectedBand = "";
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         SunTheme.sync(this);
@@ -32,19 +36,31 @@ public class AllShowsActivity extends AppCompatActivity {
         grid.setLayoutManager(new GridLayoutManager(this, 2));
         Adapter adapter = new Adapter();
         grid.setAdapter(adapter);
-        reload();
+        reload("");
+        MaterialButtonToggleGroup categories = findViewById(R.id.category_group);
+        categories.check(R.id.category_all);
+        categories.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            selectedBand = checkedId == R.id.category_toddlers ? "0-2"
+                    : checkedId == R.id.category_preschool ? "3-4"
+                    : checkedId == R.id.category_kids ? "5-6" : "";
+            reload(selectedBand);
+            adapter.notifyDataSetChanged();
+        });
         adapter.notifyDataSetChanged();
         Speaker.get(this).hint(getString(R.string.more_shows));
     }
 
-    private void reload() {
+    private void reload(String band) {
         items.clear();
+        allItems.clear();
         Catalog c = Catalog.load(this);
         for (ShowItem s : c.shows) {
             if (s == null || s.id == null) continue;
             if (Prefs.knownEmptyShows(this).contains(s.id)) continue;
             if (s.age > c.maxAge) continue;
-            items.add(s);
+            allItems.add(s);
+            if (band == null || band.isEmpty() || band.equals(s.ageBand)) items.add(s);
         }
     }
 
