@@ -79,6 +79,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:text="5–6 лет" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/category_family"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text="7–12 лет" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
     </HorizontalScrollView>
 

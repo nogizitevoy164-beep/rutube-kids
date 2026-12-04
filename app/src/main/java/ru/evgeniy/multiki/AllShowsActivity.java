@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
 
@@ -22,6 +23,14 @@ import com.google.android.material.button.MaterialButtonToggleGroup;
 public class AllShowsActivity extends AppCompatActivity {
     private final List<ShowItem> items = new ArrayList<>();
     private final List<ShowItem> allItems = new ArrayList<>();
+    private final List<ShowItem> familyMovies = Arrays.asList(
+            new ShowItem("movie_frozen", "Холодное сердце — трейлер", "movie",
+                    "55ba95d015ac6cff13caf235157de1c8", "", "KINOTRAILER", 12, true, "", "", "7-12"),
+            new ShowItem("movie_dragon", "Как приручить дракона — трейлер", "movie",
+                    "1ab09706263e193a2c54f94d509c7686", "", "KINOTRAILER", 12, true, "", "", "7-12"),
+            new ShowItem("movie_planet", "Тайна третьей планеты — трейлер", "movie",
+                    "db794a0cca1c3a4cee837cdc8ff9c8ff", "", "KINOTRAILER", 12, true, "", "", "7-12")
+    );
     private String selectedBand = "";
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -43,7 +52,8 @@ public class AllShowsActivity extends AppCompatActivity {
             if (!isChecked) return;
             selectedBand = checkedId == R.id.category_toddlers ? "0-2"
                     : checkedId == R.id.category_preschool ? "3-4"
-                    : checkedId == R.id.category_kids ? "5-6" : "";
+                    : checkedId == R.id.category_kids ? "5-6"
+                    : checkedId == R.id.category_family ? "7-12" : "";
             reload(selectedBand);
             adapter.notifyDataSetChanged();
         });
@@ -62,6 +72,7 @@ public class AllShowsActivity extends AppCompatActivity {
             allItems.add(s);
             if (band == null || band.isEmpty() || band.equals(s.ageBand)) items.add(s);
         }
+        if ("7-12".equals(band)) items.addAll(familyMovies);
     }
 
     class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -86,8 +97,15 @@ public class AllShowsActivity extends AppCompatActivity {
             h.itemView.setOnClickListener(v -> {
                 TapFeedback.bounce(v);
                 Chime.play();
-                startActivity(new Intent(AllShowsActivity.this, EpisodesActivity.class)
-                        .putExtra("show", s.id));
+                if ("movie".equals(s.type)) {
+                    ArrayList<Episode> one = new ArrayList<>();
+                    one.add(new Episode(s.rutubeId, s.title, s.poster, 0, s.age, 0, 0, s.id));
+                    startActivity(new Intent(AllShowsActivity.this, PlayerActivity.class)
+                            .putExtra("episodes", one).putExtra("index", 0).putExtra("show_id", s.id));
+                } else {
+                    startActivity(new Intent(AllShowsActivity.this, EpisodesActivity.class)
+                            .putExtra("show_id", s.id));
+                }
             });
         }
 

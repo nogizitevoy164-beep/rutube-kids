@@ -468,23 +468,26 @@ public class GardenView extends View {
 
     private void drawPine(Canvas c, float tx, int stage, float grow, boolean night) {
         float base = orchard.groundY;
-        float height = orchard.canopyRy * 1.55f * grow;
-        float half = orchard.canopyRx * 0.48f * grow;
+        // Ёлка должна быть компактной и широкой: высокая тонкая «палка»
+        // визуально ломает сцену и оставляет плоды висеть над кроной.
+        float height = orchard.canopyRy * 1.18f * grow;
+        float half = orchard.canopyRx * 0.68f * grow;
+        float trunkW = Math.max(12 * d, half * 0.12f);
         paint.setColor(0xFF76513A);
-        c.drawRoundRect(new RectF(tx - 8 * d, base - height * 0.16f, tx + 8 * d, base + 8 * d), 5 * d, 5 * d, paint);
+        c.drawRoundRect(new RectF(tx - trunkW, base - height * 0.16f, tx + trunkW, base + 8 * d), 6 * d, 6 * d, paint);
         int dark = night ? 0xFF234A38 : 0xFF245B3A;
         int mid = night ? 0xFF376E4B : 0xFF34764A;
         int light = night ? 0xFF5D8B5D : 0xFF5D9E67;
         // Неровные ярусы ветвей с округлыми концами, без треугольников.
         for (int i = 0; i < 5; i++) {
-            float y = base - height * (0.22f + i * 0.16f);
-            float w = half * (0.42f + i * 0.14f);
+            float y = base - height * (0.24f + i * 0.145f);
+            float w = half * (0.48f + i * 0.13f);
             Path branch = new Path();
-            branch.moveTo(tx, y - height * 0.18f);
-            branch.cubicTo(tx - w * 0.42f, y - height * 0.08f, tx - w * 0.78f, y + height * 0.02f, tx - w, y + height * 0.10f);
-            branch.quadTo(tx - w * 0.74f, y + height * 0.17f, tx, y + height * 0.08f);
-            branch.cubicTo(tx + w * 0.72f, y + height * 0.17f, tx + w * 0.78f, y + height * 0.02f, tx + w, y + height * 0.10f);
-            branch.quadTo(tx + w * 0.42f, y - height * 0.08f, tx, y - height * 0.18f);
+            branch.moveTo(tx, y - height * 0.16f);
+            branch.cubicTo(tx - w * 0.42f, y - height * 0.07f, tx - w * 0.82f, y + height * 0.02f, tx - w, y + height * 0.09f);
+            branch.quadTo(tx - w * 0.70f, y + height * 0.19f, tx, y + height * 0.10f);
+            branch.cubicTo(tx + w * 0.70f, y + height * 0.19f, tx + w * 0.82f, y + height * 0.02f, tx + w, y + height * 0.09f);
+            branch.quadTo(tx + w * 0.42f, y - height * 0.07f, tx, y - height * 0.16f);
             branch.close();
             paint.setColor(i % 2 == 0 ? dark : mid);
             c.drawPath(branch, paint);
@@ -495,8 +498,8 @@ public class GardenView extends View {
 
     private void drawPalm(Canvas c, float tx, int stage, float grow, boolean night) {
         float base = orchard.groundY;
-        float height = orchard.canopyRy * 1.45f * grow;
-        float trunkW = Math.max(9 * d, orchard.canopyRx * 0.06f);
+        float height = orchard.canopyRy * 1.08f * grow;
+        float trunkW = Math.max(15 * d, orchard.canopyRx * 0.105f);
         paint.setColor(0xFF9A6A3A);
         Path trunk = new Path();
         float top = base - height;
