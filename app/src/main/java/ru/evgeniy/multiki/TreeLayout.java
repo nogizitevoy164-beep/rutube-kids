@@ -180,7 +180,7 @@ public final class TreeLayout {
 
     // ===== 1.4: сад из нескольких деревьев =====
     /** На одном дереве не больше 6 плодов — дальше вырастает следующее дерево. */
-    public static final int PER_TREE = 3;
+    public static final int PER_TREE = 6;
 
     public static final class Orchard {
         public final List<Slot> slots;
@@ -204,11 +204,14 @@ public final class TreeLayout {
         public float treeCenterX(int tree) { return treeW * (tree + 0.5f); }
     }
 
-    // Фиксированные слоты: портрет 1-3-2, ландшафт 3-3. Без случайности — без наложений.
+    // Фиксированные слоты: шесть крупных плодов вокруг кроны. Без случайности —
+    // одинаково предсказуемо на телефоне и планшете, без наложений.
     private static final float[][] PORTRAIT = {
-            {0f, -0.70f}, {-0.80f, -0.05f}, {0f, -0.05f}, {0.80f, -0.05f}, {-0.45f, 0.62f}, {0.45f, 0.62f}};
+            {-1f, -0.50f}, {0f, -0.90f}, {1f, -0.50f},
+            {-1f, 0.35f}, {0f, 0.80f}, {1f, 0.35f}};
     private static final float[][] LANDSCAPE = {
-            {-0.80f, -0.42f}, {0f, -0.50f}, {0.80f, -0.42f}, {-0.80f, 0.43f}, {0f, 0.43f}, {0.80f, 0.43f}};
+            {-1f, -0.55f}, {0f, -0.85f}, {1f, -0.55f},
+            {-1f, 0.55f}, {0f, 0.85f}, {1f, 0.55f}};
 
     public static int treeCount(int count) {
         int n = Math.max(0, Math.min(count, MAX_GROWN));
@@ -224,10 +227,12 @@ public final class TreeLayout {
         float ry = height * (land ? 0.25f : 0.16f);
         float gap = 10f * density;
         float diam;
-        // Обложка — это плод дерева, а не главный объект сцены.
-        if (land) diam = Math.min(Math.min(54f * density, 0.48f * rx), 0.48f * ry) - gap;
-        else diam = Math.min(Math.min(54f * density, 0.48f * rx), 0.48f * ry) - gap;
-        diam = Math.max(diam, MIN_TARGET_DP * density);
+        // Плод должен быть различим и удобен для ребёнка: в портрете не меньше
+        // 80dp, в ландшафте не меньше 64dp. Геометрия слотов заранее учитывает
+        // этот размер, поэтому увеличение не создаёт перекрытий.
+        float preferred = land ? 64f * density : 80f * density;
+        diam = Math.max(preferred,
+                Math.min(Math.min(96f * density, 0.78f * rx), 0.78f * ry) - gap);
         float r = diam / 2f;
         float[][] pat = land ? LANDSCAPE : PORTRAIT;
         int trees = treeCount(n);
@@ -237,8 +242,8 @@ public final class TreeLayout {
             int tree = i / PER_TREE;
             int k = i % PER_TREE;
             float tx = treeW * (tree + 0.5f);
-            float x = tx + pat[k][0] * rx * 0.76f;
-            float y = cy + pat[k][1] * ry * 0.76f;
+            float x = tx + pat[k][0] * rx;
+            float y = cy + pat[k][1] * ry;
             y = clamp(y, r + 4f * density, height - r - 4f * density);
             out.add(new Slot(x, y, r, false, i, tree));
         }
