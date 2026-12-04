@@ -14,7 +14,6 @@ android {
             includeAndroidResources = true
             all {
                 systemProperty "robolectric.logging.enabled", "true"
-                maxParallelForks = 1
             }
         }
     }
@@ -24,8 +23,8 @@ android {
         applicationId "ru.evgeniy.multiki"
         minSdk 24
         targetSdk 34
-        versionCode 49
-        versionName "2.3.2"
+        versionCode 50
+        versionName "2.3.3"
         resConfigs "ru"
     }
     signingConfigs {
@@ -62,6 +61,13 @@ android {
             java.srcDirs += ['../adlog/src/android/java']
         }
     }
+}
+
+// Robolectric и Android resources дают большой выигрыш от одного стабильного
+// worker-а: тесты не конкурируют за общую песочницу и одинаково работают локально
+// и в CI.
+tasks.withType(Test).configureEach {
+    maxParallelForks = 1
 }
 
 dependencies {

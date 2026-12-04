@@ -58,6 +58,9 @@ public class GardenView extends View {
     private float plantScale = 1f;
     private String plantId;
     private float spark;
+    private ValueAnimator plantAnimator;
+    private ValueAnimator sparkAnimator;
+    private ValueAnimator treeAnimator;
     private Fruit pressed;
     private float pressAnim = 1f;
     private float scroll;
@@ -127,14 +130,15 @@ public class GardenView extends View {
         plantId = id;
         Fruit f = find(id);
         if (f != null) scrollToTree(f.slot.tree);
-        ValueAnimator a = ValueAnimator.ofFloat(0.1f, 1.22f, 0.94f, 1f);
-        a.setDuration(700);
-        a.addUpdateListener(v -> { plantScale = (float) v.getAnimatedValue(); invalidate(); });
-        a.start();
-        ValueAnimator s = ValueAnimator.ofFloat(1f, 0f);
-        s.setDuration(900);
-        s.addUpdateListener(v -> { spark = (float) v.getAnimatedValue(); invalidate(); });
-        s.start();
+        cancelAnimations();
+        plantAnimator = ValueAnimator.ofFloat(0.1f, 1.22f, 0.94f, 1f);
+        plantAnimator.setDuration(700);
+        plantAnimator.addUpdateListener(v -> { plantScale = (float) v.getAnimatedValue(); invalidate(); });
+        plantAnimator.start();
+        sparkAnimator = ValueAnimator.ofFloat(1f, 0f);
+        sparkAnimator.setDuration(900);
+        sparkAnimator.addUpdateListener(v -> { spark = (float) v.getAnimatedValue(); invalidate(); });
+        sparkAnimator.start();
     }
 
     private Fruit find(String id) {
@@ -169,10 +173,11 @@ public class GardenView extends View {
         scroll = clampScroll(scroll);
         int trees = orchard.trees;
         if (lastTrees >= 0 && trees > lastTrees) {
-            android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0.35f, 1.1f, 1f);
-            a.setDuration(700);
-            a.addUpdateListener(v -> { treeGrow = (float) v.getAnimatedValue(); invalidate(); });
-            a.start();
+            if (treeAnimator != null) treeAnimator.cancel();
+            treeAnimator = ValueAnimator.ofFloat(0.35f, 1.1f, 1f);
+            treeAnimator.setDuration(700);
+            treeAnimator.addUpdateListener(v -> { treeGrow = (float) v.getAnimatedValue(); invalidate(); });
+            treeAnimator.start();
         } else if (trees <= lastTrees) {
             treeGrow = 1f;
         }
@@ -184,6 +189,21 @@ public class GardenView extends View {
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
         layoutFruits();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        cancelAnimations();
+        if (vt != null) { vt.recycle(); vt = null; }
+        super.onDetachedFromWindow();
+    }
+
+    private void cancelAnimations() {
+        if (plantAnimator != null) { plantAnimator.cancel(); plantAnimator = null; }
+        if (sparkAnimator != null) { sparkAnimator.cancel(); sparkAnimator = null; }
+        if (treeAnimator != null) { treeAnimator.cancel(); treeAnimator = null; }
+        plantScale = 1f;
+        spark = 0f;
+        treeGrow = 1f;
     }
 
     private void describe() {

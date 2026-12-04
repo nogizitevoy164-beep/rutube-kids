@@ -64,20 +64,20 @@
 
             <Button
                 android:id="@+id/btn_like"
-                android:layout_width="88dp"
-                android:layout_height="72dp"
+                android:layout_width="64dp"
+                android:layout_height="52dp"
                 android:backgroundTint="#3D9A4A"
                 android:text="👍"
-                android:textSize="28sp" />
+                android:textSize="20sp" />
 
             <Button
                 android:id="@+id/btn_dislike"
-                android:layout_width="88dp"
-                android:layout_height="72dp"
+                android:layout_width="64dp"
+                android:layout_height="52dp"
                 android:layout_marginStart="10dp"
                 android:backgroundTint="#C4544A"
                 android:text="👎"
-                android:textSize="28sp" />
+                android:textSize="20sp" />
         </LinearLayout>
 
         <TextView
@@ -106,7 +106,7 @@
     <LinearLayout
         android:id="@+id/rate_bar"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
+        android:layout_height="56dp"
         android:layout_gravity="bottom"
         android:background="#E61A120C"
         android:gravity="center"
@@ -115,35 +115,70 @@
 
         <Button
             android:id="@+id/btn_like_bar"
-            android:layout_width="100dp"
-            android:layout_height="96dp"
+            android:layout_width="72dp"
+            android:layout_height="48dp"
             android:backgroundTint="#3D9A4A"
             android:text="👍"
-            android:textSize="28sp" />
+            android:textSize="20sp" />
 
         <Button
             android:id="@+id/btn_dislike_bar"
-            android:layout_width="100dp"
-            android:layout_height="96dp"
+            android:layout_width="72dp"
+            android:layout_height="48dp"
             android:layout_marginStart="16dp"
             android:backgroundTint="#C4544A"
             android:text="👎"
-            android:textSize="28sp" />
+            android:textSize="20sp" />
     </LinearLayout>
 
     <Button
         android:id="@+id/btn_next"
         android:layout_width="wrap_content"
-        android:layout_height="96dp"
+        android:layout_height="56dp"
         android:layout_gravity="bottom|start"
         android:layout_margin="16dp"
         android:backgroundTint="@color/accent"
         android:focusable="true"
-        android:minWidth="280dp"
+        android:minWidth="180dp"
         android:text="@string/next_episode"
         android:textColor="@color/text_light"
-        android:textSize="26sp"
+        android:textSize="16sp"
         android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/player_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="14dp"
+        android:background="@drawable/bg_chip"
+        android:clickable="false"
+        android:orientation="vertical"
+        android:paddingLeft="12dp"
+        android:paddingTop="7dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="7dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/player_meta_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/text"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/player_meta_episode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/rest"

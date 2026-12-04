@@ -72,6 +72,9 @@
     <string name="eye_20">Каждые 20 минут</string>
     <string name="eye_between">Также между сериями</string>
     <string name="tts_title">Озвучивать названия</string>
+    <string name="xtts_title">Локальная озвучка XTTS</string>
+    <string name="xtts_test">Проверить голос</string>
+    <string name="xtts_status_unknown">Сервис не проверен</string>
     <string name="profiles_title">Профили детей</string>
     <string name="profile_add">Добавить профиль</string>
     <string name="favorite">В любимые</string>

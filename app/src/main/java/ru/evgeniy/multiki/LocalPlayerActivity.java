@@ -33,6 +33,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private View rest;
     private View panel;
     private View edge;
+    private View meta;
     private View rateBar;
     private View tapLock;
     private LinearLayout recsBox;
@@ -96,6 +97,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         rest = findViewById(R.id.rest);
         panel = findViewById(R.id.side_panel);
         edge = findViewById(R.id.edge_hot);
+        meta = findViewById(R.id.player_meta);
         rateBar = findViewById(R.id.rate_bar);
         recsBox = findViewById(R.id.recs);
         bindTapLock();
@@ -213,6 +215,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             player.prepare();
             if (resume >= 5) player.seekTo(resume * 1000L);
             player.setPlayWhenReady(foreground && !timer.isExpired());
+            bindPlayerMeta(e);
             lastLoggedSec = resume >= 5 ? resume : 0;
             tapUnlocked = false;
             setTapLocked(true);
@@ -223,6 +226,17 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         } catch (Exception ex) {
             Toast.makeText(this, R.string.error_play, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void bindPlayerMeta(Episode e) {
+        if (meta == null || e == null) return;
+        TextView title = findViewById(R.id.player_meta_title);
+        TextView episode = findViewById(R.id.player_meta_episode);
+        ShowItem show = Catalog.load(this).byId(e.showId);
+        if (title != null) title.setText(show == null ? "Мультик" : show.title);
+        if (episode != null) episode.setText(e.title == null ? "" : e.title);
+        meta.setVisibility(View.VISIBLE);
+        main.postDelayed(() -> { if (meta != null) meta.setVisibility(View.GONE); }, 4500L);
     }
 
     private void pollProgress() {

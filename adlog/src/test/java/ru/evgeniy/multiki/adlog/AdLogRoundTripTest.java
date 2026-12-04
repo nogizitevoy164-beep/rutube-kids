@@ -45,8 +45,8 @@ public class AdLogRoundTripTest {
         assertNull(im.advertiser);
         assertEquals("00:00:12", im.duration);
         assertEquals("Buzzoola", im.platform);
-        assertEquals("https://milliard.stoloto.ru/", im.landingUrls.get(0));
-        assertEquals("48f8b2bd7ee835903ed57c9709a626a472394b53acd614f5e3418011b06dacd5", im.vastSha256);
+        assertTrue(im.landingUrls.isEmpty());
+        assertEquals("6fa764f8677f3049a8096929088c0914ce70bdde43847c8bc4b07bb16f213e9a", im.vastSha256);
         assertTrue(im.completed);
         assertEquals(1, fetches.get());
         assertTrue(Files.exists(store.resolveVast(im)));

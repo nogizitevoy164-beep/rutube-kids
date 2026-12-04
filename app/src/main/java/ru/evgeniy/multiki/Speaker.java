@@ -2,22 +2,20 @@ package ru.evgeniy.multiki;
 
 import android.content.Context;
 import android.media.MediaPlayer;
-import android.speech.tts.TextToSpeech;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Подсказки интерфейса: готовые фразы — голос Piper denis (CC0),
- * До подключения локального XTTS автоматически проигрываем только проверенные WAV-фразы.
+ * Подсказки интерфейса: готовые фразы — проверенные WAV-файлы. Динамические
+ * фразы по запросу отдаём локальному XTTS-сервису; системный мужской TTS не
+ * используется, поэтому голос не меняется самопроизвольно.
  */
 public class Speaker {
     private static Speaker inst;
     private final Context app;
-    private TextToSpeech tts;
-    private boolean ready;
-    private String pendingText;
+    private final XttsClient xtts = new XttsClient();
     private MediaPlayer player;
     private static final Map<String, Integer> WAV = new LinkedHashMap<>();
     static {
@@ -47,21 +45,6 @@ public class Speaker {
 
     private Speaker(Context c) {
         this.app = c;
-        tts = new TextToSpeech(c, status -> {
-            ready = status == TextToSpeech.SUCCESS;
-            if (!ready || tts == null) return;
-            Locale ru = new Locale("ru", "RU");
-            int r = tts.setLanguage(ru);
-            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts.setLanguage(Locale.getDefault());
-            }
-            tts.setSpeechRate(0.92f);
-            if (pendingText != null) {
-                String next = pendingText;
-                pendingText = null;
-                speak(next);
-            }
-        });
     }
 
     public void hint(String text) { speak(text); }
@@ -74,11 +57,11 @@ public class Speaker {
             playWav(raw);
             return;
         }
-        // Системный TTS не используем: он даёт непредсказуемый мужской голос.
-        // Динамические фразы вернутся после подключения локального XTTS.
-        // До подключения локального XTTS не включаем системный голос:
-        // смешение WAV и системного TTS давало ребёнку случайный мужской голос.
-        return;
+        if (!Prefs.xttsEnabled(app)) return;
+        xtts.synthesize(Prefs.xttsEndpoint(app), text, new XttsClient.Callback() {
+            @Override public void onAudio(byte[] audio, String contentType) { playAudio(audio); }
+            @Override public void onError(String message) { /* диагностика доступна в настройках, ребёнка не тревожим */ }
+        });
     }
 
     private Integer matchWav(String text) {
@@ -97,13 +80,28 @@ public class Speaker {
 
     private void playWav(int raw) {
         try {
-            if (tts != null && ready) tts.stop();
             stopWav();
             player = MediaPlayer.create(app, raw);
             if (player == null) return;
             player.setOnCompletionListener(mp -> stopWav());
             player.start();
         } catch (Exception ignored) {}
+    }
+
+    private void playAudio(byte[] audio) {
+        if (audio == null || audio.length < 16) return;
+        java.io.File dir = new java.io.File(app.getCacheDir(), "xtts");
+        if (!dir.exists() && !dir.mkdirs()) return;
+        java.io.File file = new java.io.File(dir, "last_audio.bin");
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+            out.write(audio);
+            stopWav();
+            player = new MediaPlayer();
+            player.setDataSource(file.getAbsolutePath());
+            player.setOnPreparedListener(MediaPlayer::start);
+            player.setOnCompletionListener(mp -> stopWav());
+            player.prepareAsync();
+        } catch (Exception ignored) { stopWav(); }
     }
 
     private void stopWav() {

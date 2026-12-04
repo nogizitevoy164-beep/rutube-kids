@@ -87,6 +87,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private View sessionWarn;
     private View distanceHint;
     private View adStatus;
+    private View meta;
     private AdLogController adLog;
     private DistanceMonitor distance;
     private boolean distanceSpoken;
@@ -124,6 +125,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         sessionWarn = findViewById(R.id.session_warn);
         distanceHint = findViewById(R.id.distance_hint);
         adStatus = findViewById(R.id.ad_status);
+        meta = findViewById(R.id.player_meta);
         adLog = AndroidAdLog.create(this);
         distance = new DistanceMonitor(this, this, new DistanceMonitor.Listener() {
             @Override public void onTooClose(float cm, boolean pause) {
@@ -381,6 +383,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         lastLoggedSec = 0;
         tapUnlocked = false;
         hideBlockingChrome();
+        bindPlayerMeta(e);
         setTapLocked(Prefs.tapLockEnabled(this));
         updateNext();
     }
@@ -450,6 +453,18 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if (rateBar != null) rateBar.setVisibility(View.GONE);
         main.removeCallbacks(relock);
         main.removeCallbacks(unlockLong);
+        if (meta != null) meta.setVisibility(View.GONE);
+    }
+
+    private void bindPlayerMeta(Episode e) {
+        if (meta == null || e == null) return;
+        TextView title = findViewById(R.id.player_meta_title);
+        TextView episode = findViewById(R.id.player_meta_episode);
+        ShowItem show = Catalog.load(this).byId(e.showId);
+        if (title != null) title.setText(show == null ? "Мультик" : show.title);
+        if (episode != null) episode.setText(e.title == null ? "" : e.title);
+        meta.setVisibility(View.VISIBLE);
+        main.postDelayed(() -> { if (!advertising && meta != null) meta.setVisibility(View.GONE); }, 4500L);
     }
 
     private void setTapLocked(boolean locked) {

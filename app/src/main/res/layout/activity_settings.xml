@@ -249,6 +249,44 @@
             android:text="@string/tts_title"
             android:textSize="16sp" />
 
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/xtts_enabled"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/xtts_title"
+            android:textSize="16sp" />
+
+        <EditText
+            android:id="@+id/xtts_endpoint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="http://127.0.0.1:8020/tts"
+            android:inputType="textUri"
+            android:singleLine="true"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <Button
+                android:id="@+id/btn_test_xtts"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text="@string/xtts_test" />
+
+            <TextView
+                android:id="@+id/xtts_status"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:text="@string/xtts_status_unknown"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

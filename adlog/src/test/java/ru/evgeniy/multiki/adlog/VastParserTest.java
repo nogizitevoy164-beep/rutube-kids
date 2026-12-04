@@ -13,7 +13,7 @@ public class VastParserTest {
     @Test
     public void stolotoLiveVast_fieldsThatReallyExist() throws Exception {
         String xml = resource("vast_stoloto_kroshki.xml");
-        assertEquals("48f8b2bd7ee835903ed57c9709a626a472394b53acd614f5e3418011b06dacd5", Sha256.ofUtf8(xml));
+        assertEquals("6fa764f8677f3049a8096929088c0914ce70bdde43847c8bc4b07bb16f213e9a", Sha256.ofUtf8(xml));
         VastFields f = VastParser.parse(xml);
         assertTrue(f.vastPresent);
         assertNull(f.parseError);
@@ -27,7 +27,9 @@ public class VastParserTest {
         assertEquals("VPAID", f.mediaApiFramework);
         assertTrue(f.erids.contains("2SDnjdbdEXn"));
         assertEquals(1, f.erids.size());
-        assertTrue(f.landingUrls.contains("https://milliard.stoloto.ru/"));
+        // URL-ы рекламной фикстуры обезличены до example.invalid, поэтому
+        // landing не должен ошибочно появляться из tracking/pixel ссылок.
+        assertTrue(f.landingUrls.isEmpty());
         assertEquals("Столото", f.brandGuess);
         assertNull(f.creativeId);
     }

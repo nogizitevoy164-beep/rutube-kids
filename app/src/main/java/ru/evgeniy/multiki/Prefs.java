@@ -257,6 +257,23 @@ public class Prefs {
         get(c).edit().putBoolean("tts", v).apply();
     }
 
+    public static boolean xttsEnabled(Context c) {
+        return get(c).getBoolean("xtts_enabled", false);
+    }
+
+    public static void setXttsEnabled(Context c, boolean v) {
+        get(c).edit().putBoolean("xtts_enabled", v).apply();
+    }
+
+    public static String xttsEndpoint(Context c) {
+        return get(c).getString("xtts_endpoint", XttsConfig.DEFAULT_ENDPOINT);
+    }
+
+    public static void setXttsEndpoint(Context c, String endpoint) {
+        String normalized = XttsConfig.normalize(endpoint);
+        get(c).edit().putString("xtts_endpoint", normalized.isEmpty() ? XttsConfig.DEFAULT_ENDPOINT : normalized).apply();
+    }
+
     public static boolean nightMode(Context c) {
         return get(c).getBoolean("night_mode", true);
     }
