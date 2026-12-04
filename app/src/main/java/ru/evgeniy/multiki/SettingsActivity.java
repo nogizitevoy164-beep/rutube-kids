@@ -4,6 +4,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.widget.RadioGroup;
 import android.widget.TextView;
+import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -79,6 +80,23 @@ public class SettingsActivity extends AppCompatActivity {
         SwitchCompat tts = findViewById(R.id.tts_enabled);
         tts.setChecked(Prefs.ttsEnabled(this));
         tts.setOnCheckedChangeListener((v, on) -> Prefs.setTtsEnabled(this, on));
+        SwitchCompat xtts = findViewById(R.id.xtts_enabled);
+        EditText xttsEndpoint = findViewById(R.id.xtts_endpoint);
+        TextView xttsStatus = findViewById(R.id.xtts_status);
+        xtts.setChecked(Prefs.xttsEnabled(this));
+        xttsEndpoint.setText(Prefs.xttsEndpoint(this));
+        xtts.setOnCheckedChangeListener((v, on) -> Prefs.setXttsEnabled(this, on));
+        xttsEndpoint.setOnFocusChangeListener((v, focused) -> {
+            if (!focused) Prefs.setXttsEndpoint(this, xttsEndpoint.getText().toString());
+        });
+        findViewById(R.id.btn_test_xtts).setOnClickListener(v -> {
+            Prefs.setXttsEndpoint(this, xttsEndpoint.getText().toString());
+            xttsStatus.setText("Проверяем…");
+            new XttsClient().diagnose(Prefs.xttsEndpoint(this), (ok, message) -> {
+                xttsStatus.setText(message);
+                xttsStatus.setTextColor(getColor(ok ? R.color.accent : R.color.muted));
+            });
+        });
         RadioGroup ap = findViewById(R.id.autoplay_group);
         int max = Prefs.autoplayMax(this);
         if (max == 1) ap.check(R.id.autoplay_1);

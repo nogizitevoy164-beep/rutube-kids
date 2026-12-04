@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 import ru.evgeniy.multiki.adlog.AdImpression;
+import ru.evgeniy.multiki.adlog.AdAnalytics;
 import ru.evgeniy.multiki.adlog.AdLogShare;
 import ru.evgeniy.multiki.adlog.AdLogStore;
 import ru.evgeniy.multiki.adlog.AndroidAdLog;
@@ -72,22 +73,14 @@ public class AdLogActivity extends AppCompatActivity {
             list.addView(empty);
             return;
         }
-        int completed = 0, skipped = 0, errors = 0;
-        double seconds = 0;
-        Map<String, Integer> platforms = new LinkedHashMap<>();
-        for (AdImpression i : data) {
-            if (i.completed) completed++;
-            if (i.skipped) skipped++;
-            if (i.error) errors++;
-            if (i.durationSeconds != null) seconds += i.durationSeconds;
-            String p = i.platform == null || i.platform.isEmpty() ? "Не определено" : i.platform;
-            platforms.put(p, platforms.containsKey(p) ? platforms.get(p) + 1 : 1);
-        }
+        AdAnalytics.Summary summary = AdAnalytics.summarize(data);
         TextView analytics = text("Всего показов: " + data.size()
-                + "\nЗавершено: " + completed + "  •  Пропущено: " + skipped
-                + "  •  Ошибок: " + errors
-                + "\nРекламное время: " + formatSeconds(seconds)
-                + "\nПлатформы: " + join(platforms), 16, true);
+                + "\nЗавершено: " + summary.completed + " (" + summary.completionPercent() + "%)"
+                + "  •  Пропущено: " + summary.skipped
+                + "  •  Ошибок: " + summary.errors
+                + "\nРекламное время: " + formatSeconds(summary.durationSeconds)
+                + "\nПлатформы: " + join(summary.platforms)
+                + "\nБренды: " + join(summary.brands), 16, true);
         analytics.setBackgroundResource(R.drawable.bg_chip);
         analytics.setPadding(16, 14, 16, 14);
         list.addView(analytics);
