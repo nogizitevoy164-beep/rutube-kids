@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
 
@@ -32,6 +34,8 @@ public class AllShowsActivity extends AppCompatActivity {
                     "db794a0cca1c3a4cee837cdc8ff9c8ff", "", "KINOTRAILER", 12, true, "", "", "7-12")
     );
     private String selectedBand = "";
+    private String query = "";
+    private boolean sortByAge;
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         SunTheme.sync(this);
@@ -46,6 +50,22 @@ public class AllShowsActivity extends AppCompatActivity {
         Adapter adapter = new Adapter();
         grid.setAdapter(adapter);
         reload("");
+        android.widget.EditText search = findViewById(R.id.search_shows);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            public void onTextChanged(CharSequence s, int st, int before, int count) {
+                query = s == null ? "" : s.toString();
+                reload(selectedBand);
+                adapter.notifyDataSetChanged();
+            }
+            public void afterTextChanged(android.text.Editable e) {}
+        });
+        findViewById(R.id.sort_shows).setOnClickListener(v -> {
+            sortByAge = !sortByAge;
+            ((TextView) v).setText(sortByAge ? "Возраст" : "А–Я");
+            reload(selectedBand);
+            adapter.notifyDataSetChanged();
+        });
         MaterialButtonToggleGroup categories = findViewById(R.id.category_group);
         categories.check(R.id.category_all);
         categories.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -74,9 +94,19 @@ public class AllShowsActivity extends AppCompatActivity {
             if (Prefs.knownEmptyShows(this).contains(s.id)) continue;
             if (s.age > c.maxAge) continue;
             allItems.add(s);
-            if (band == null || band.isEmpty() || band.equals(s.ageBand)) items.add(s);
+            boolean bandOk = band == null || band.isEmpty() || band.equals(s.ageBand);
+            String q = query.trim().toLowerCase(java.util.Locale.ROOT);
+            boolean queryOk = q.isEmpty() || s.title.toLowerCase(java.util.Locale.ROOT).contains(q)
+                    || (s.channelName != null && s.channelName.toLowerCase(java.util.Locale.ROOT).contains(q));
+            if (bandOk && queryOk) items.add(s);
         }
-        if ("7-12".equals(band)) items.addAll(familyMovies);
+        if ("7-12".equals(band) && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x -> x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
+            for (ShowItem movie : familyMovies) if (query.trim().isEmpty() || movie.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))) items.add(movie);
+        }
+        Comparator<ShowItem> cmp = sortByAge
+                ? Comparator.comparingInt(x -> x.age)
+                : Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
+        Collections.sort(items, cmp);
     }
 
     class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
