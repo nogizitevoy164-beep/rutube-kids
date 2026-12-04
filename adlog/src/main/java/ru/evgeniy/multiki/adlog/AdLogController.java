@@ -33,7 +33,7 @@ public final class AdLogController {
     /** События плеера: player:adRequest / adStart / adEnd / adError / adSkippableStateChange / rollState / noad / playOptionsLoaded. */
     public void onPlayerEvent(String type, String dataJson) {
         if (type == null) return;
-        if ("player:playOptionsLoaded".equals(type)) {
+        if ("player:playOptionsLoaded".equals(type) || "player:playOptionLoaded".equals(type)) {
             onPlayOptionsLoaded(dataJson);
             return;
         }

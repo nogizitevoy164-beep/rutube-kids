@@ -261,6 +261,22 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/player_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="58dp"
+        android:background="@drawable/bg_chip"
+        android:clickable="false"
+        android:paddingLeft="12dp"
+        android:paddingTop="6dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="6dp"
+        android:textColor="@color/text"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
 
     <LinearLayout
         android:id="@+id/rest"

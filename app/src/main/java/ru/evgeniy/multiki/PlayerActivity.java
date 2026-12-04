@@ -87,6 +87,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private View sessionWarn;
     private View distanceHint;
     private View adStatus;
+    private TextView playerStatus;
     private View meta;
     private AdLogController adLog;
     private DistanceMonitor distance;
@@ -125,6 +126,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         sessionWarn = findViewById(R.id.session_warn);
         distanceHint = findViewById(R.id.distance_hint);
         adStatus = findViewById(R.id.ad_status);
+        playerStatus = findViewById(R.id.player_status);
         meta = findViewById(R.id.player_meta);
         adLog = AndroidAdLog.create(this);
         distance = new DistanceMonitor(this, this, new DistanceMonitor.Listener() {
@@ -365,7 +367,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 + "<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}"
                 + "iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head><body>"
                 + "<iframe id='p' src='https://rutube.ru/play/embed/" + id
-                + "?autoplay=true&skinColor=ff7a18&getPlayOptions=advert" + (pendingSeek >= 5 ? ("&t=" + pendingSeek) : "")
+                + "?autoplay=true&skinColor=ff7a18&q=auto"
+                + "&getPlayOptions=pg_rating,is_adult,is_licensed,duration,title,thumbnail_url,advert"
+                + (pendingSeek >= 5 ? ("&t=" + pendingSeek) : "")
                 + "' allow='autoplay; fullscreen; encrypted-media' allowfullscreen></iframe>"
                 + "<script>"
                 + "function send(type,data){try{var f=document.getElementById('p');"
@@ -402,8 +406,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private void toggleMute() {
         muted = !muted;
         sendPlayerCommand(muted ? "player:mute" : "player:unMute", "{}");
-        Button button = findViewById(R.id.btn_mute);
-        if (button != null) button.setText(muted ? "🔇" : "🔊");
+        updateMuteButton();
     }
 
     private void showQualityDialog() {
@@ -454,6 +457,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         main.removeCallbacks(relock);
         main.removeCallbacks(unlockLong);
         if (meta != null) meta.setVisibility(View.GONE);
+        if (playerStatus != null) playerStatus.setVisibility(View.GONE);
     }
 
     private void bindPlayerMeta(Episode e) {
@@ -465,6 +469,35 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if (episode != null) episode.setText(e.title == null ? "" : e.title);
         meta.setVisibility(View.VISIBLE);
         main.postDelayed(() -> { if (!advertising && meta != null) meta.setVisibility(View.GONE); }, 4500L);
+    }
+
+    private void setPlayerStatus(String text, boolean temporary) {
+        if (playerStatus == null) return;
+        playerStatus.setText(text == null ? "" : text);
+        playerStatus.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
+        if (temporary && text != null && !text.isEmpty()) {
+            main.postDelayed(() -> { if (playerStatus != null) playerStatus.setVisibility(View.GONE); }, 2200L);
+        }
+    }
+
+    private void updateMuteButton() {
+        Button button = findViewById(R.id.btn_mute);
+        if (button != null) button.setText(muted ? "🔇" : "🔊");
+    }
+
+    private void applyPlayOptions(JSONObject data) {
+        if (data == null) return;
+        if (data.has("duration")) {
+            double nd = data.optDouble("duration", duration);
+            if (PlayerResumePolicy.shouldAcceptDuration(advertising, nd, duration, pendingSeek)) duration = nd;
+        }
+        String title = data.optString("title", "");
+        if (!title.isEmpty()) {
+            TextView ep = findViewById(R.id.player_meta_episode);
+            if (ep != null) ep.setText(title);
+        }
+        int age = data.optInt("pg_rating", -1);
+        if (age >= 0) setPlayerStatus("Возраст " + age + "+", true);
     }
 
     private void setTapLocked(boolean locked) {
@@ -987,6 +1020,14 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             case "player:ready":
                 // Не сикаем на ready: событие часто приходит до или во время преролла.
                 // setCurrentTime тогда либо крутит рекламу, либо теряется, а повтор был заблокирован.
+                setPlayerStatus("Плеер готов", true);
+                return;
+            case "player:init":
+                setPlayerStatus("Подключаем видео…", true);
+                return;
+            case "player:playOptionsLoaded":
+            case "player:playOptionLoaded":
+                applyPlayOptions(d);
                 return;
             case "player:adStart":
                 onAd(true);
@@ -1010,6 +1051,19 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                         duration = nd;
                     }
                 }
+                return;
+            case "player:buffering":
+                setPlayerStatus("Буферизация…", false);
+                return;
+            case "player:volumeChange":
+                muted = d.optBoolean("muted", muted);
+                updateMuteButton();
+                return;
+            case "player:changeFullscreen":
+                setPlayerStatus(d.optBoolean("isFullscreen", false) ? "Полный экран" : "Оконный режим", true);
+                return;
+            case "player:error":
+                setPlayerStatus("Ошибка воспроизведения", false);
                 return;
             case "player:qualityList":
                 availableQualities.clear();
