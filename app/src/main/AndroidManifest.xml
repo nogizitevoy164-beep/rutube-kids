@@ -88,6 +88,7 @@
             android:exported="false"
             android:parentActivityName=".MainActivity" />
         <activity android:name=".CreationsActivity" android:exported="false" android:parentActivityName=".MainActivity" />
+        <activity android:name=".PianoActivity" android:exported="false" android:parentActivityName=".CreationsActivity" android:screenOrientation="portrait" />
         <activity android:name=".MoveBreakActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Player" />
         <activity android:name=".AllShowsActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" />
         <activity android:name=".SessionEndActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" />

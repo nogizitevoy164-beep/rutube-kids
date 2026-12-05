@@ -44,6 +44,18 @@
         android:text="@string/photo_big"
         android:textSize="18sp" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_piano"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginLeft="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginRight="20dp"
+        android:backgroundTint="@color/make_soft"
+        android:text="@string/piano_open"
+        android:textColor="@color/text"
+        android:textSize="17sp" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

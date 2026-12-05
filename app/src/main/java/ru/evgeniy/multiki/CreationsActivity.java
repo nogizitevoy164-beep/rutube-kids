@@ -36,6 +36,10 @@ public class CreationsActivity extends AppCompatActivity {
             TapFeedback.bounce(v);
             camera.shoot(this);
         });
+        findViewById(R.id.btn_piano).setOnClickListener(v -> {
+            TapFeedback.bounce(v);
+            startActivity(new Intent(this, PianoActivity.class));
+        });
         grid = findViewById(R.id.grid);
         empty = findViewById(R.id.empty);
         int cols = Device.isTabletOrTv(this) ? 3 : 2;
