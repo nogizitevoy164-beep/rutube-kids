@@ -4,6 +4,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.GridLayout;
 import android.widget.TextView;
@@ -55,7 +56,11 @@ public class PianoActivity extends AppCompatActivity {
     private void buildChildKeys() {
         for (int i = 0; i < PianoModel.CHILD_SOUND_NAMES.length; i++) {
             final int index = i;
-            MaterialButton key = keyButton(PianoModel.CHILD_SOUND_EMOJI[i] + "\n" + PianoModel.CHILD_SOUND_NAMES[i], i, true);
+            MaterialButton key = keyButton(PianoModel.CHILD_SOUND_NAMES[i], i, true);
+            key.setIconResource(R.drawable.ic_animal_face);
+            key.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_TOP);
+            key.setIconSize(dp(28));
+            key.setIconTint(null);
             key.setOnClickListener(v -> playChild(index, key));
             childKeys.addView(key, keyParams(i));
         }
@@ -65,6 +70,10 @@ public class PianoActivity extends AppCompatActivity {
         MaterialButton key = new MaterialButton(this);
         key.setText(label);
         key.setTextSize(effects ? 12 : 13);
+        key.setGravity(Gravity.CENTER);
+        key.setPadding(0, dp(4), 0, dp(4));
+        key.setMaxLines(2);
+        key.setEllipsize(android.text.TextUtils.TruncateAt.END);
         key.setAllCaps(false);
         key.setMinHeight(dp(96));
         key.setMinWidth(0);

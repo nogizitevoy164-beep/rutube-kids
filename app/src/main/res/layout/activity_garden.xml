@@ -33,7 +33,7 @@
                 android:shadowDx="0"
                 android:shadowDy="1"
                 android:shadowRadius="6"
-                android:text="@string/nav_tree"
+                android:text="@string/garden_title"
                 android:textColor="#1F4A28" />
 
             <ImageButton

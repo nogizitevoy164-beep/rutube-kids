@@ -284,15 +284,10 @@ public class GardenView extends View {
         for (int col = 0; col < orchard.trees; col++) {
             float x = orchard.treeCenterX(col);
             paint.setColor(col % 2 == 0 ? (night ? 0xFF9B83D1 : 0xFFFFB74D) : (night ? 0xFF6FCB7A : 0xFF6FB6E9));
-            c.drawCircle(x, y, 18 * d, paint);
+            c.drawCircle(x, y, 8 * d, paint);
             paint.setColor(0x55FFFFFF);
-            c.drawCircle(x - 5 * d, y - 5 * d, 6 * d, paint);
+            c.drawCircle(x - 2 * d, y - 2 * d, 3 * d, paint);
         }
-        paint.setColor(night ? 0xFFBBA9D9 : 0xFF4E8B63);
-        paint.setTextSize(13 * d);
-        paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        c.drawText("МОЯ КАРТА ПРИКЛЮЧЕНИЙ", left, 42 * d, paint);
-        paint.setTypeface(null);
     }
 
     /** Слой дерева: за ним можно менять фон, не затрагивая интерактивные плоды. */
@@ -629,14 +624,31 @@ public class GardenView extends View {
             scale *= 1f + 0.05f * (float) Math.sin(SystemClock.uptimeMillis() / 300.0 + s.index);
         }
         float r = s.r * scale * 0.58f;
-        // Тень
+        float cardW = Math.max(92 * d, r * 2.55f);
+        float cardH = Math.max(104 * d, r * 2.85f);
+        // Карточка маршрута: постер сверху, подпись снизу. Круглый постер
+        // остаётся узнаваемым, но сам элемент больше не выглядит ягодой.
         paint.setColor(0x33000000);
-        c.drawCircle(x + 2 * d, y + 4 * d, r * 1.02f, paint);
-        // Узел карты: аккуратная карточка без листьев и стеблей.
+        c.drawRoundRect(new RectF(x - cardW / 2 + 2 * d, y - cardH / 2 + 4 * d,
+                x + cardW / 2 + 2 * d, y + cardH / 2 + 4 * d), 18 * d, 18 * d, paint);
         paint.setColor(0xFFFFF8E6);
-        c.drawCircle(x, y, r + 3 * d, paint);
+        c.drawRoundRect(new RectF(x - cardW / 2, y - cardH / 2,
+                x + cardW / 2, y + cardH / 2), 18 * d, 18 * d, paint);
         Bitmap bm = (f.item != null) ? thumbs.get(f.item.id) : null;
-        drawCover(c, bm, x, y, r, f.bud ? 0.85f : 1f);
+        float posterY = y - cardH * 0.16f;
+        float posterR = Math.min(r, cardW * 0.34f);
+        drawCover(c, bm, x, posterY, posterR, f.bud ? 0.85f : 1f);
+        if (f.item != null && f.item.title != null) {
+            String label = f.item.title.replaceAll("\\s+", " ").trim();
+            if (label.length() > 15) label = label.substring(0, 15).trim() + "…";
+            paint.setColor(0xFF3B3028);
+            paint.setTextSize(11 * d);
+            paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            paint.setTextAlign(Paint.Align.CENTER);
+            c.drawText(label, x, y + cardH * 0.36f, paint);
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTypeface(null);
+        }
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(2 * d);
         paint.setColor(0x66FFFFFF);
@@ -647,21 +659,21 @@ public class GardenView extends View {
             // Просмотренный плод остаётся на дереве, но получает спокойную
             // золотую отметку и не выглядит непросмотренной рекомендацией.
             paint.setColor(0xFFFFD166);
-            c.drawCircle(x + r * 0.62f, y + r * 0.62f, r * 0.24f, paint);
+            c.drawCircle(x + cardW * 0.34f, y - cardH * 0.34f, 9 * d, paint);
             paint.setColor(0xFF5C8E42);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(2 * d, r * 0.10f));
             Path check = new Path();
-            check.moveTo(x + r * 0.49f, y + r * 0.62f);
-            check.lineTo(x + r * 0.59f, y + r * 0.72f);
-            check.lineTo(x + r * 0.80f, y + r * 0.46f);
+            check.moveTo(x + cardW * 0.27f, y - cardH * 0.34f);
+            check.lineTo(x + cardW * 0.33f, y - cardH * 0.30f);
+            check.lineTo(x + cardW * 0.43f, y - cardH * 0.40f);
             c.drawPath(check, paint);
             paint.setStyle(Paint.Style.FILL);
         }
         if (f.bud && !watched) {
             // Метка «ещё не подтверждён»
             paint.setColor(0xFFFF7A18);
-            c.drawCircle(x + r * 0.62f, y + r * 0.62f, r * 0.22f, paint);
+            c.drawCircle(x + cardW * 0.34f, y - cardH * 0.34f, 8 * d, paint);
         }
         postInvalidateDelayed(200);
     }
