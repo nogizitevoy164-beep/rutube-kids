@@ -57,7 +57,7 @@ public class PianoActivity extends AppCompatActivity {
         for (int i = 0; i < PianoModel.CHILD_SOUND_NAMES.length; i++) {
             final int index = i;
             MaterialButton key = keyButton(PianoModel.CHILD_SOUND_NAMES[i], i, true);
-            key.setIconResource(R.drawable.ic_animal_face);
+            key.setIconResource(animalIcon(i));
             key.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_TOP);
             key.setIconSize(dp(28));
             key.setIconTint(null);
@@ -154,6 +154,12 @@ public class PianoActivity extends AppCompatActivity {
         int[] colors = {0xFF4F83CC, 0xFF5D9BD8, 0xFF45A77A, 0xFF5EAF86,
                 0xFFE59B3D, 0xFFE47755, 0xFFB36DC6, 0xFF8A76C7};
         return colors[index % colors.length];
+    }
+
+    private int animalIcon(int index) {
+        int[] icons = {R.drawable.ic_animal_cat, R.drawable.ic_animal_dog,
+                R.drawable.ic_animal_frog, R.drawable.ic_animal_bird};
+        return icons[index % icons.length];
     }
 
     private int effectColor(int index) {

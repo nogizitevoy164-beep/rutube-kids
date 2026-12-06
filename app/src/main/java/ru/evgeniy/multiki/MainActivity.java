@@ -75,7 +75,9 @@ public class MainActivity extends AppCompatActivity {
         View o = findViewById(R.id.offline);
         View tiles = findViewById(R.id.tiles);
         if (o != null) o.setVisibility(off ? View.VISIBLE : View.GONE);
-        if (tiles != null) tiles.setVisibility(off ? View.INVISIBLE : View.VISIBLE);
+        // Офлайн не должен превращать главный экран в пустой экран: каталог
+        // остаётся видимым из локального кэша, а сообщение становится подсказкой.
+        if (tiles != null) tiles.setVisibility(View.VISIBLE);
     }
 
     private Episode hero;

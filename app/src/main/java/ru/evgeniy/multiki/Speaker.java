@@ -2,6 +2,7 @@ package ru.evgeniy.multiki;
 
 import android.content.Context;
 import android.media.MediaPlayer;
+import android.speech.tts.TextToSpeech;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -17,6 +18,8 @@ public class Speaker {
     private final Context app;
     private final XttsClient xtts = new XttsClient();
     private MediaPlayer player;
+    private TextToSpeech fallback;
+    private boolean fallbackReady;
     private static final Map<String, Integer> WAV = new LinkedHashMap<>();
     static {
         WAV.put("подожди чуть-чуть, сейчас начнётся мультик.", R.raw.voice_ad_wait);
@@ -45,6 +48,10 @@ public class Speaker {
 
     private Speaker(Context c) {
         this.app = c;
+        fallback = new TextToSpeech(c, status -> {
+            fallbackReady = status == TextToSpeech.SUCCESS;
+            if (fallbackReady) fallback.setLanguage(new Locale("ru", "RU"));
+        });
     }
 
     public void hint(String text) { speak(text); }
@@ -57,11 +64,21 @@ public class Speaker {
             playWav(raw);
             return;
         }
-        if (!Prefs.xttsEnabled(app)) return;
+        if (!Prefs.xttsEnabled(app)) {
+            speakFallback(text);
+            return;
+        }
         xtts.synthesize(Prefs.xttsEndpoint(app), text, new XttsClient.Callback() {
             @Override public void onAudio(byte[] audio, String contentType) { playAudio(audio); }
-            @Override public void onError(String message) { /* диагностика доступна в настройках, ребёнка не тревожим */ }
+            @Override public void onError(String message) { speakFallback(text); }
         });
+    }
+
+    private void speakFallback(String text) {
+        if (fallbackReady && fallback != null) {
+            try { fallback.speak(text, TextToSpeech.QUEUE_FLUSH, null, "multiki-hint"); }
+            catch (Exception ignored) {}
+        }
     }
 
     private Integer matchWav(String text) {
