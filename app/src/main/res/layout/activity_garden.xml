@@ -142,6 +142,17 @@
             android:visibility="gone">
 
             <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingBottom="4dp"
+                android:text="Выбери мультфильм для карты"
+                android:textColor="@color/text_light"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/btn_close_picker"
                 style="@style/Multiki.IconBtn"
                 android:layout_gravity="end"
@@ -154,7 +165,7 @@
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/picker_list"
                 android:layout_width="match_parent"
-                android:layout_height="112dp"
+                android:layout_height="124dp"
                 android:clipToPadding="false"
                 android:paddingLeft="8dp"
                 android:paddingRight="8dp" />

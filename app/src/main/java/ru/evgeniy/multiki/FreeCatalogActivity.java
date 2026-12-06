@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import android.content.Intent;
+import android.app.AlertDialog;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -42,8 +43,18 @@ public class FreeCatalogActivity extends AppCompatActivity {
         setContentView(R.layout.activity_free);
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         ((TextView) findViewById(R.id.intro)).setText(FreeFilm.intro(this));
-        ((TextView) findViewById(R.id.honesty)).setText(FreeFilm.honesty(this));
+        TextView honesty = findViewById(R.id.honesty);
+        honesty.setText(FreeFilm.honesty(this));
+        honesty.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle(R.string.free_legal)
+                .setMessage(FreeFilm.honesty(this))
+                .setPositiveButton(android.R.string.ok, null)
+                .show());
         films.addAll(FreeFilm.all(this));
+        for (FreeFilm f : films) {
+            long job = LegalDownloads.savedJob(this, f);
+            if (job > 0) jobs.put(f.id, job);
+        }
         RecyclerView list = findViewById(R.id.list);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new Adapter();
@@ -61,6 +72,10 @@ public class FreeCatalogActivity extends AppCompatActivity {
     }
 
     private void startDownload(FreeFilm film) {
+        if (film == null || film.downloadUrl == null || film.downloadUrl.trim().isEmpty()) {
+            Toast.makeText(this, R.string.download_unavailable, Toast.LENGTH_LONG).show();
+            return;
+        }
         ParentGate.ask(this, () -> {
             try {
                 long id = LegalDownloads.enqueue(this, film);

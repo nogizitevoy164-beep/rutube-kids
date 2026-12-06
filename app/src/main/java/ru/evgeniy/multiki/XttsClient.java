@@ -77,12 +77,24 @@ public final class XttsClient {
             HttpURLConnection c = null;
             try {
                 c = (HttpURLConnection) new URL(url).openConnection();
-                c.setRequestMethod("GET");
+                c.setRequestMethod("POST");
                 c.setConnectTimeout(1200);
-                c.setReadTimeout(2500);
+                c.setReadTimeout(8000);
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                JSONObject body = new JSONObject();
+                body.put("text", "Проверка голоса");
+                body.put("language", "ru");
+                body.put("format", "wav");
+                try (OutputStream out = c.getOutputStream()) {
+                    out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                }
                 int code = c.getResponseCode();
-                boolean ok = code >= 200 && code < 500; // 405 означает доступный POST-only сервис.
-                String message = ok ? "Сервис отвечает: HTTP " + code : "Сервис недоступен: HTTP " + code;
+                byte[] audio = code >= 200 && code < 300 ? read(c.getInputStream()) : new byte[0];
+                boolean ok = code >= 200 && code < 300 && audio.length > 16;
+                String message = ok
+                        ? "XTTS готов: " + audio.length + " байт, " + (c.getContentType() == null ? "audio" : c.getContentType())
+                        : "XTTS не вернул звук: HTTP " + code;
                 main.post(() -> callback.onResult(ok, message));
             } catch (Exception e) {
                 String message = e.getMessage() == null ? "Нет соединения" : e.getMessage();

@@ -26,8 +26,7 @@ import java.util.Map;
 import java.util.Calendar;
 
 /**
- * 1.5.1: «Живой сад» — сцена (небо, холмы, забор, тропа), крона-силуэт, яблоки-обложки
- * с листьями. На дереве до 6 плодов, дальше вырастает новое. Пустой сад без дерева и без «+».
+ * Карта приключений: обложки мультфильмов идут по понятному маршруту и не пересекаются.
  */
 public class GardenView extends View {
     public interface Listener {
@@ -162,7 +161,7 @@ public class GardenView extends View {
         List<Favorites.Item> all = new ArrayList<>(grown);
         int grownN = all.size();
         all.addAll(buds);
-        orchard = TreeLayout.orchard(all.size(), w, h, d);
+        orchard = TreeLayout.storyMap(all.size(), w, h, d);
         for (int i = 0; i < orchard.slots.size() && i < all.size(); i++) {
             Fruit f = new Fruit();
             f.item = all.get(i);
@@ -210,9 +209,9 @@ public class GardenView extends View {
         int g = 0, b = 0;
         for (Fruit f : fruits) { if (f.bud) b++; else g++; }
         String t;
-        if (g == 0 && b == 0) t = "Сад любимых. Пока пусто. Выбери мультик на главной — здесь вырастет деревце.";
-        else t = "Сад любимых. Мультиков: " + g + (b > 0 ? ", подсказок-цветков: " + b : "")
-                + ". Нажми на картинку, чтобы смотреть.";
+        if (g == 0 && b == 0) t = "Карта приключений пуста. Добавь мультфильм кнопкой плюс.";
+        else t = "Карта приключений. Мультфильмов: " + g + (b > 0 ? ", новых карточек: " + b : "")
+                + ". Нажми на карточку, чтобы смотреть.";
         setContentDescription(t);
     }
 
@@ -262,14 +261,38 @@ public class GardenView extends View {
             c.restore();
             return;
         }
-        drawOrchard(c, h, night);
-        if (orchard.sapling) drawSapling(c, orchard.treeW * orchard.trees + orchard.treeW * 0.28f, h);
-        drawFlowers(c, h);
-        drawGardenLife(c, w, h, night);
+        drawStoryMap(c, w, h, night);
         drawFruitLayer(c);
         if (spark > 0.02f) drawSpark(c);
         c.restore();
         if (orchard.trees > 1 || orchard.sapling) drawDots(c, w, h);
+    }
+
+    private void drawStoryMap(Canvas c, int w, int h, boolean night) {
+        float left = 20 * d;
+        float right = Math.max(w, orchard.contentW) - 20 * d;
+        float y = orchard.canopyCy + (Math.min(h * .58f, orchard.canopyCy + 142 * d) - orchard.canopyCy) / 2f;
+        paint.setColor(night ? 0x663B315C : 0x66FFFFFF);
+        paint.setStrokeWidth(18 * d);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        Path route = new Path();
+        route.moveTo(left, y);
+        route.cubicTo((left + right) * .32f, y - 34 * d, (left + right) * .65f, y + 34 * d, right, y);
+        c.drawPath(route, paint);
+        paint.setStyle(Paint.Style.FILL);
+        for (int col = 0; col < orchard.trees; col++) {
+            float x = orchard.treeCenterX(col);
+            paint.setColor(col % 2 == 0 ? (night ? 0xFF9B83D1 : 0xFFFFB74D) : (night ? 0xFF6FCB7A : 0xFF6FB6E9));
+            c.drawCircle(x, y, 18 * d, paint);
+            paint.setColor(0x55FFFFFF);
+            c.drawCircle(x - 5 * d, y - 5 * d, 6 * d, paint);
+        }
+        paint.setColor(night ? 0xFFBBA9D9 : 0xFF4E8B63);
+        paint.setTextSize(13 * d);
+        paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        c.drawText("МОЯ КАРТА ПРИКЛЮЧЕНИЙ", left, 42 * d, paint);
+        paint.setTypeface(null);
     }
 
     /** Слой дерева: за ним можно менять фон, не затрагивая интерактивные плоды. */
@@ -609,23 +632,7 @@ public class GardenView extends View {
         // Тень
         paint.setColor(0x33000000);
         c.drawCircle(x + 2 * d, y + 4 * d, r * 1.02f, paint);
-        // Листья вокруг яблока
-        paint.setColor(0xFF3D9A4A);
-        c.save();
-        c.rotate(-40, x, y);
-        c.drawOval(new RectF(x - r * 1.15f, y - r * 0.38f, x - r * 0.35f, y + r * 0.38f), paint);
-        c.restore();
-        paint.setColor(0xFF2E7D32);
-        c.save();
-        c.rotate(35, x, y);
-        c.drawOval(new RectF(x + r * 0.3f, y - r * 0.34f, x + r * 1.12f, y + r * 0.34f), paint);
-        c.restore();
-        paint.setColor(0xFF66BB6A);
-        c.save();
-        c.rotate(200, x, y);
-        c.drawOval(new RectF(x - r * 1.02f, y - r * 0.28f, x - r * 0.25f, y + r * 0.28f), paint);
-        c.restore();
-        // Светлое кольцо и обложка
+        // Узел карты: аккуратная карточка без листьев и стеблей.
         paint.setColor(0xFFFFF8E6);
         c.drawCircle(x, y, r + 3 * d, paint);
         Bitmap bm = (f.item != null) ? thumbs.get(f.item.id) : null;
@@ -634,13 +641,6 @@ public class GardenView extends View {
         paint.setStrokeWidth(2 * d);
         paint.setColor(0x66FFFFFF);
         c.drawArc(new RectF(x - r + 3 * d, y - r + 3 * d, x + r - 3 * d, y + r - 3 * d), 210, 90, false, paint);
-        paint.setStyle(Paint.Style.FILL);
-        // Стебелёк
-        paint.setColor(0xFF6D4C41);
-        paint.setStrokeWidth(2.5f * d);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(x, y - r - 1 * d, x + 3 * d, y - r - 8 * d, paint);
         paint.setStyle(Paint.Style.FILL);
         boolean watched = f.item != null && Prefs.isWatched(getContext(), f.item.id);
         if (watched) {
@@ -668,13 +668,8 @@ public class GardenView extends View {
 
     private void drawFruitForeground(Canvas c, Fruit f) {
         if (f == null || f.slot == null) return;
-        float x = f.slot.x, y = f.slot.y, r = f.slot.r * 0.58f;
-        paint.setColor(0xFF67A94B);
-        Path leaf = new Path();
-        leaf.moveTo(x + r * 0.52f, y - r * 0.62f);
-        leaf.quadTo(x + r * 0.95f, y - r * 0.92f, x + r * 0.88f, y - r * 0.40f);
-        leaf.quadTo(x + r * 0.66f, y - r * 0.25f, x + r * 0.52f, y - r * 0.62f);
-        c.drawPath(leaf, paint);
+        // На карте карточка уже сама является узлом маршрута — стебелёк не нужен.
+        return;
     }
 
     private void drawCover(Canvas c, Bitmap bm, float x, float y, float rr, float alpha) {

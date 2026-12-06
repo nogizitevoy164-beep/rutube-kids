@@ -2,17 +2,25 @@ package ru.evgeniy.multiki;
 
 /** Данные детского инструмента: короткая гамма и безопасные звуковые эффекты. */
 public final class PianoModel {
-    public static final String[] NOTE_NAMES = {"До", "Ре", "Ми", "Фа", "Соль", "Ля", "Си", "До"};
-    public static final String[] NOTE_LATIN = {"C", "D", "E", "F", "G", "A", "B", "C"};
+    public static final String[] NOTE_NAMES = {
+            "До", "До-диез", "Ре", "Ре-диез", "Ми", "Фа",
+            "Фа-диез", "Соль", "Соль-диез", "Ля", "Ля-диез", "Си"
+    };
+    public static final String[] NOTE_SHORT = {"До", "До#", "Ре", "Ре#", "Ми", "Фа",
+            "Фа#", "Соль", "Соль#", "Ля", "Ля#", "Си"};
+    public static final String[] NOTE_LATIN = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     public static final double[] NOTE_FREQUENCIES = {
-            261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25
+            261.63, 277.18, 293.66, 311.13, 329.63, 349.23,
+            369.99, 392.00, 415.30, 440.00, 466.16, 493.88
     };
 
     public static final String[] CHILD_SOUND_NAMES = {
-            "Котик", "Пёсик", "Лягушка", "Птичка",
-            "Корова", "Поросёнок", "Лев", "Слон"
+            "Кот", "Пёс", "Лягушка", "Птичка", "Корова", "Поросёнок",
+            "Лев", "Слон", "Колокольчик", "Барабан", "Пузырьки", "Ракета"
     };
-    public static final String[] CHILD_SOUND_EMOJI = {"🐱", "🐶", "🐸", "🐦", "🐮", "🐷", "🦁", "🐘"};
+    public static final String[] CHILD_SOUND_EMOJI = {
+            "🐱", "🐶", "🐸", "🐦", "🐮", "🐷", "🦁", "🐘", "🔔", "🥁", "🫧", "🚀"
+    };
 
     private PianoModel() {}
 

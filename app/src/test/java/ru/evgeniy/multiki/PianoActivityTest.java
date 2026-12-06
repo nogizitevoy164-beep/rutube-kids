@@ -22,8 +22,8 @@ public class PianoActivityTest {
         GridLayout effects = activity.findViewById(R.id.child_keys);
         assertNotNull(piano);
         assertNotNull(effects);
-        assertEquals(8, piano.getChildCount());
-        assertEquals(8, effects.getChildCount());
+        assertEquals(12, piano.getChildCount());
+        assertEquals(12, effects.getChildCount());
         assertEquals(View.VISIBLE, piano.getVisibility());
         assertEquals(View.GONE, effects.getVisibility());
 

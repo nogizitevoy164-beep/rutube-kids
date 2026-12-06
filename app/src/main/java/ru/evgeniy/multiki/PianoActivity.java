@@ -46,7 +46,7 @@ public class PianoActivity extends AppCompatActivity {
     private void buildPianoKeys() {
         for (int i = 0; i < PianoModel.NOTE_NAMES.length; i++) {
             final int index = i;
-            MaterialButton key = keyButton(PianoModel.noteLabel(i), i, false);
+            MaterialButton key = keyButton(PianoModel.NOTE_SHORT[i], i, false);
             key.setOnClickListener(v -> playNote(index, key));
             pianoKeys.addView(key, keyParams(i));
         }
@@ -55,7 +55,7 @@ public class PianoActivity extends AppCompatActivity {
     private void buildChildKeys() {
         for (int i = 0; i < PianoModel.CHILD_SOUND_NAMES.length; i++) {
             final int index = i;
-            MaterialButton key = keyButton(PianoModel.soundLabel(i), i, true);
+            MaterialButton key = keyButton(PianoModel.CHILD_SOUND_EMOJI[i] + "\n" + PianoModel.CHILD_SOUND_NAMES[i], i, true);
             key.setOnClickListener(v -> playChild(index, key));
             childKeys.addView(key, keyParams(i));
         }
@@ -64,9 +64,9 @@ public class PianoActivity extends AppCompatActivity {
     private MaterialButton keyButton(String label, int index, boolean effects) {
         MaterialButton key = new MaterialButton(this);
         key.setText(label);
-        key.setTextSize(15);
+        key.setTextSize(effects ? 12 : 13);
         key.setAllCaps(false);
-        key.setMinHeight(dp(82));
+        key.setMinHeight(dp(96));
         key.setMinWidth(0);
         key.setInsetTop(0);
         key.setInsetBottom(0);
@@ -86,9 +86,9 @@ public class PianoActivity extends AppCompatActivity {
     private GridLayout.LayoutParams keyParams(int index) {
         int gap = dp(4);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                GridLayout.spec(index / 4), GridLayout.spec(index % 4, 1f));
+                GridLayout.spec(index / 6), GridLayout.spec(index % 6, 1f));
         lp.width = 0;
-        lp.height = dp(88);
+        lp.height = dp(102);
         lp.setMargins(gap, gap, gap, gap);
         return lp;
     }
@@ -120,7 +120,7 @@ public class PianoActivity extends AppCompatActivity {
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-            String keys = "asdfghjk";
+            String keys = "asdfghjklzxc";
             int index = keys.indexOf(Character.toLowerCase((char) event.getUnicodeChar()));
             if (index >= 0) {
                 if (childSounds) playChild(index, childKeys.getChildAt(index));

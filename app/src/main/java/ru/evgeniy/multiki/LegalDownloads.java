@@ -9,6 +9,7 @@ import android.os.Environment;
 import java.io.File;
 
 public class LegalDownloads {
+    private static final String PREFS = "legal_downloads";
     public static File targetFile(FreeFilm film) {
         return new File(LocalFiles.defaultDir(), film.filename);
     }
@@ -33,7 +34,15 @@ public class LegalDownloads {
         req.addRequestHeader("User-Agent", RutubeApi.UA);
         req.setDestinationInExternalPublicDir(Environment.DIRECTORY_MOVIES,
                 LocalFiles.DEFAULT_FOLDER_NAME + "/" + film.filename);
-        return dm.enqueue(req);
+        long id = dm.enqueue(req);
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(film.id, id).apply();
+        return id;
+    }
+
+    public static long savedJob(Context c, FreeFilm film) {
+        return film == null ? 0 : c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getLong(film.id, 0);
     }
 
     public static String statusText(Context c, long id) {

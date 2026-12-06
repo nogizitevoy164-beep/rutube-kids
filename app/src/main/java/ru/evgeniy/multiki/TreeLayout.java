@@ -252,4 +252,28 @@ public final class TreeLayout {
         // до нижней навигации и дерево теряет естественные пропорции.
         return new Orchard(out, trees, sapling, treeW, contentW, cy, rx, ry, height * (land ? 0.78f : 0.58f), land);
     }
+
+    /** Карта приключений: карточки идут по маршруту, а не висят на искусственном дереве. */
+    public static Orchard storyMap(int count, float width, float height, float density) {
+        int n = Math.max(0, Math.min(count, MAX_GROWN));
+        if (n == 0) return new Orchard(new ArrayList<>(), 0, false, width, width,
+                height * .35f, 0, 0, height * .78f, false);
+        float tile = Math.max(92f * density, Math.min(132f * density, width * .30f));
+        float gap = 14f * density;
+        float top = Math.max(108f * density, height * .22f);
+        float bottom = Math.min(height * .58f, top + 142f * density);
+        int columns = Math.max(1, (int) Math.ceil(n / 2f));
+        float contentW = Math.max(width, columns * (tile + gap) + gap);
+        float r = tile * .38f;
+        List<Slot> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            int col = i / 2;
+            int row = i % 2;
+            float x = gap + tile / 2f + col * (tile + gap);
+            float y = row == 0 ? top : bottom;
+            out.add(new Slot(x, y, r, false, i, col));
+        }
+        return new Orchard(out, columns, false, tile + gap, contentW,
+                top, tile / 2f, tile / 2f, height * .78f, false);
+    }
 }

@@ -41,7 +41,13 @@ public class GardenActivity extends AppCompatActivity {
         picker = findViewById(R.id.picker);
         pickerList = findViewById(R.id.picker_list);
         story = findViewById(R.id.story_hint);
-        if (story != null) story.setOnClickListener(v -> openStoryAction());
+        // Подсказка объясняет состояние карты, но не должна перекрывать карточки и
+        // перехватывать случайный тап по мультфильму.
+        if (story != null) {
+            story.setOnClickListener(null);
+            story.setClickable(false);
+            story.setFocusable(false);
+        }
         pickerList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         View emptyHome = findViewById(R.id.btn_empty_home);
         if (emptyHome != null) emptyHome.setOnClickListener(v -> {
@@ -270,21 +276,13 @@ public class GardenActivity extends AppCompatActivity {
         final List<ShowItem> data;
         PickerAdapter(List<ShowItem> data) { this.data = data; }
         @Override public H onCreateViewHolder(ViewGroup parent, int viewType) {
-            ImageView iv = new ImageView(GardenActivity.this);
-            float d = getResources().getDisplayMetrics().density;
-            int s = (int) (96 * d);
-            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(s, s);
-            ((ViewGroup.MarginLayoutParams) lp).setMargins((int) (8 * d), (int) (8 * d), (int) (8 * d), (int) (8 * d));
-            iv.setLayoutParams(lp);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iv.setBackgroundResource(R.drawable.bg_chip);
-            iv.setFocusable(true);
-            return new H(iv);
+            return new H(getLayoutInflater().inflate(R.layout.item_garden_picker, parent, false));
         }
         @Override public void onBindViewHolder(H h, int position) {
             ShowItem s = data.get(position);
-            ImageView iv = (ImageView) h.itemView;
+            ImageView iv = h.poster;
             iv.setContentDescription(s.title);
+            h.name.setText(s.title);
             ImageLoader.get().load(iv, s.poster);
             iv.setOnClickListener(v -> {
                 Favorites.addByChild(GardenActivity.this, s.id, "show", s.title, s.poster, s.id);
@@ -296,7 +294,11 @@ public class GardenActivity extends AppCompatActivity {
             });
         }
         @Override public int getItemCount() { return data.size(); }
-        class H extends RecyclerView.ViewHolder { H(View v) { super(v); } }
+        class H extends RecyclerView.ViewHolder {
+            final ImageView poster;
+            final android.widget.TextView name;
+            H(View v) { super(v); poster = v.findViewById(R.id.poster); name = v.findViewById(R.id.name); }
+        }
     }
 
     private void loadFruitCover(Favorites.Item it) {

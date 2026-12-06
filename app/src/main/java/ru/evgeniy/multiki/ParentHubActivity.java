@@ -60,7 +60,9 @@ public class ParentHubActivity extends AppCompatActivity {
             Prefs.setNightPalette(this, on);
             Prefs.setNightMode(this, on);
             SunTheme.sync(this);
-            NightMode.apply(this);
+            android.widget.Toast.makeText(this,
+                    on ? "Спокойная тема включена" : "Спокойная тема выключена",
+                    android.widget.Toast.LENGTH_SHORT).show();
             recreate();
         });
 
@@ -83,7 +85,7 @@ public class ParentHubActivity extends AppCompatActivity {
                 v -> startActivity(new Intent(this, DistanceSettingsActivity.class)));
 
         addChevron(rows, R.string.sym_info, R.string.adlog_row, getString(R.string.adlog_row_sub),
-                v -> ParentGate.ask(this, () -> startActivity(new Intent(this, AdLogActivity.class))));
+                v -> startActivity(new Intent(this, AdLogActivity.class)));
 
         addChevron(rows, R.string.sym_list, R.string.whitelist_row, getString(R.string.whitelist_row_sub),
                 v -> startActivity(new Intent(this, ParentCatalogActivity.class)));

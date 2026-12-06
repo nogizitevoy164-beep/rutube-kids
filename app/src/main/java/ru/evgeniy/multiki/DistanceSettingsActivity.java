@@ -55,6 +55,11 @@ public class DistanceSettingsActivity extends AppCompatActivity {
                 status.setText("Включите опцию, вытяните руку с телефоном и нажмите ещё раз через пару секунд.");
             }
         });
+        if (Math.abs(Prefs.distanceScale(this) - 1f) > 0.02f) {
+            status.setText("Калибровка уже сохранена. Оценка будет уточняться по лицу во время просмотра.");
+        } else {
+            status.setText("Калибровка ещё не выполнена. Включите опцию, держите телефон на вытянутой руке и нажмите кнопку.");
+        }
     }
 
     private void startCalibrationMonitor() {

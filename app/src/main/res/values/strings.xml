@@ -48,6 +48,7 @@
     <string name="watch">Смотреть</string>
     <string name="download_started">Скачивание началось. Файл появится в разделе «На телефоне».</string>
     <string name="download_failed">Не получилось начать скачивание. Проверьте интернет и место на телефоне.</string>
+    <string name="download_unavailable">Для этого материала нет подтверждённой ссылки на скачивание.</string>
     <string name="age_section">Возраст ребёнка</string>
     <string name="age_02">0–2 года</string>
     <string name="age_34">3–4 года</string>
@@ -61,8 +62,8 @@
 
     <string name="continue_episode">Продолжить: серия</string>
     <string name="next_episode">Следующая серия</string>
-    <string name="garden_title">Дерево любимых</string>
-    <string name="garden_add">Посадить мультик</string>
+    <string name="garden_title">Карта приключений</string>
+    <string name="garden_add">Добавить мультфильм на карту</string>
     <string name="eye_done">Ты постарался!</string>
     <string name="eye_skip_parent">Пропустить (для родителя, долгое нажатие)</string>
     <string name="eye_section">Разминка для глаз</string>
@@ -140,6 +141,7 @@
     <string name="care_breaks_explain">Вопросы об эмоциях, зарядка и поделка после 1–2 серий. По умолчанию выключено.</string>
 
     <string name="parent_catalog_title">Белый список</string>
+    <string name="parent_catalog_subtitle">Разрешённые мультфильмы и серии</string>
     <string name="parent_cabinet">Взрослым</string>
     <string name="parent_cabinet_sub">Кабинет родителя</string>
     <string name="night_title">Спокойной ночи</string>
@@ -157,8 +159,8 @@
     <string name="offline_text">Мультик появится, когда интернет вернётся</string>
     <string name="offline_retry">Попробовать</string>
     <string name="garden_empty_title">Пока пусто</string>
-    <string name="garden_empty_text">Выбери мультик на главной — здесь вырастет деревце</string>
-    <string name="garden_to_heroes">К героям</string>
+    <string name="garden_empty_text">Выбери мультфильм — он появится на карте приключений. Нажми «+», чтобы добавить ещё.</string>
+    <string name="garden_to_heroes">Выбрать мультфильм</string>
     <string name="creations_empty_title">Пока нет фото</string>
     <string name="creations_empty_text">Собери поделку и нажми большую кнопку</string>
     <string name="piano_open">🎹 Играть и слушать звуки</string>

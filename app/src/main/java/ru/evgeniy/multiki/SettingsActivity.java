@@ -91,10 +91,13 @@ public class SettingsActivity extends AppCompatActivity {
         });
         findViewById(R.id.btn_test_xtts).setOnClickListener(v -> {
             Prefs.setXttsEndpoint(this, xttsEndpoint.getText().toString());
+            xtts.setChecked(true);
+            Prefs.setXttsEnabled(this, true);
             xttsStatus.setText("Проверяем…");
             new XttsClient().diagnose(Prefs.xttsEndpoint(this), (ok, message) -> {
                 xttsStatus.setText(message);
                 xttsStatus.setTextColor(getColor(ok ? R.color.accent : R.color.muted));
+                if (ok) Speaker.get(this).speak("Проверка голоса прошла успешно.");
             });
         });
         RadioGroup ap = findViewById(R.id.autoplay_group);
