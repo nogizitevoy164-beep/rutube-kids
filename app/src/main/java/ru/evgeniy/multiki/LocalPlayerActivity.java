@@ -26,6 +26,7 @@ import java.util.List;
 
 /** Локальные и свободно скачанные файлы: официальный Media3/ExoPlayer с аппаратным декодером. */
 public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
+    private long lastRateAt;
     private static final long PANEL_HIDE_MS = 5000L;
     private static final int REQ_CARE = 47;
     private PlayerView playerView;
@@ -261,6 +262,9 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     }
 
     private void rate(boolean up) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastRateAt < 500) return;
+        lastRateAt = now;
         if (index < 0 || index >= episodes.size()) return;
         int next = up ? 1 : 2;
         if (reaction == next) {

@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
+    private long lastRateAt;
     private static final String TAG = "MultikiPlayer";
     private static final long PANEL_HIDE_MS = 5000L;
     private WebView web;
@@ -645,6 +646,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     }
 
     private void rate(boolean up) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastRateAt < 500) return;
+        lastRateAt = now;
         String sid = currentShowId();
         if (ratedThis) {
             TextView sameHint = findViewById(R.id.rate_hint);

@@ -119,8 +119,7 @@ public class GardenActivity extends AppCompatActivity {
         story.setText(s.title + "  ·  › " + s.next);
         story.setContentDescription(s.title + ". " + s.text + " Следующий шаг: " + s.next);
         story.removeCallbacks(hideStory);
-        story.setVisibility(View.VISIBLE);
-        story.postDelayed(hideStory, 4500);
+        story.setVisibility(View.GONE);
     }
 
     private final Runnable hideStory = () -> {

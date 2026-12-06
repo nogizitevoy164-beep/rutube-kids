@@ -52,12 +52,12 @@ public class EyeBreakActivity extends AppCompatActivity {
         done = findViewById(R.id.btn_done);
         done.setVisibility(View.GONE);
         done.setOnClickListener(v -> finishOk());
-        findViewById(R.id.btn_skip).setOnLongClickListener(v -> {
+        View skip = findViewById(R.id.btn_skip);
+        skip.setOnLongClickListener(v -> {
             ParentGate.ask(this, this::finishOk);
             return true;
         });
-        // Короткое нажатие на «пропустить» ничего не делает — только долгое, через задачку.
-        findViewById(R.id.btn_skip).setOnClickListener(v -> {});
+        skip.setOnClickListener(v -> ParentGate.ask(this, this::finishOk));
         WatchTimer.get(this).setPlaying(false);
         go(0);
     }
