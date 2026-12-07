@@ -22,7 +22,7 @@
             android:layout_height="match_parent"
             android:background="@color/accent_soft"
             android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:scaleType="centerInside" />
 
         <View
             android:layout_width="match_parent"

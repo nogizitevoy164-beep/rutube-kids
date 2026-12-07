@@ -275,7 +275,9 @@ public class MainActivity extends AppCompatActivity {
             v.setContentDescription(s.title);
             name.setText(s.title);
             if (s.poster != null && !s.poster.isEmpty()) {
-                poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                // Показываем всю обложку: centerCrop слишком сильно увеличивал
+                // вертикальные постеры и обрезал персонажей на главной.
+                poster.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 ImageLoader.get().load(poster, s.poster);
             } else {
                 poster.setImageResource(R.drawable.ic_local);
