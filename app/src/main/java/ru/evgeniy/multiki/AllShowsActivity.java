@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.ProgressBar;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
@@ -132,10 +133,16 @@ public class AllShowsActivity extends AppCompatActivity {
             h.itemView.setContentDescription(s.title);
             name.setText(s.title + "\n" + ageLabel(s));
             if (s.poster != null && !s.poster.isEmpty()) {
-                poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                poster.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 ImageLoader.get().load(poster, s.poster);
             } else {
                 poster.setImageResource(R.drawable.ic_local);
+            }
+            ProgressBar progress = h.itemView.findViewById(R.id.progress);
+            int pct = showProgress(s);
+            if (progress != null) {
+                progress.setVisibility(pct > 0 ? View.VISIBLE : View.GONE);
+                progress.setProgress(pct);
             }
             h.itemView.setOnClickListener(v -> {
                 TapFeedback.bounce(v);
@@ -161,6 +168,15 @@ public class AllShowsActivity extends AppCompatActivity {
                             .putExtra("show_id", s.id));
                 }
             });
+        }
+
+        private int showProgress(ShowItem s) {
+            if (s == null) return 0;
+            int best = 0;
+            for (Episode e : Recommend.Library.of(AllShowsActivity.this, s.id)) {
+                best = Math.max(best, Prefs.progressPercent(AllShowsActivity.this, e.id));
+            }
+            return best;
         }
 
         private String ageLabel(ShowItem s) {
