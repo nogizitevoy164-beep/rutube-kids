@@ -82,6 +82,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private boolean sessionWarned;
     private boolean finishAfterEpisode;
     private boolean pendingEye;
+    /** True only when the activity really left the foreground. Configuration changes
+     * must not trigger a resume seek: the WebView keeps its current playback clock. */
+    private boolean resumeFromBackground;
     private boolean waitingPauseEye;
     private int eyePauseTries;
     private View endActions;
@@ -953,6 +956,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         timer.setPlaying(false);
         // Не ставим плеер на паузу при смене конфигурации: иначе автозапуск зависает на постере.
         if (!isChangingConfigurations()) {
+            resumeFromBackground = true;
             try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
             web.onPause();
         }
@@ -963,7 +967,11 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     @Override protected void onResume() {
         super.onResume();
         web.onResume();
-        armResumeSeek();
+        // A configuration change keeps the same WebView/player. Seeking to the
+        // stored checkpoint here caused the visible jump back to an old frame.
+        boolean restoreAfterBackground = resumeFromBackground;
+        resumeFromBackground = false;
+        if (restoreAfterBackground) armResumeSeek();
         if (launchedEye) {
             launchedEye = false;
             waitingPauseEye = false;
