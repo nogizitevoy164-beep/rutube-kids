@@ -98,16 +98,17 @@
     <TextView
         android:id="@+id/btn_more_shows"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="48dp"
         android:layout_marginLeft="12dp"
         android:layout_marginRight="12dp"
-        android:layout_marginBottom="4dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="2dp"
         android:background="@drawable/bg_chip"
         android:fontFamily="@font/nunito_extrabold"
         android:gravity="center"
         android:text="@string/more_shows"
         android:textColor="@color/accent"
-        android:textSize="18sp" />
+        android:textSize="17sp" />
 
     <include layout="@layout/include_bottom_nav" />
 </LinearLayout>
