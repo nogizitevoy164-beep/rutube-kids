@@ -25,6 +25,9 @@ import com.google.android.material.button.MaterialButtonToggleGroup;
 
 /** Полный белый список: все разрешённые мультики, не только 4 героя с главной. */
 public class AllShowsActivity extends AppCompatActivity {
+    private static final String STATE_BAND = "all_shows_band";
+    private static final String STATE_QUERY = "all_shows_query";
+    private static final String STATE_SORT_AGE = "all_shows_sort_age";
     private final List<ShowItem> items = new ArrayList<>();
     private final List<ShowItem> allItems = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
@@ -38,6 +41,11 @@ public class AllShowsActivity extends AppCompatActivity {
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         SunTheme.sync(this);
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            selectedBand = savedInstanceState.getString(STATE_BAND, "");
+            query = savedInstanceState.getString(STATE_QUERY, "");
+            sortByAge = savedInstanceState.getBoolean(STATE_SORT_AGE, false);
+        }
         setContentView(R.layout.activity_all_shows);
         TextView title = findViewById(R.id.title);
         title.setText(R.string.more_shows);
@@ -47,8 +55,9 @@ public class AllShowsActivity extends AppCompatActivity {
         grid.setLayoutManager(new GridLayoutManager(this, 2));
         Adapter adapter = new Adapter();
         grid.setAdapter(adapter);
-        reload("");
+        reload(selectedBand);
         android.widget.EditText search = findViewById(R.id.search_shows);
+        search.setText(query);
         search.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
             public void onTextChanged(CharSequence s, int st, int before, int count) {
@@ -58,14 +67,16 @@ public class AllShowsActivity extends AppCompatActivity {
             }
             public void afterTextChanged(android.text.Editable e) {}
         });
-        findViewById(R.id.sort_shows).setOnClickListener(v -> {
+        TextView sort = findViewById(R.id.sort_shows);
+        sort.setText(sortByAge ? "Возраст" : "А–Я");
+        sort.setOnClickListener(v -> {
             sortByAge = !sortByAge;
             ((TextView) v).setText(sortByAge ? "Возраст" : "А–Я");
             reload(selectedBand);
             adapter.notifyDataSetChanged();
         });
         MaterialButtonToggleGroup categories = findViewById(R.id.category_group);
-        categories.check(R.id.category_all);
+        categories.check(categoryId(selectedBand));
         categories.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) return;
             selectedBand = checkedId == R.id.category_toddlers ? "0-2"
@@ -89,6 +100,21 @@ public class AllShowsActivity extends AppCompatActivity {
         });
         adapter.notifyDataSetChanged();
         Speaker.get(this).hint(getString(R.string.more_shows));
+    }
+
+    private int categoryId(String band) {
+        if ("0-2".equals(band)) return R.id.category_toddlers;
+        if ("3-4".equals(band)) return R.id.category_preschool;
+        if ("5-6".equals(band)) return R.id.category_kids;
+        if ("7-12".equals(band)) return R.id.category_family;
+        return R.id.category_all;
+    }
+
+    @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
+        outState.putString(STATE_BAND, selectedBand);
+        outState.putString(STATE_QUERY, query);
+        outState.putBoolean(STATE_SORT_AGE, sortByAge);
+        super.onSaveInstanceState(outState);
     }
 
     private void reload(String band) {
