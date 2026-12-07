@@ -32,6 +32,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private Adapter adapter;
     private String sourceFilter = "";
+    private View emptySources;
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             adapter.notifyDataSetChanged();
@@ -58,9 +59,16 @@ public class FreeCatalogActivity extends AppCompatActivity {
             if (job > 0) jobs.put(f.id, job);
         }
         RecyclerView list = findViewById(R.id.list);
+        emptySources = findViewById(R.id.empty_sources);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new Adapter();
         list.setAdapter(adapter);
+        findViewById(R.id.btn_show_all_sources).setOnClickListener(v -> {
+            sourceFilter = "";
+            MaterialButtonToggleGroup group = findViewById(R.id.source_group);
+            group.check(R.id.source_all);
+            refreshSourceState();
+        });
         MaterialButtonToggleGroup sources = findViewById(R.id.source_group);
         sources.check(R.id.source_all);
         sources.addOnButtonCheckedListener((group, checkedId, checked) -> {
@@ -68,7 +76,16 @@ public class FreeCatalogActivity extends AppCompatActivity {
             sourceFilter = checkedId == R.id.source_archive ? "Internet Archive"
                     : checkedId == R.id.source_commons ? "Wikimedia Commons" : "";
             adapter.notifyDataSetChanged();
+            refreshSourceState();
         });
+        refreshSourceState();
+    }
+
+    private void refreshSourceState() {
+        boolean empty = adapter != null && adapter.getItemCount() == 0;
+        RecyclerView list = findViewById(R.id.list);
+        if (list != null) list.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (emptySources != null) emptySources.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
 
     @Override protected void onResume() {
