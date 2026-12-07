@@ -12,32 +12,28 @@
     app:cardElevation="3dp"
     app:strokeWidth="0dp">
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="140dp">
 
         <ImageView
             android:id="@+id/play_poster"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_weight="0.92"
             android:background="@color/accent_soft"
             android:contentDescription="@null"
             android:scaleType="centerInside" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_hero_scrim" />
-
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.55"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingLeft="18dp"
-            android:paddingRight="14dp"
-            android:paddingBottom="14dp">
+            android:background="@color/card"
+            android:paddingLeft="14dp"
+            android:paddingRight="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -52,7 +48,7 @@
                     android:fontFamily="@font/nunito_extrabold"
                     android:importantForAccessibility="no"
                     android:text="@string/home_continue"
-                    android:textColor="#FFFFE0C7"
+                    android:textColor="@color/muted"
                     android:textSize="14sp" />
 
                 <TextView
@@ -64,20 +60,20 @@
                     android:importantForAccessibility="no"
                     android:maxLines="2"
                     android:paddingEnd="8dp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/text"
                     android:textSize="17sp" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/play_icon"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:background="@drawable/bg_play_circle"
                 android:elevation="6dp"
                 android:importantForAccessibility="no"
-                android:padding="16dp"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_play" />
         </LinearLayout>
-    </FrameLayout>
+    </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
