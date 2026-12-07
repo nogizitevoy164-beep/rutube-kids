@@ -28,11 +28,7 @@ public class AllShowsActivity extends AppCompatActivity {
     private final List<ShowItem> allItems = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
             new ShowItem("movie_frozen", "Холодное сердце — полный фильм", "movie",
-                    "55ba95d015ac6cff13caf235157de1c8", "", "KINOTRAILER", 12, true, "", "", "7-12"),
-            new ShowItem("movie_dragon", "Как приручить дракона — трейлер", "movie",
-                    "1ab09706263e193a2c54f94d509c7686", "", "KINOTRAILER", 12, true, "", "", "7-12"),
-            new ShowItem("movie_planet", "Тайна третьей планеты — трейлер", "movie",
-                    "db794a0cca1c3a4cee837cdc8ff9c8ff", "", "KINOTRAILER", 12, true, "", "", "7-12")
+                    "55ba95d015ac6cff13caf235157de1c8", "", "OFFICIAL", 12, true, "", "", "7-12")
     );
     private String selectedBand = "";
     private String query = "";
