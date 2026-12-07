@@ -16,13 +16,23 @@ public final class Connectivity {
         ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return false;
         if (Build.VERSION.SDK_INT >= 23) {
-            Network n = cm.getActiveNetwork();
-            if (n == null) return false;
-            NetworkCapabilities cap = cm.getNetworkCapabilities(n);
-            if (cap == null) return false;
-            return cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            // activeNetwork на некоторых прошивках может указывать на IMS,
+            // хотя рабочий Wi‑Fi/LTE уже подключён. Проверяем все сети.
+            Network active = cm.getActiveNetwork();
+            if (hasUsableInternet(cm.getNetworkCapabilities(active))) return true;
+            for (Network n : cm.getAllNetworks()) {
+                if (hasUsableInternet(cm.getNetworkCapabilities(n))) return true;
+            }
+            return false;
         }
         NetworkInfo info = cm.getActiveNetworkInfo();
         return info != null && info.isConnected();
+    }
+
+    private static boolean hasUsableInternet(NetworkCapabilities cap) {
+        if (cap == null) return false;
+        if (!cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false;
+        return Build.VERSION.SDK_INT < 23
+                || cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED);
     }
 }
