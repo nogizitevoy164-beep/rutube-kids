@@ -168,7 +168,7 @@
     <string name="piano_intro_title">Нажимай и сочиняй</string>
     <string name="piano_intro_text">Локальные звуки без микрофона и рекламы. Можно играть пальцами или клавишами A–S–D–F–G–H–J–K.</string>
     <string name="piano_mode">🎹 Ноты</string>
-    <string name="piano_children_mode">🐾 Детские звуки</string>
+    <string name="piano_children_mode">🐾 Звуки животных</string>
     <string name="piano_note_hint">Выбери ноту</string>
     <string name="piano_children_hint">Выбери весёлый звук</string>
     <string name="piano_keyboard_hint">Звук остановится, когда ты уйдёшь с экрана.</string>
