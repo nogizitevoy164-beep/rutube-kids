@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
 
@@ -37,6 +39,7 @@ public class AllShowsActivity extends AppCompatActivity {
     private String selectedBand = "";
     private String query = "";
     private boolean sortByAge;
+    private final Map<String, Integer> progressByShow = new HashMap<>();
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         SunTheme.sync(this);
@@ -139,6 +142,14 @@ public class AllShowsActivity extends AppCompatActivity {
                 ? Comparator.comparingInt(x -> x.age)
                 : Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
         Collections.sort(items, cmp);
+        progressByShow.clear();
+        for (ShowItem s : items) {
+            int best = 0;
+            for (Episode e : Recommend.Library.of(this, s.id)) {
+                best = Math.max(best, Prefs.progressPercent(this, e.id));
+            }
+            progressByShow.put(s.id, best);
+        }
         View empty = findViewById(R.id.empty_state);
         if (empty != null) empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         View grid = findViewById(R.id.grid);
@@ -165,7 +176,7 @@ public class AllShowsActivity extends AppCompatActivity {
                 poster.setImageResource(R.drawable.ic_local);
             }
             ProgressBar progress = h.itemView.findViewById(R.id.progress);
-            int pct = showProgress(s);
+            int pct = progressByShow.containsKey(s.id) ? progressByShow.get(s.id) : 0;
             if (progress != null) {
                 progress.setVisibility(pct > 0 ? View.VISIBLE : View.GONE);
                 progress.setProgress(pct);
@@ -194,15 +205,6 @@ public class AllShowsActivity extends AppCompatActivity {
                             .putExtra("show_id", s.id));
                 }
             });
-        }
-
-        private int showProgress(ShowItem s) {
-            if (s == null) return 0;
-            int best = 0;
-            for (Episode e : Recommend.Library.of(AllShowsActivity.this, s.id)) {
-                best = Math.max(best, Prefs.progressPercent(AllShowsActivity.this, e.id));
-            }
-            return best;
         }
 
         private String ageLabel(ShowItem s) {
