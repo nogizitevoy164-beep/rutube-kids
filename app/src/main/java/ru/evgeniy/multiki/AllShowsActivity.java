@@ -130,7 +130,7 @@ public class AllShowsActivity extends AppCompatActivity {
             ImageView poster = h.itemView.findViewById(R.id.poster);
             TextView name = h.itemView.findViewById(R.id.name);
             h.itemView.setContentDescription(s.title);
-            name.setText(s.title + "\n" + AgeBand.shortLabel(s.ageBand));
+            name.setText(s.title + "\n" + ageLabel(s));
             if (s.poster != null && !s.poster.isEmpty()) {
                 poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 ImageLoader.get().load(poster, s.poster);
@@ -161,6 +161,11 @@ public class AllShowsActivity extends AppCompatActivity {
                             .putExtra("show_id", s.id));
                 }
             });
+        }
+
+        private String ageLabel(ShowItem s) {
+            if (s != null && s.age >= 12) return "12+";
+            return AgeBand.shortLabel(s == null ? "" : s.ageBand);
         }
 
         @Override public int getItemCount() { return items.size(); }
