@@ -26,7 +26,7 @@ public final class KidSoundEngine implements AutoCloseable {
 
     public void playChildSound(int index) {
         if (index < 0 || index >= PianoModel.CHILD_SOUND_NAMES.length) return;
-        enqueue(new Request(190 + index * 36, 520, index + 1));
+        enqueue(new Request(190 + index * 36, 620, index + 1));
     }
 
     private void enqueue(Request request) {
@@ -64,7 +64,9 @@ public final class KidSoundEngine implements AutoCloseable {
                     request = pending;
                     pending = null;
                 }
-                short[] pcm = synthesize(request.frequency, request.durationMs, request.effect);
+                short[] pcm = request.effect == 0
+                        ? synthesizeNote(request.frequency, request.durationMs)
+                        : synthesizeChild(request.effect - 1, request.durationMs);
                 int offset = 0;
                 while (offset < pcm.length) {
                     synchronized (lock) {
@@ -89,36 +91,98 @@ public final class KidSoundEngine implements AutoCloseable {
         }
     }
 
-    private short[] synthesize(double baseFrequency, int durationMs, int effect) {
+    private short[] synthesizeNote(double baseFrequency, int durationMs) {
         int samples = SAMPLE_RATE * durationMs / 1000;
         short[] pcm = new short[samples];
         for (int i = 0; i < samples; i++) {
             double t = i / (double) SAMPLE_RATE;
             double p = i / (double) Math.max(1, samples - 1);
             double frequency = baseFrequency;
-            double wave;
-            if (effect == 0) {
-                double body = Math.sin(2 * Math.PI * frequency * t)
-                        + 0.32 * Math.sin(2 * Math.PI * frequency * 2 * t)
-                        + 0.14 * Math.sin(2 * Math.PI * frequency * 3 * t)
-                        + 0.06 * Math.sin(2 * Math.PI * frequency * 4 * t);
-                wave = body * Math.exp(-1.25 * p);
-            } else {
-                double glide = effect == 5 ? 1.28 - 0.52 * p : 0.78 + 0.5 * p;
-                if (effect == 9) glide = 1.0;
-                frequency *= glide;
-                wave = (effect == 4 || effect == 7 || effect == 12)
-                        ? Math.signum(Math.sin(2 * Math.PI * frequency * t)) * 0.64
-                        : Math.sin(2 * Math.PI * frequency * t)
-                        + 0.24 * Math.sin(2 * Math.PI * frequency * 2 * t);
-                if (effect == 11) wave += 0.25 * Math.sin(2 * Math.PI * frequency * 5 * t);
-            }
+            double body = Math.sin(2 * Math.PI * frequency * t)
+                    + 0.32 * Math.sin(2 * Math.PI * frequency * 2 * t)
+                    + 0.14 * Math.sin(2 * Math.PI * frequency * 3 * t)
+                    + 0.06 * Math.sin(2 * Math.PI * frequency * 4 * t);
+            double wave = body * Math.exp(-1.25 * p);
             double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.008));
             double release = Math.min(1.0, (samples - i) / (SAMPLE_RATE * 0.20));
             double envelope = Math.max(0, Math.min(attack, release));
             pcm[i] = (short) Math.max(-32767, Math.min(32767, wave * envelope * 9200));
         }
         return pcm;
+    }
+
+    /** Отдельные тембровые профили. Это не один тон с разной частотой. */
+    private short[] synthesizeChild(int kind, int durationMs) {
+        int samples = SAMPLE_RATE * durationMs / 1000;
+        short[] pcm = new short[samples];
+        for (int i = 0; i < samples; i++) {
+            double t = i / (double) SAMPLE_RATE;
+            double p = i / (double) Math.max(1, samples - 1);
+            double wave;
+            switch (kind) {
+                case 0: // кот: жалобный подъём и спад
+                    wave = voiced(420 + 180 * Math.sin(Math.PI * p), t, 1, 0.45);
+                    break;
+                case 1: // пёс: два коротких резких лая
+                    wave = burst(p, .08, .27) + burst(p, .36, .55);
+                    wave *= Math.signum(Math.sin(2 * Math.PI * 135 * t)) * .72;
+                    break;
+                case 2: // лягушка: пульсирующее кваканье
+                    wave = Math.sin(2 * Math.PI * (190 + 80 * p) * t) * (0.35 + .65 * pulse(p, 7));
+                    break;
+                case 3: // птичка: быстрый щебет
+                    wave = Math.sin(2 * Math.PI * (1100 + 850 * p) * t) * (0.35 + .65 * pulse(p, 10));
+                    break;
+                case 4: // корова: низкий гул с вибрато
+                    wave = voiced(105 + 16 * Math.sin(2 * Math.PI * 5 * t), t, 2, 0.7);
+                    break;
+                case 5: // поросёнок: короткое носовое хрюканье
+                    wave = voiced(280 + 70 * Math.sin(2 * Math.PI * 3 * t), t, 3, 0.5) * pulse(p, 3);
+                    break;
+                case 6: // лев: низкий рычащий тембр
+                    wave = voiced(90 + 28 * p, t, 4, 0.9) + noise(i) * .16;
+                    break;
+                case 7: // слон: трубный восходящий сигнал
+                    wave = voiced(180 + 260 * p, t, 2, 0.85);
+                    break;
+                case 8: // колокольчик
+                    wave = Math.sin(2 * Math.PI * 880 * t) + .35 * Math.sin(2 * Math.PI * 1760 * t);
+                    break;
+                case 9: // барабан
+                    wave = noise(i) * Math.exp(-10 * p) + Math.sin(2 * Math.PI * 90 * t) * Math.exp(-7 * p);
+                    break;
+                case 10: // пузырьки
+                    wave = Math.sin(2 * Math.PI * (260 + 900 * p) * t) * pulse(p, 9);
+                    break;
+                default: // ракета
+                    wave = noise(i) * .18 + Math.sin(2 * Math.PI * (100 + 700 * p) * t) * (.35 + .65 * p);
+                    break;
+            }
+            double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.012));
+            double release = Math.min(1.0, (samples - i) / (SAMPLE_RATE * 0.16));
+            double envelope = Math.max(0, Math.min(attack, release));
+            pcm[i] = (short) Math.max(-32767, Math.min(32767, wave * envelope * 10500));
+        }
+        return pcm;
+    }
+
+    private double voiced(double frequency, double t, int harmonics, double strength) {
+        double out = 0;
+        for (int h = 1; h <= harmonics; h++) out += Math.sin(2 * Math.PI * frequency * h * t) / h;
+        return out * strength;
+    }
+
+    private double burst(double p, double from, double to) {
+        return p >= from && p <= to ? Math.sin((p - from) / (to - from) * Math.PI) : 0;
+    }
+
+    private double pulse(double p, int count) {
+        return Math.max(0, Math.sin(Math.PI * p * count));
+    }
+
+    private double noise(int i) {
+        int x = i * 1103515245 + 12345;
+        return ((x >>> 16) & 0x7fff) / 16384.0 - 1.0;
     }
 
     public void stop() {
