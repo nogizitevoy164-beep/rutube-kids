@@ -81,8 +81,10 @@ public class ImageLoader {
                 .override(req)
                 .format(com.bumptech.glide.load.DecodeFormat.PREFER_RGB_565)
                 .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                .placeholder(R.drawable.bg_cover_placeholder)
-                .error(R.drawable.bg_cover_placeholder)
+                // Не оставляем пустую цветную карточку при 404/офлайн-режиме:
+                // у ребёнка всегда должен быть понятный визуальный результат.
+                .placeholder(R.drawable.ic_local)
+                .error(R.drawable.ic_local)
                 .dontAnimate()
                 .into(view);
     }
