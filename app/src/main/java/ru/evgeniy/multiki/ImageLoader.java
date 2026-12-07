@@ -76,8 +76,11 @@ public class ImageLoader {
             return;
         }
         int req = requestSize(view);
-        com.bumptech.glide.Glide.with(view)
-                .load(glideUrl(url))
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> request =
+                com.bumptech.glide.Glide.with(view)
+                        .load(url.startsWith("file:///android_asset/")
+                                ? android.net.Uri.parse(url) : glideUrl(url));
+        request
                 .override(req)
                 .format(com.bumptech.glide.load.DecodeFormat.PREFER_RGB_565)
                 .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)

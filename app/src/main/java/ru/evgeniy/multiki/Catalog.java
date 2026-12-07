@@ -48,6 +48,15 @@ public class Catalog {
                         topics = o.optString("topics", "");
                     }
                 }
+                String poster = o.optString("poster", "");
+                // Локальные обложки — основной источник для детского каталога:
+                // CDN Rutube может быть недоступен или вернуть устаревший URL.
+                String localPoster = "file:///android_asset/covers/" + o.getString("id") + ".jpg";
+                try (InputStream ignored = ctx.getAssets().open("covers/" + o.getString("id") + ".jpg")) {
+                    poster = localPoster;
+                } catch (Exception ignored) {
+                    // Для остальных карточек оставляем удалённую обложку.
+                }
                 list.add(new ShowItem(
                         o.getString("id"),
                         o.getString("title"),
@@ -58,7 +67,7 @@ public class Catalog {
                         o.optInt("age", 0),
                         o.optBoolean("official", true),
                         o.optString("title_filter", ""),
-                        o.optString("poster", ""),
+                        poster,
                         o.optString("age_band", ""),
                         o.optBoolean("calm", false),
                         topics
