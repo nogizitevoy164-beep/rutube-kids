@@ -23,7 +23,8 @@
             android:layout_height="124dp"
             android:background="@color/accent_soft"
             android:contentDescription="@null"
-            android:scaleType="centerInside" />
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_local" />
 
         <TextView
             android:id="@+id/name"

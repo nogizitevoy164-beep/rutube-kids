@@ -89,31 +89,56 @@
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:text="Все" />
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:text="Все"
+                android:textSize="13sp"
+                />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_toddlers"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:text="0–2 года" />
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:text="0–2 года"
+                android:textSize="13sp"
+                />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_preschool"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:text="3–4 года" />
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:text="3–4 года"
+                android:textSize="13sp"
+                />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_kids"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:text="5–6 лет" />
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:text="5–6 лет"
+                android:textSize="13sp"
+                />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_family"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:text="7–12 лет" />
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:singleLine="true"
+                android:text="7–12 лет"
+                android:textSize="13sp"
+                />
         </com.google.android.material.button.MaterialButtonToggleGroup>
     </HorizontalScrollView>
 
@@ -124,8 +149,11 @@
         android:layout_marginLeft="12dp"
         android:layout_marginRight="12dp"
         android:layout_marginBottom="8dp"
-        android:text="Полные фильмы — бесплатно и законно"
-        android:textSize="16sp" />
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="Полные фильмы"
+        android:textSize="15sp"
+        />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/grid"

@@ -20,7 +20,8 @@
             android:layout_height="190dp"
             android:background="#FFE1C2"
             android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_local" />
 
         <TextView
             android:id="@+id/name"
@@ -65,6 +66,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:backgroundTint="@color/accent"
+            android:minHeight="52dp"
+            android:singleLine="true"
+            android:ellipsize="end"
             android:text="@string/download"
             android:textColor="@color/text_light" />
     </LinearLayout>
