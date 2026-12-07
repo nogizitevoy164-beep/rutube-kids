@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
     private final Map<String, Long> jobs = new HashMap<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private Adapter adapter;
+    private String sourceFilter = "";
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             adapter.notifyDataSetChanged();
@@ -59,6 +61,14 @@ public class FreeCatalogActivity extends AppCompatActivity {
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new Adapter();
         list.setAdapter(adapter);
+        MaterialButtonToggleGroup sources = findViewById(R.id.source_group);
+        sources.check(R.id.source_all);
+        sources.addOnButtonCheckedListener((group, checkedId, checked) -> {
+            if (!checked) return;
+            sourceFilter = checkedId == R.id.source_archive ? "Internet Archive"
+                    : checkedId == R.id.source_commons ? "Wikimedia Commons" : "";
+            adapter.notifyDataSetChanged();
+        });
     }
 
     @Override protected void onResume() {
@@ -110,7 +120,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
         }
 
         @Override public void onBindViewHolder(@NonNull H h, int position) {
-            FreeFilm f = films.get(position);
+            FreeFilm f = visibleFilms().get(position);
             h.name.setText(f.title);
             String size = f.bytes > 0 ? String.format(Locale.US, "%.0f МБ", f.bytes / 1_000_000.0) : "";
             h.meta.setText(f.year + " · " + f.language + " · " + AgeBand.shortLabel(f.ageBand)
@@ -136,7 +146,18 @@ public class FreeCatalogActivity extends AppCompatActivity {
             }
         }
 
-        @Override public int getItemCount() { return films.size(); }
+        @Override public int getItemCount() { return visibleFilms().size(); }
+
+        private boolean visible(FreeFilm f) {
+            return sourceFilter.isEmpty() || (f.sourceName != null &&
+                    f.sourceName.toLowerCase(Locale.ROOT).contains(sourceFilter.toLowerCase(Locale.ROOT)));
+        }
+
+        private List<FreeFilm> visibleFilms() {
+            List<FreeFilm> out = new ArrayList<>();
+            for (FreeFilm f : films) if (visible(f)) out.add(f);
+            return out;
+        }
 
         class H extends RecyclerView.ViewHolder {
             final ImageView poster;
