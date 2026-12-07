@@ -158,8 +158,12 @@ public class PianoActivity extends AppCompatActivity {
 
     private int animalIcon(int index) {
         int[] icons = {R.drawable.ic_animal_cat, R.drawable.ic_animal_dog,
-                R.drawable.ic_animal_frog, R.drawable.ic_animal_bird};
-        return icons[index % icons.length];
+                R.drawable.ic_animal_frog, R.drawable.ic_animal_bird,
+                R.drawable.ic_animal_cow, R.drawable.ic_animal_pig,
+                R.drawable.ic_animal_lion, R.drawable.ic_animal_elephant,
+                R.drawable.ic_sound_bell, R.drawable.ic_sound_drum,
+                R.drawable.ic_sound_bubbles, R.drawable.ic_sound_rocket};
+        return icons[index];
     }
 
     private int effectColor(int index) {
