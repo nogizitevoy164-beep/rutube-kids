@@ -31,6 +31,8 @@ public class MainActivity extends AppCompatActivity {
     private final List<ShowItem> tiles = new ArrayList<>();
     private TilesAdapter adapter;
     private ImageView playPoster;
+    private String lastRenderKey;
+    private Boolean lastOffline;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,6 +74,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showOffline(boolean off) {
+        if (lastOffline != null && lastOffline == off) return;
+        lastOffline = off;
         View o = findViewById(R.id.offline);
         View tiles = findViewById(R.id.tiles);
         if (o != null) o.setVisibility(off ? View.VISIBLE : View.GONE);
@@ -83,12 +87,21 @@ public class MainActivity extends AppCompatActivity {
     private Episode hero;
 
     private void refresh() {
-        tiles.clear();
+        List<ShowItem> nextTiles = new ArrayList<>();
         for (ShowItem s : HomePlay.tiles(this, catalog, hidden)) {
-            if (s != null && !"garden".equals(s.type)) tiles.add(s);
+            if (s != null && !"garden".equals(s.type)) nextTiles.add(s);
         }
-        hero = HomePlay.playTarget(this, catalog, hidden);
-        adapter.notifyDataSetChanged();
+        Episode nextHero = HomePlay.playTarget(this, catalog, hidden);
+        StringBuilder key = new StringBuilder();
+        key.append(nextHero == null ? "" : nextHero.id).append('|');
+        for (ShowItem s : nextTiles) key.append(s.id).append(',');
+        key.append('|').append(hidden.size()).append(':').append(hidden.hashCode());
+        boolean changed = !key.toString().equals(lastRenderKey);
+        tiles.clear();
+        tiles.addAll(nextTiles);
+        hero = nextHero;
+        lastRenderKey = key.toString();
+        if (changed && adapter != null) adapter.notifyDataSetChanged();
         View more = findViewById(R.id.btn_more_shows);
         if (more != null) {
             boolean show = HomePlay.hasMore(this, catalog, hidden, tiles);
