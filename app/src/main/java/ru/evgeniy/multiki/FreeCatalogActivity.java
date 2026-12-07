@@ -99,7 +99,8 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
-        adapter.notifyDataSetChanged();
+        // Состояния загрузок обновляет poll. Не пересобираем список при
+        // каждом возврате из системного окна или локального плеера.
     }
 
     @Override protected void onDestroy() {
