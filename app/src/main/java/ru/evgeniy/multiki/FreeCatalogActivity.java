@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class FreeCatalogActivity extends AppCompatActivity {
+    private static final String STATE_SOURCE = "free_source_filter";
     private final List<FreeFilm> films = new ArrayList<>();
     private final Map<String, Long> jobs = new HashMap<>();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -70,7 +71,10 @@ public class FreeCatalogActivity extends AppCompatActivity {
             refreshSourceState();
         });
         MaterialButtonToggleGroup sources = findViewById(R.id.source_group);
-        sources.check(R.id.source_all);
+        String restored = savedInstanceState == null ? "" : savedInstanceState.getString(STATE_SOURCE, "");
+        sourceFilter = restored == null ? "" : restored;
+        sources.check("Internet Archive".equals(sourceFilter) ? R.id.source_archive
+                : "Wikimedia Commons".equals(sourceFilter) ? R.id.source_commons : R.id.source_all);
         sources.addOnButtonCheckedListener((group, checkedId, checked) -> {
             if (!checked) return;
             sourceFilter = checkedId == R.id.source_archive ? "Internet Archive"
@@ -79,6 +83,11 @@ public class FreeCatalogActivity extends AppCompatActivity {
             refreshSourceState();
         });
         refreshSourceState();
+    }
+
+    @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
+        outState.putString(STATE_SOURCE, sourceFilter);
+        super.onSaveInstanceState(outState);
     }
 
     private void refreshSourceState() {
