@@ -78,6 +78,14 @@ public class AllShowsActivity extends AppCompatActivity {
             TapFeedback.bounce(v);
             startActivity(new Intent(this, FreeCatalogActivity.class));
         });
+        findViewById(R.id.empty_reset).setOnClickListener(v -> {
+            query = "";
+            selectedBand = "";
+            search.setText("");
+            categories.check(R.id.category_all);
+            reload("");
+            adapter.notifyDataSetChanged();
+        });
         adapter.notifyDataSetChanged();
         Speaker.get(this).hint(getString(R.string.more_shows));
     }
@@ -104,6 +112,10 @@ public class AllShowsActivity extends AppCompatActivity {
                 ? Comparator.comparingInt(x -> x.age)
                 : Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
         Collections.sort(items, cmp);
+        View empty = findViewById(R.id.empty_state);
+        if (empty != null) empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        View grid = findViewById(R.id.grid);
+        if (grid != null) grid.setVisibility(items.isEmpty() ? View.INVISIBLE : View.VISIBLE);
     }
 
     class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
