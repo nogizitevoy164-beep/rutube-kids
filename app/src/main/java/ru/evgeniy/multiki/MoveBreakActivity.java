@@ -19,6 +19,7 @@ public class MoveBreakActivity extends AppCompatActivity {
     private TextView caption;
     private Button done;
     private int step;
+    private boolean paused;
     private final int[] modes = {MoveView.REACH, MoveView.HOP, MoveView.TURN, MoveView.MARCH, MoveView.DANCE, MoveView.BREATH, MoveView.DONE};
     // Короткая полноценная зарядка: 45 секунд, без длинного зависания на одном упражнении.
     private final int[] seconds = {7, 8, 7, 8, 10, 5, 0};
@@ -69,7 +70,7 @@ public class MoveBreakActivity extends AppCompatActivity {
     }
 
     private void run() {
-        if (isFinishing()) return;
+        if (isFinishing() || paused) return;
         scene.setMode(modes[step]);
         if (modes[step] == MoveView.DONE) {
             String p = Praise.afterMove();
@@ -82,10 +83,25 @@ public class MoveBreakActivity extends AppCompatActivity {
         }
         caption.setText(lines[step]);
         Speaker.get(this).speak(lines[step]);
-        main.postDelayed(() -> { step++; run(); }, seconds[step] * 1000L);
+        main.postDelayed(() -> { if (!paused) { step++; run(); } }, seconds[step] * 1000L);
     }
 
     private void finishOk() { setResult(RESULT_OK); finish(); }
 
-    @Override protected void onDestroy() { main.removeCallbacksAndMessages(null); super.onDestroy(); }
+    @Override protected void onPause() {
+        paused = true;
+        main.removeCallbacksAndMessages(null);
+        Speaker.get(this).stop();
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (paused && !isFinishing()) {
+            paused = false;
+            main.postDelayed(this::run, 250);
+        }
+    }
+
+    @Override protected void onDestroy() { main.removeCallbacksAndMessages(null); Speaker.get(this).stop(); super.onDestroy(); }
 }

@@ -56,6 +56,14 @@ public class Speaker {
 
     public void hint(String text) { speak(text); }
 
+    /** Stops an in-progress hint when a child leaves the activity. */
+    public void stop() {
+        stopWav();
+        if (fallback != null) {
+            try { fallback.stop(); } catch (Exception ignored) {}
+        }
+    }
+
     public void speak(String text) {
         if (!Prefs.ttsEnabled(app)) return;
         if (text == null || text.trim().isEmpty()) return;
