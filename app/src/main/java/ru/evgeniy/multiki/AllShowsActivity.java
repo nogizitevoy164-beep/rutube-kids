@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.net.Uri;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -26,7 +27,7 @@ public class AllShowsActivity extends AppCompatActivity {
     private final List<ShowItem> items = new ArrayList<>();
     private final List<ShowItem> allItems = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
-            new ShowItem("movie_frozen", "Холодное сердце — трейлер", "movie",
+            new ShowItem("movie_frozen", "Холодное сердце — полный фильм", "movie",
                     "55ba95d015ac6cff13caf235157de1c8", "", "KINOTRAILER", 12, true, "", "", "7-12"),
             new ShowItem("movie_dragon", "Как приручить дракона — трейлер", "movie",
                     "1ab09706263e193a2c54f94d509c7686", "", "KINOTRAILER", 12, true, "", "", "7-12"),
@@ -132,6 +133,17 @@ public class AllShowsActivity extends AppCompatActivity {
                 TapFeedback.bounce(v);
                 Chime.play();
                 if ("movie".equals(s.type)) {
+                    if ("movie_frozen".equals(s.id)) {
+                        // Полный фильм принадлежит правообладателю. Открываем
+                        // официальный просмотр, не копируя поток в приложение.
+                        ParentGate.ask(AllShowsActivity.this, () -> {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW,
+                                        Uri.parse("https://wink.ru/movies/kholodnoe-serdtse-year-2013-74292626")));
+                            } catch (Exception ignored) {}
+                        });
+                        return;
+                    }
                     ArrayList<Episode> one = new ArrayList<>();
                     one.add(new Episode(s.rutubeId, s.title, s.poster, 0, s.age, 0, 0, s.id));
                     startActivity(new Intent(AllShowsActivity.this, PlayerActivity.class)
