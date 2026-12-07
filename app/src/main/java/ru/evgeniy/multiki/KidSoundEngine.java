@@ -121,29 +121,30 @@ public final class KidSoundEngine implements AutoCloseable {
             double wave;
             switch (kind) {
                 case 0: // кот: жалобный подъём и спад
-                    wave = voiced(420 + 180 * Math.sin(Math.PI * p), t, 1, 0.45);
+                    wave = voiced(520 - 230 * p + 70 * Math.sin(2 * Math.PI * 4 * t), t, 3, 0.78);
                     break;
                 case 1: // пёс: два коротких резких лая
-                    wave = burst(p, .08, .27) + burst(p, .36, .55);
-                    wave *= Math.signum(Math.sin(2 * Math.PI * 135 * t)) * .72;
+                    wave = (burst(p, .06, .23) + burst(p, .34, .51))
+                            * (noise(i) * .55 + Math.signum(Math.sin(2 * Math.PI * 170 * t)) * .85);
                     break;
                 case 2: // лягушка: пульсирующее кваканье
-                    wave = Math.sin(2 * Math.PI * (190 + 80 * p) * t) * (0.35 + .65 * pulse(p, 7));
+                    wave = (Math.sin(2 * Math.PI * 180 * t) + .55 * Math.sin(2 * Math.PI * 360 * t))
+                            * (0.2 + .8 * pulse(p, 5));
                     break;
                 case 3: // птичка: быстрый щебет
-                    wave = Math.sin(2 * Math.PI * (1100 + 850 * p) * t) * (0.35 + .65 * pulse(p, 10));
+                    wave = Math.sin(2 * Math.PI * (900 + 1500 * p) * t) * (0.25 + .75 * pulse(p, 12));
                     break;
                 case 4: // корова: низкий гул с вибрато
-                    wave = voiced(105 + 16 * Math.sin(2 * Math.PI * 5 * t), t, 2, 0.7);
+                    wave = voiced(92 + 12 * Math.sin(2 * Math.PI * 4 * t), t, 5, 1.0);
                     break;
                 case 5: // поросёнок: короткое носовое хрюканье
-                    wave = voiced(280 + 70 * Math.sin(2 * Math.PI * 3 * t), t, 3, 0.5) * pulse(p, 3);
+                    wave = voiced(310 + 120 * Math.sin(2 * Math.PI * 7 * t), t, 6, 0.9) * pulse(p, 4);
                     break;
                 case 6: // лев: низкий рычащий тембр
-                    wave = voiced(90 + 28 * p, t, 4, 0.9) + noise(i) * .16;
+                    wave = voiced(68 + 35 * p, t, 6, 1.0) + noise(i) * .38;
                     break;
                 case 7: // слон: трубный восходящий сигнал
-                    wave = voiced(180 + 260 * p, t, 2, 0.85);
+                    wave = voiced(170 + 420 * p, t, 3, 1.0) + Math.sin(2 * Math.PI * 520 * t) * .22;
                     break;
                 case 8: // колокольчик
                     wave = Math.sin(2 * Math.PI * 880 * t) + .35 * Math.sin(2 * Math.PI * 1760 * t);
