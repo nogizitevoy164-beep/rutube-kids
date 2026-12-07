@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Главный экран ребёнка: одна кнопка Play, до 4 героев и «Ещё мультики». */
 public class MainActivity extends AppCompatActivity {
@@ -204,6 +205,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void probeEmpty() {
         final Set<String> official = catalog.officialChannelIds();
+        final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
+        if (catalog.shows.isEmpty()) return;
         for (final ShowItem s : catalog.shows) {
             pool.execute(() -> {
                 try {
@@ -215,13 +218,21 @@ public class MainActivity extends AppCompatActivity {
                         Recommend.Library.put(MainActivity.this, s.id, tagged);
                     }
                     Prefs.setHasVideos(MainActivity.this, s.id, n);
-                    main.post(() -> {
-                        if (n <= 0) hidden.add(s.id);
-                        else hidden.remove(s.id);
-                        refresh();
-                    });
                 } catch (Exception e) {
                     android.util.Log.w(RutubeApi.TAG, "probe " + s.id, e);
+                } finally {
+                    // Не обновляем RecyclerView после каждого канала: это
+                    // вызывало каскадные перерисовки и визуальные скачки.
+                    if (remaining.decrementAndGet() == 0) {
+                        main.post(() -> {
+                            Set<String> latest = Prefs.knownEmptyShows(MainActivity.this);
+                            if (!hidden.equals(latest)) {
+                                hidden.clear();
+                                hidden.addAll(latest);
+                                refresh();
+                            }
+                        });
+                    }
                 }
             });
         }
