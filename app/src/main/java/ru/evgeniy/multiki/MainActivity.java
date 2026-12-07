@@ -63,9 +63,14 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         SunTheme.apply(this);
         showOffline(!Connectivity.online(this));
-        hidden.clear();
-        hidden.addAll(Prefs.knownEmptyShows(this));
-        refresh();
+        // Возврат из плеера/настроек не должен заново собирать и перерисовывать
+        // главную. Синхронизируем скрытые карточки только если набор реально изменился.
+        Set<String> latestHidden = Prefs.knownEmptyShows(this);
+        if (!hidden.equals(latestHidden)) {
+            hidden.clear();
+            hidden.addAll(latestHidden);
+            refresh();
+        }
     }
 
     @Override protected void onDestroy() {
