@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import android.app.Activity;
+import android.widget.LinearLayout;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -10,6 +11,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -41,5 +43,15 @@ public class FreeCatalogLayoutTest {
             assertFalse(f.downloadUrl.trim().isEmpty());
             assertTrue(f.durationSec > 0);
         }
+    }
+
+    @Test public void freeCardKeepsActionBesidePoster() {
+        Activity a = Robolectric.buildActivity(Activity.class).setup().get();
+        a.setContentView(R.layout.item_free);
+        LinearLayout row = (LinearLayout) a.findViewById(R.id.poster).getParent();
+        assertEquals(LinearLayout.HORIZONTAL, row.getOrientation());
+        assertNotNull(a.findViewById(R.id.btn_download));
+        assertTrue(a.findViewById(R.id.btn_download).getLayoutParams().height > 0);
+        a.finish();
     }
 }
