@@ -155,8 +155,8 @@
     <string name="whitelist_row_sub">Только выбранные сериалы</string>
     <string name="about_row">О приложении</string>
     <string name="about_row_sub">Мультики · версия установлена на устройстве</string>
-    <string name="offline_title">Нет сети</string>
-    <string name="offline_text">Мультик появится, когда интернет вернётся</string>
+    <string name="offline_title">Офлайн-режим</string>
+    <string name="offline_text">Показываем сохранённый каталог. Новые серии появятся после подключения.</string>
     <string name="offline_retry">Попробовать</string>
     <string name="garden_empty_title">Пока пусто</string>
     <string name="garden_empty_text">Выбери мультфильм — он появится на карте приключений. Нажми «+», чтобы добавить ещё.</string>
