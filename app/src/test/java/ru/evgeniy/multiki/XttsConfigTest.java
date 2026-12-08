@@ -2,6 +2,9 @@ package ru.evgeniy.multiki;
 
 import org.junit.Test;
 
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -19,5 +22,10 @@ public class XttsConfigTest {
     @Test public void rejectsUnknownOrMalformedSchemes() {
         assertFalse(XttsConfig.isValid("ftp://voice.example/tts"));
         assertFalse(XttsConfig.isValid("voice.example:8020/tts"));
+    }
+
+    @Test public void diagnosticExplainsUnavailableService() {
+        assertTrue(XttsClient.friendlyError(new ConnectException()).contains("Запустите сервис"));
+        assertTrue(XttsClient.friendlyError(new SocketTimeoutException()).contains("не ответил вовремя"));
     }
 }

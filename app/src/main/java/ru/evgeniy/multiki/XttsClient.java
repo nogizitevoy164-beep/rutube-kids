@@ -10,6 +10,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
@@ -60,7 +62,7 @@ public final class XttsClient {
                 byte[] audio = decodeAudio(read(c.getInputStream()), type);
                 main.post(() -> callback.onAudio(audio, type == null ? "audio/wav" : type));
             } catch (Exception e) {
-                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                String message = friendlyError(e);
                 main.post(() -> callback.onError(message));
             } finally {
                 if (c != null) c.disconnect();
@@ -100,8 +102,7 @@ public final class XttsClient {
                         : "XTTS не вернул звук: HTTP " + code;
                 main.post(() -> callback.onResult(ok, message));
             } catch (Exception e) {
-                String message = e.getMessage() == null ? "Нет соединения" : e.getMessage();
-                main.post(() -> callback.onResult(false, "Нет соединения: " + message));
+                main.post(() -> callback.onResult(false, friendlyError(e)));
             } finally {
                 if (c != null) c.disconnect();
             }
@@ -109,6 +110,18 @@ public final class XttsClient {
     }
 
     public void close() { io.shutdownNow(); }
+
+    static String friendlyError(Exception e) {
+        if (e instanceof SocketTimeoutException) {
+            return "XTTS не ответил вовремя. Проверьте, что сервис запущен.";
+        }
+        if (e instanceof ConnectException) {
+            return "XTTS недоступен. Запустите сервис или укажите его адрес в настройках.";
+        }
+        String message = e == null ? "" : e.getMessage();
+        if (message == null || message.trim().isEmpty()) return "XTTS недоступен.";
+        return "Ошибка XTTS: " + message;
+    }
 
     /** Поддерживает raw audio и JSON-ответы современных XTTS-шлюзов. */
     static byte[] decodeAudio(byte[] body, String contentType) throws Exception {
