@@ -105,15 +105,42 @@ public class AdLogActivity extends AppCompatActivity {
 
     private void addRow(AdImpression i) {
         String show = displayShow(i);
-        String line = formatDate(i) + "\n"
-                + show
-                + "\n" + safe(i.brand, safe(i.advertiser, "Рекламодатель не определён"))
-                + "  •  " + safe(i.duration, "длительность неизвестна");
-        TextView row = text(line, 14, false);
-        row.setPadding(14, 10, 14, 10);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(12, 10, 12, 10);
         row.setBackgroundResource(R.drawable.bg_parent_row);
+        ImageView preview = new ImageView(this);
+        preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        preview.setImageResource(R.drawable.ic_local);
+        row.addView(preview, new LinearLayout.LayoutParams(dp(82), dp(54)));
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(12, 0, 0, 0);
+        TextView title = text(show, 15, true);
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        copy.addView(title);
+        TextView meta = text(formatDate(i) + "  •  " + status(i)
+                + "\n" + safe(i.brand, safe(i.advertiser, "Рекламодатель не определён"))
+                + "  •  " + safe(i.duration, "длительность неизвестна"), 12, false);
+        meta.setTextColor(getColor(R.color.muted));
+        copy.addView(meta);
+        row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+        if (i.mediaUrl != null && !i.mediaUrl.trim().isEmpty()
+                && i.mediaType != null && i.mediaType.toLowerCase().startsWith("image")) {
+            Glide.with(this).load(i.mediaUrl).placeholder(R.drawable.ic_local).error(R.drawable.ic_local).into(preview);
+        }
         row.setOnClickListener(v -> details(i));
         list.addView(row);
+    }
+
+    private static String status(AdImpression i) {
+        if (i == null) return "неизвестно";
+        if (i.error) return "ошибка";
+        if (i.skipped) return "пропущено";
+        if (i.completed) return "завершено";
+        return "незавершённо";
     }
 
     private static String displayShow(AdImpression i) {
