@@ -48,6 +48,7 @@ public class EpisodesActivity extends AppCompatActivity {
     private int currentBlock;
     private boolean userPickedBlock;
     private boolean openedToContinue;
+    private boolean offlineOnly;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -109,17 +110,40 @@ public class EpisodesActivity extends AppCompatActivity {
             items.addAll(Dedup.unique(cached));
             rebuildVisible();
         }
-        loadMore();
+        if (Connectivity.online(this)) {
+            loadMore();
+        } else {
+            offlineOnly = true;
+            hasNext = false;
+            if (items.isEmpty()) {
+                status.setVisibility(View.VISIBLE);
+                status.setText(R.string.offline_title);
+            }
+        }
     }
 
     @Override protected void onResume() {
         super.onResume();
         rebuildVisible();
         updateNextButton();
+        if (offlineOnly && Connectivity.online(this)) {
+            offlineOnly = false;
+            hasNext = true;
+            loadMore();
+        }
     }
 
     private void loadMore() {
-        if (loading || !hasNext || show == null) return;
+        if (loading || !hasNext || show == null || offlineOnly) return;
+        if (!Connectivity.online(this)) {
+            offlineOnly = true;
+            hasNext = false;
+            if (items.isEmpty()) {
+                status.setVisibility(View.VISIBLE);
+                status.setText(R.string.offline_title);
+            }
+            return;
+        }
         loading = true;
         if (items.isEmpty()) {
             status.setVisibility(View.VISIBLE);
