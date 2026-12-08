@@ -21,12 +21,12 @@ public final class KidSoundEngine implements AutoCloseable {
 
     public void playNote(int index) {
         if (index < 0 || index >= PianoModel.NOTE_FREQUENCIES.length) return;
-        enqueue(new Request(PianoModel.noteFrequency(index), 760, 0));
+        enqueue(new Request(PianoModel.noteFrequency(index), 760, 0, index));
     }
 
     public void playChildSound(int index) {
         if (index < 0 || index >= PianoModel.CHILD_SOUND_NAMES.length) return;
-        enqueue(new Request(190 + index * 36, 620, index + 1));
+        enqueue(new Request(190 + index * 36, 620, index + 1, index));
     }
 
     private void enqueue(Request request) {
@@ -55,6 +55,16 @@ public final class KidSoundEngine implements AutoCloseable {
                     .build();
             track = new AudioTrack(attrs, format, Math.max(min * 2, SAMPLE_RATE / 3),
                     AudioTrack.MODE_STREAM, 0);
+            // Готовим короткие профили заранее. Синтез в момент тапа давал
+            // заметную задержку на недорогих телефонах и делал звук рваным.
+            short[][] noteCache = new short[PianoModel.NOTE_FREQUENCIES.length][];
+            for (int i = 0; i < noteCache.length; i++) {
+                noteCache[i] = synthesizeNote(PianoModel.NOTE_FREQUENCIES[i], 760);
+            }
+            short[][] childCache = new short[PianoModel.CHILD_SOUND_NAMES.length][];
+            for (int i = 0; i < childCache.length; i++) {
+                childCache[i] = synthesizeChild(i, 620);
+            }
             track.play();
             while (true) {
                 Request request;
@@ -64,9 +74,16 @@ public final class KidSoundEngine implements AutoCloseable {
                     request = pending;
                     pending = null;
                 }
-                short[] pcm = request.effect == 0
-                        ? synthesizeNote(request.frequency, request.durationMs)
-                        : synthesizeChild(request.effect - 1, request.durationMs);
+                short[] pcm;
+                if (request.effect == 0 && request.index >= 0 && request.index < noteCache.length) {
+                    pcm = noteCache[request.index];
+                } else if (request.effect > 0 && request.index >= 0 && request.index < childCache.length) {
+                    pcm = childCache[request.index];
+                } else {
+                    pcm = request.effect == 0
+                            ? synthesizeNote(request.frequency, request.durationMs)
+                            : synthesizeChild(request.effect - 1, request.durationMs);
+                }
                 int offset = 0;
                 while (offset < pcm.length) {
                     synchronized (lock) {
@@ -206,9 +223,13 @@ public final class KidSoundEngine implements AutoCloseable {
     }
 
     private static final class Request {
-        final double frequency; final int durationMs; final int effect;
+        final double frequency; final int durationMs; final int effect; final int index;
         Request(double frequency, int durationMs, int effect) {
-            this.frequency = frequency; this.durationMs = durationMs; this.effect = effect;
+            this(frequency, durationMs, effect, -1);
+        }
+        Request(double frequency, int durationMs, int effect, int index) {
+            this.frequency = frequency; this.durationMs = durationMs;
+            this.effect = effect; this.index = index;
         }
     }
 }
