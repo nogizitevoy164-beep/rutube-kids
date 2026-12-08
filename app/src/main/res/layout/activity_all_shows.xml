@@ -67,8 +67,9 @@
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:minWidth="0dp"
+            android:singleLine="true"
             android:text="А–Я"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <HorizontalScrollView

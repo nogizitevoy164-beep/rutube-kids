@@ -30,6 +30,7 @@ public class AllShowsActivity extends AppCompatActivity {
     private static final String STATE_BAND = "all_shows_band";
     private static final String STATE_QUERY = "all_shows_query";
     private static final String STATE_SORT_AGE = "all_shows_sort_age";
+    private static final String STATE_SORT_MODE = "all_shows_sort_mode";
     private final List<ShowItem> items = new ArrayList<>();
     private final List<ShowItem> allItems = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
@@ -38,7 +39,8 @@ public class AllShowsActivity extends AppCompatActivity {
     );
     private String selectedBand = "";
     private String query = "";
-    private boolean sortByAge;
+    /** 0 — по названию, 1 — возраст, 2 — любимые, 3 — просмотренные. */
+    private int sortMode;
     private final Map<String, Integer> progressByShow = new HashMap<>();
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -47,7 +49,11 @@ public class AllShowsActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             selectedBand = savedInstanceState.getString(STATE_BAND, "");
             query = savedInstanceState.getString(STATE_QUERY, "");
-            sortByAge = savedInstanceState.getBoolean(STATE_SORT_AGE, false);
+            if (savedInstanceState.containsKey(STATE_SORT_MODE)) {
+                sortMode = savedInstanceState.getInt(STATE_SORT_MODE, 0);
+            } else {
+                sortMode = savedInstanceState.getBoolean(STATE_SORT_AGE, false) ? 1 : 0;
+            }
         }
         setContentView(R.layout.activity_all_shows);
         TextView title = findViewById(R.id.title);
@@ -71,10 +77,10 @@ public class AllShowsActivity extends AppCompatActivity {
             public void afterTextChanged(android.text.Editable e) {}
         });
         TextView sort = findViewById(R.id.sort_shows);
-        sort.setText(sortByAge ? "Возраст" : "А–Я");
+        sort.setText(sortLabel());
         sort.setOnClickListener(v -> {
-            sortByAge = !sortByAge;
-            ((TextView) v).setText(sortByAge ? "Возраст" : "А–Я");
+            sortMode = (sortMode + 1) % 4;
+            ((TextView) v).setText(sortLabel());
             reload(selectedBand);
             adapter.notifyDataSetChanged();
         });
@@ -116,7 +122,7 @@ public class AllShowsActivity extends AppCompatActivity {
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putString(STATE_BAND, selectedBand);
         outState.putString(STATE_QUERY, query);
-        outState.putBoolean(STATE_SORT_AGE, sortByAge);
+        outState.putInt(STATE_SORT_MODE, sortMode);
         super.onSaveInstanceState(outState);
     }
 
@@ -138,9 +144,19 @@ public class AllShowsActivity extends AppCompatActivity {
         if ("7-12".equals(band) && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x -> x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
             for (ShowItem movie : familyMovies) if (query.trim().isEmpty() || movie.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))) items.add(movie);
         }
-        Comparator<ShowItem> cmp = sortByAge
-                ? Comparator.comparingInt(x -> x.age)
-                : Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
+        Comparator<ShowItem> byTitle = Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
+        Comparator<ShowItem> cmp;
+        if (sortMode == 1) {
+            cmp = Comparator.comparingInt((ShowItem x) -> x.age).thenComparing(byTitle);
+        } else if (sortMode == 2) {
+            cmp = Comparator.comparing((ShowItem x) -> Favorites.isGrown(this, x.id), Comparator.reverseOrder())
+                    .thenComparing(byTitle);
+        } else if (sortMode == 3) {
+            cmp = Comparator.comparing((ShowItem x) -> hasWatchedEpisode(x.id), Comparator.reverseOrder())
+                    .thenComparing(byTitle);
+        } else {
+            cmp = byTitle;
+        }
         Collections.sort(items, cmp);
         progressByShow.clear();
         for (ShowItem s : items) {
@@ -154,6 +170,21 @@ public class AllShowsActivity extends AppCompatActivity {
         if (empty != null) empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         View grid = findViewById(R.id.grid);
         if (grid != null) grid.setVisibility(items.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    private String sortLabel() {
+        if (sortMode == 1) return "Возраст";
+        if (sortMode == 2) return "Любимые";
+        if (sortMode == 3) return "Смотренные";
+        return "А–Я";
+    }
+
+    private boolean hasWatchedEpisode(String showId) {
+        if (showId == null) return false;
+        for (Episode e : Recommend.Library.of(this, showId)) {
+            if (e != null && Prefs.isWatched(this, e.id)) return true;
+        }
+        return false;
     }
 
     class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
