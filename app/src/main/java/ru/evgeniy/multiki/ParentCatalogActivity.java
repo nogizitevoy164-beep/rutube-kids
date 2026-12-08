@@ -37,6 +37,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<String> hidden = new HashSet<>();
+    private String lastRenderKey = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -159,13 +160,39 @@ public class ParentCatalogActivity extends AppCompatActivity {
                     java.util.Collections.singletonList(
                             new ShowItem("free", getString(R.string.free_legal), "free", "", "", "", 0, true, "", "", band))));
         }
-        rowsAdapter.setRows(rows);
+        String renderKey = rowKey(rows);
+        if (!renderKey.equals(lastRenderKey)) {
+            lastRenderKey = renderKey;
+            rowsAdapter.setRows(rows);
+        }
         boolean empty = rows.isEmpty();
         status.setVisibility(empty ? View.VISIBLE : View.GONE);
         status.setText(adsFree ? R.string.ads_free_hint : R.string.empty);
     }
 
+    private String rowKey(List<Row> rows) {
+        StringBuilder key = new StringBuilder();
+        for (Row row : rows) {
+            key.append(row.title).append('|');
+            if (row.isEpisodes()) {
+                for (Episode e : row.episodes) {
+                    key.append(e.id).append(':')
+                            .append(Prefs.progressPercent(this, e.id)).append(':')
+                            .append(Prefs.isWatched(this, e.id)).append(',');
+                }
+            } else {
+                for (ShowItem s : row.shows) {
+                    key.append(s.id).append(':')
+                            .append(Favorites.isGrown(this, s.id)).append(',');
+                }
+            }
+            key.append(';');
+        }
+        return key.toString();
+    }
+
     private void probeEmpty() {
+        if (!Connectivity.online(this)) return;
         final Set<String> official = catalog.officialChannelIds();
         final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
         if (catalog.shows.isEmpty()) return;
