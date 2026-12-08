@@ -68,11 +68,11 @@ public class Prefs {
     }
 
     public static boolean whitelistConfigured(Context c) {
-        return get(c).contains("allowed_shows") && !allowedShows(c).isEmpty();
+        return WhitelistPolicy.configured(allowedShows(c));
     }
 
     public static boolean isShowAllowed(Context c, String id) {
-        return !whitelistConfigured(c) || (id != null && allowedShows(c).contains(id));
+        return WhitelistPolicy.allowed(allowedShows(c), id);
     }
 
     public static void setShowAllowed(Context c, String id, boolean allowed) {
