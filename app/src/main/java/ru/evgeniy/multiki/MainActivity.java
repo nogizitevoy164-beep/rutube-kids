@@ -273,6 +273,9 @@ public class MainActivity extends AppCompatActivity {
                 playPoster = poster;
                 boolean cont = hero != null && Prefs.resumeSeconds(MainActivity.this, hero.id) >= 5;
                 label.setText(cont ? R.string.home_continue : R.string.home_start);
+                // Сбрасываем старую обложку до асинхронной загрузки новой.
+                // Иначе RecyclerView на короткий момент показывает предыдущий мультфильм.
+                poster.setImageResource(R.drawable.ic_local);
                 if (hero != null) {
                     title.setText(hero.title);
                     if (hero.thumbnail != null && !hero.thumbnail.isEmpty()) ImageLoader.get().load(poster, hero.thumbnail);
