@@ -292,10 +292,21 @@ public class EpisodesActivity extends AppCompatActivity {
 
     private void openEpisode(Episode e) {
         if (e == null) return;
-        if (WatchTimer.get(this).isExpired() || !AccessGuard.canWatch(this)) {
+        boolean ageGate = e.age >= 12;
+        boolean sessionGate = WatchTimer.get(this).isExpired() || !AccessGuard.canWatch(this);
+        if (ageGate || sessionGate) {
             ParentGate.ask(this, () -> {
-                WatchTimer.get(this).reset();
-                openNow(e);
+                if (sessionGate) WatchTimer.get(this).reset();
+                if (ageGate) {
+                    new androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("Возраст 12+")
+                            .setMessage("Этот выпуск отмечен как 12+. Родитель, пожалуйста, проверьте, подходит ли он ребёнку.")
+                            .setNegativeButton("Отмена", null)
+                            .setPositiveButton("Продолжить", (dialog, which) -> openNow(e))
+                            .show();
+                } else {
+                    openNow(e);
+                }
             });
             return;
         }
