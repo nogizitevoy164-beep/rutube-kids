@@ -55,7 +55,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         ((TextView) findViewById(R.id.intro)).setText(FreeFilm.intro(this));
         TextView honesty = findViewById(R.id.honesty);
-        honesty.setText(FreeFilm.honesty(this));
+        honesty.setText("Почему каталог небольшой · нажмите для подробностей");
         honesty.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle(R.string.free_legal)
                 .setMessage(FreeFilm.honesty(this))
