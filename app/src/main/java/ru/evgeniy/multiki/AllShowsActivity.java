@@ -102,6 +102,10 @@ public class AllShowsActivity extends AppCompatActivity {
             selectedBand = "7-12";
             categories.check(R.id.category_family);
         });
+        findViewById(R.id.open_free_movies).setOnClickListener(v -> {
+            TapFeedback.bounce(v);
+            startActivity(new Intent(this, FreeCatalogActivity.class));
+        });
         findViewById(R.id.empty_reset).setOnClickListener(v -> {
             query = "";
             selectedBand = "";
