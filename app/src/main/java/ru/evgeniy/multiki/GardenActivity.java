@@ -52,8 +52,7 @@ public class GardenActivity extends AppCompatActivity {
         View emptyHome = findViewById(R.id.btn_empty_home);
         if (emptyHome != null) emptyHome.setOnClickListener(v -> {
             TapFeedback.bounce(v);
-            startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-            finish();
+            togglePicker(true);
         });
         findViewById(R.id.btn_add).setOnClickListener(v -> togglePicker(true));
         findViewById(R.id.btn_close_picker).setOnClickListener(v -> togglePicker(false));
@@ -230,6 +229,11 @@ public class GardenActivity extends AppCompatActivity {
 
     private void play(Favorites.Item item) {
         if (item == null) return;
+        String allowedId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
+        if (!Prefs.isShowAllowed(this, allowedId)) {
+            android.widget.Toast.makeText(this, R.string.whitelist_blocked, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         Speaker.get(this).speak(item.title);
         if ("episode".equals(item.kind)) {
             Episode e = item.asEpisode();
@@ -254,7 +258,7 @@ public class GardenActivity extends AppCompatActivity {
             return;
         }
         Intent i = new Intent(this, EpisodesActivity.class);
-        i.putExtra("show_id", item.showId == null || item.showId.isEmpty() ? item.id : item.showId);
+        i.putExtra("show_id", allowedId);
         startActivity(i);
     }
 

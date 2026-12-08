@@ -154,6 +154,7 @@
     <string name="eye_row_off">Напоминание родителю</string>
     <string name="whitelist_row">Разрешённые мультики</string>
     <string name="whitelist_row_sub">Выберите, что ребёнку можно смотреть</string>
+    <string name="whitelist_blocked">Этот мультик пока не разрешён родителем</string>
     <string name="about_row">О приложении</string>
     <string name="about_row_sub">Мультики · версия установлена на устройстве</string>
     <string name="offline_title">Офлайн-режим</string>

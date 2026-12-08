@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -58,6 +59,11 @@ public class EpisodesActivity extends AppCompatActivity {
         Catalog catalog = Catalog.load(this);
         officialIds = catalog.officialChannelIds();
         show = catalog.byId(getIntent().getStringExtra("show_id"));
+        if (!parentBrowse && show != null && !Prefs.isShowAllowed(this, show.id)) {
+            Toast.makeText(this, R.string.whitelist_blocked, Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         TextView title = findViewById(R.id.title);
         title.setText(show == null ? "" : show.title);
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
