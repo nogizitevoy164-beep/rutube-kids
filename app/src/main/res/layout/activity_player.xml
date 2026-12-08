@@ -63,16 +63,16 @@
 
             <Button
                 android:id="@+id/btn_like"
-                android:layout_width="64dp"
-                android:layout_height="52dp"
+                android:layout_width="56dp"
+                android:layout_height="48dp"
                 android:backgroundTint="#3D9A4A"
                 android:text="👍"
                 android:textSize="20sp" />
 
             <Button
                 android:id="@+id/btn_dislike"
-                android:layout_width="64dp"
-                android:layout_height="52dp"
+                android:layout_width="56dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="10dp"
                 android:backgroundTint="#C4544A"
                 android:text="👎"
@@ -163,16 +163,16 @@
 
         <Button
             android:id="@+id/btn_like_bar"
-            android:layout_width="72dp"
-            android:layout_height="48dp"
+            android:layout_width="64dp"
+            android:layout_height="44dp"
             android:backgroundTint="#3D9A4A"
             android:text="👍"
             android:textSize="20sp" />
 
         <Button
             android:id="@+id/btn_dislike_bar"
-            android:layout_width="72dp"
-            android:layout_height="48dp"
+            android:layout_width="64dp"
+            android:layout_height="44dp"
             android:layout_marginStart="16dp"
             android:backgroundTint="#C4544A"
             android:text="👎"

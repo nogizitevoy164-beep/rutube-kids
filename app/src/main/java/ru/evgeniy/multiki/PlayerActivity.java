@@ -337,6 +337,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         }
         ended = false;
         ratedThis = false;
+        setRatingButtonsEnabled(true);
         advertising = false;
         muted = false;
         currentQuality = "auto";
@@ -654,17 +655,27 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         lastRateAt = now;
         String sid = currentShowId();
         if (ratedThis) {
-            TextView sameHint = findViewById(R.id.rate_hint);
-            if (sameHint != null) sameHint.setText(up ? R.string.liked : R.string.disliked);
             bumpPanelTimer();
             return;
         }
         if (up) Recommend.like(this, sid);
         else Recommend.dislike(this, sid);
         ratedThis = true;
+        setRatingButtonsEnabled(false);
         TextView hint = findViewById(R.id.rate_hint);
         if (hint != null) hint.setText(up ? R.string.liked : R.string.disliked);
         bumpPanelTimer();
+    }
+
+    private void setRatingButtonsEnabled(boolean enabled) {
+        int[] ids = {R.id.btn_like, R.id.btn_like_bar, R.id.btn_dislike, R.id.btn_dislike_bar};
+        for (int id : ids) {
+            View button = findViewById(id);
+            if (button != null) {
+                button.setEnabled(enabled);
+                button.setAlpha(enabled ? 1f : 0.55f);
+            }
+        }
     }
 
     private String currentShowId() {
