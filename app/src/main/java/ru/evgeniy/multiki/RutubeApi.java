@@ -165,6 +165,14 @@ public class RutubeApi {
         return title.toLowerCase(Locale.ROOT).contains(filter.toLowerCase(Locale.ROOT));
     }
 
+    /** Трейлеры и тизеры не являются сериями мультфильма для детского каталога. */
+    public static boolean isTrailerTitle(String title) {
+        if (title == null) return false;
+        String t = title.toLowerCase(Locale.ROOT);
+        return t.contains("трейлер") || t.contains("тизер") || t.contains("teaser")
+                || t.contains("trailer") || t.contains("анонс");
+    }
+
     private static Page parseVideoPage(JSONObject root, int page, String titleFilter, Collection<String> officialAuthors, String source) {
         List<Episode> items = new ArrayList<>();
         JSONArray arr = root.optJSONArray("results");
@@ -176,6 +184,7 @@ public class RutubeApi {
                 if (v == null) { filtered++; continue; }
                 if (!allowed(v)) { filtered++; continue; }
                 String title = v.optString("title", "");
+                if (isTrailerTitle(title)) { filtered++; continue; }
                 if (!titleOk(title, titleFilter)) { filtered++; continue; }
                 if (officialAuthors != null && !officialAuthors.isEmpty()) {
                     JSONObject a = v.optJSONObject("author");
