@@ -71,26 +71,27 @@ public class Speaker {
         if (!Prefs.ttsEnabled(app)) return;
         if (text == null || text.trim().isEmpty()) return;
         final long request = ++requestSerial;
+        // Если родитель выбрал XTTS, он должен быть источником всех фраз.
+        // Раньше WAV-подсказка проверялась первой и выбранный голос
+        // незаметно обходился для части интерфейса.
+        if (Prefs.xttsEnabled(app)) {
+            xtts.synthesize(Prefs.xttsEndpoint(app), text, new XttsClient.Callback() {
+                @Override public void onAudio(byte[] audio, String contentType) {
+                    if (request == requestSerial) playAudio(audio, contentType);
+                }
+                @Override public void onError(String message) {
+                    if (request != requestSerial) return;
+                    android.util.Log.w(TAG, "XTTS недоступен: " + message);
+                }
+            });
+            return;
+        }
         Integer raw = matchWav(text);
         if (raw != null) {
             playWav(raw);
             return;
         }
-        if (!Prefs.xttsEnabled(app)) {
-            speakFallback(text);
-            return;
-        }
-        xtts.synthesize(Prefs.xttsEndpoint(app), text, new XttsClient.Callback() {
-            @Override public void onAudio(byte[] audio, String contentType) {
-                if (request == requestSerial) playAudio(audio, contentType);
-            }
-            @Override public void onError(String message) {
-                if (request != requestSerial) return;
-                // XTTS выбран явно: не подменяем его незаметно системным
-                // мужским голосом, иначе ребёнок слышит другой голос.
-                android.util.Log.w(TAG, "XTTS недоступен: " + message);
-            }
-        });
+        speakFallback(text);
     }
 
     private void speakFallback(String text) {
