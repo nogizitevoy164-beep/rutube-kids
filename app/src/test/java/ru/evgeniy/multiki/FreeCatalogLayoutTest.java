@@ -25,6 +25,7 @@ public class FreeCatalogLayoutTest {
         assertNotNull(a.findViewById(R.id.format_short));
         assertNotNull(a.findViewById(R.id.format_classic));
         assertNotNull(a.findViewById(R.id.format_silent));
+        assertNotNull(a.findViewById(R.id.free_search));
         assertTrue(a.findViewById(R.id.format_all).getMinimumWidth() == 0);
         a.finish();
     }

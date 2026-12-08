@@ -9,9 +9,12 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.text.Editable;
+import android.text.TextWatcher;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,12 +32,14 @@ import java.util.Map;
 public class FreeCatalogActivity extends AppCompatActivity {
     private static final String STATE_SOURCE = "free_source_filter";
     private static final String STATE_FORMAT = "free_format_filter";
+    private static final String STATE_QUERY = "free_query";
     private final List<FreeFilm> films = new ArrayList<>();
     private final Map<String, Long> jobs = new HashMap<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private Adapter adapter;
     private String sourceFilter = "";
     private String formatFilter = "";
+    private String titleFilter = "";
     private View emptySources;
     private final Runnable poll = new Runnable() {
         @Override public void run() {
@@ -66,6 +71,19 @@ public class FreeCatalogActivity extends AppCompatActivity {
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new Adapter();
         list.setAdapter(adapter);
+        EditText search = findViewById(R.id.free_search);
+        titleFilter = savedInstanceState == null ? "" : savedInstanceState.getString(STATE_QUERY, "");
+        if (titleFilter == null) titleFilter = "";
+        search.setText(titleFilter);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                titleFilter = s == null ? "" : s.toString().trim();
+                adapter.notifyDataSetChanged();
+                refreshSourceState();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
         findViewById(R.id.btn_show_all_sources).setOnClickListener(v -> {
             sourceFilter = "";
             MaterialButtonToggleGroup group = findViewById(R.id.source_group);
@@ -103,6 +121,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putString(STATE_SOURCE, sourceFilter);
         outState.putString(STATE_FORMAT, formatFilter);
+        outState.putString(STATE_QUERY, titleFilter);
         super.onSaveInstanceState(outState);
     }
 
@@ -205,12 +224,14 @@ public class FreeCatalogActivity extends AppCompatActivity {
         private boolean visible(FreeFilm f) {
             boolean sourceOk = sourceFilter.isEmpty() || (f.sourceName != null &&
                     f.sourceName.toLowerCase(Locale.ROOT).contains(sourceFilter.toLowerCase(Locale.ROOT)));
+            boolean titleOk = titleFilter.isEmpty() || (f.title != null &&
+                    f.title.toLowerCase(Locale.ROOT).contains(titleFilter.toLowerCase(Locale.ROOT)));
             boolean formatOk = formatFilter.isEmpty()
                     || ("short".equals(formatFilter) && f.durationSec > 0 && f.durationSec < 360)
                     || ("classic".equals(formatFilter) && f.year > 0 && f.year < 1950)
                     || ("silent".equals(formatFilter) && f.language != null
                     && f.language.toLowerCase(Locale.ROOT).contains("без"));
-            return sourceOk && formatOk;
+            return sourceOk && titleOk && formatOk;
         }
 
         private List<FreeFilm> visibleFilms() {
