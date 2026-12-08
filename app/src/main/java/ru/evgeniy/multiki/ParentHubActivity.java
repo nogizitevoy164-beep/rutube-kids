@@ -20,6 +20,11 @@ public class ParentHubActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        boolean nightPalette = Prefs.nightPalette(this);
+        setTheme(nightPalette ? R.style.Theme_Multiki_Night : R.style.Theme_Multiki);
+        getDelegate().setLocalNightMode(nightPalette
+                ? androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                : androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO);
         SunTheme.sync(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_parent_hub);
