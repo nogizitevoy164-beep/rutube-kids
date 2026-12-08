@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.GridLayout;
 import android.widget.TextView;
+import android.util.TypedValue;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -69,11 +70,15 @@ public class PianoActivity extends AppCompatActivity {
     private MaterialButton keyButton(String label, int index, boolean effects) {
         MaterialButton key = new MaterialButton(this);
         key.setText(label);
-        key.setTextSize(effects ? 14 : 14);
+        key.setTextSize(effects ? 13 : 14);
         key.setGravity(Gravity.CENTER);
         key.setPadding(0, dp(4), 0, dp(4));
-        key.setMaxLines(2);
+        key.setMaxLines(effects ? 1 : 2);
         key.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if (effects) {
+            key.setAutoSizeTextTypeUniformWithConfiguration(
+                    dp(10), dp(13), dp(1), TypedValue.COMPLEX_UNIT_PX);
+        }
         key.setAllCaps(false);
         key.setMinHeight(dp(96));
         key.setMinWidth(0);
