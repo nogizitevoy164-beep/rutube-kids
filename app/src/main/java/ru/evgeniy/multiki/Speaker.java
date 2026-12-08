@@ -14,12 +14,14 @@ import java.util.Map;
  * используется, поэтому голос не меняется самопроизвольно.
  */
 public class Speaker {
+    private static final String TAG = "MultikiSpeaker";
     private static Speaker inst;
     private final Context app;
     private final XttsClient xtts = new XttsClient();
     private MediaPlayer player;
     private TextToSpeech fallback;
     private boolean fallbackReady;
+    private long requestSerial;
     private static final Map<String, Integer> WAV = new LinkedHashMap<>();
     static {
         WAV.put("подожди чуть-чуть, сейчас начнётся мультик.", R.raw.voice_ad_wait);
@@ -58,6 +60,7 @@ public class Speaker {
 
     /** Stops an in-progress hint when a child leaves the activity. */
     public void stop() {
+        requestSerial++;
         stopWav();
         if (fallback != null) {
             try { fallback.stop(); } catch (Exception ignored) {}
@@ -67,6 +70,7 @@ public class Speaker {
     public void speak(String text) {
         if (!Prefs.ttsEnabled(app)) return;
         if (text == null || text.trim().isEmpty()) return;
+        final long request = ++requestSerial;
         Integer raw = matchWav(text);
         if (raw != null) {
             playWav(raw);
@@ -77,8 +81,15 @@ public class Speaker {
             return;
         }
         xtts.synthesize(Prefs.xttsEndpoint(app), text, new XttsClient.Callback() {
-            @Override public void onAudio(byte[] audio, String contentType) { playAudio(audio); }
-            @Override public void onError(String message) { speakFallback(text); }
+            @Override public void onAudio(byte[] audio, String contentType) {
+                if (request == requestSerial) playAudio(audio);
+            }
+            @Override public void onError(String message) {
+                if (request != requestSerial) return;
+                // XTTS выбран явно: не подменяем его незаметно системным
+                // мужским голосом, иначе ребёнок слышит другой голос.
+                android.util.Log.w(TAG, "XTTS недоступен: " + message);
+            }
         });
     }
 
