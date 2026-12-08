@@ -45,8 +45,18 @@ public class AdLogActivity extends AppCompatActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(20, 16, 20, 24);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = text(getString(R.string.sym_back), 30, true);
+        back.setGravity(Gravity.CENTER);
+        back.setContentDescription(getString(R.string.back));
+        back.setBackgroundResource(R.drawable.bg_icon_btn);
+        back.setOnClickListener(v -> finish());
+        header.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
         TextView title = text("Журнал рекламы", 26, true);
-        root.addView(title);
+        title.setPadding(14, 0, 0, 0);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        root.addView(header);
         TextView intro = text("Локальная аналитика показов. Ничего не отправляется автоматически.", 14, false);
         intro.setTextColor(getColor(R.color.muted));
         root.addView(intro);
@@ -166,6 +176,9 @@ public class AdLogActivity extends AppCompatActivity {
         v.setGravity(Gravity.START);
         v.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return v;
+    }
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
     private static String safe(String a, String b) { return a == null || a.trim().isEmpty() ? b : a; }
     private static String formatDate(AdImpression i) { return i.startedAt == null ? "Время неизвестно" : i.startedAt.format(DATE); }
