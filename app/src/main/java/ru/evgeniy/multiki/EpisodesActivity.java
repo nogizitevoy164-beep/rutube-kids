@@ -118,6 +118,9 @@ public class EpisodesActivity extends AppCompatActivity {
             if (items.isEmpty()) {
                 status.setVisibility(View.VISIBLE);
                 status.setText(R.string.offline_title);
+            } else {
+                status.setVisibility(View.VISIBLE);
+                status.setText(R.string.offline_cached_episodes);
             }
         }
     }
