@@ -2,6 +2,7 @@ package ru.evgeniy.multiki;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 
 import org.json.JSONObject;
 
@@ -55,8 +56,8 @@ public final class XttsClient {
                 try (OutputStream out = c.getOutputStream()) { out.write(request); }
                 int code = c.getResponseCode();
                 if (code < 200 || code >= 300) throw new IllegalStateException("HTTP " + code);
-                byte[] audio = read(c.getInputStream());
                 String type = c.getContentType();
+                byte[] audio = decodeAudio(read(c.getInputStream()), type);
                 main.post(() -> callback.onAudio(audio, type == null ? "audio/wav" : type));
             } catch (Exception e) {
                 String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -90,10 +91,12 @@ public final class XttsClient {
                     out.write(body.toString().getBytes(StandardCharsets.UTF_8));
                 }
                 int code = c.getResponseCode();
-                byte[] audio = code >= 200 && code < 300 ? read(c.getInputStream()) : new byte[0];
+                String type = c.getContentType();
+                byte[] audio = code >= 200 && code < 300
+                        ? decodeAudio(read(c.getInputStream()), type) : new byte[0];
                 boolean ok = code >= 200 && code < 300 && audio.length > 16;
                 String message = ok
-                        ? "XTTS готов: " + audio.length + " байт, " + (c.getContentType() == null ? "audio" : c.getContentType())
+                        ? "XTTS готов: " + audio.length + " байт, " + (type == null ? "audio" : type)
                         : "XTTS не вернул звук: HTTP " + code;
                 main.post(() -> callback.onResult(ok, message));
             } catch (Exception e) {
@@ -106,6 +109,21 @@ public final class XttsClient {
     }
 
     public void close() { io.shutdownNow(); }
+
+    /** Поддерживает raw audio и JSON-ответы современных XTTS-шлюзов. */
+    static byte[] decodeAudio(byte[] body, String contentType) throws Exception {
+        if (body == null || body.length == 0) return new byte[0];
+        String text = new String(body, StandardCharsets.UTF_8).trim();
+        boolean json = contentType != null && contentType.toLowerCase().contains("json")
+                || text.startsWith("{");
+        if (!json) return body;
+        JSONObject o = new JSONObject(text);
+        String encoded = o.optString("audio", "");
+        if (encoded.isEmpty()) encoded = o.optString("audio_base64", "");
+        if (encoded.isEmpty()) encoded = o.optString("data", "");
+        if (encoded.isEmpty()) throw new IllegalStateException("JSON XTTS не содержит audio");
+        return Base64.decode(encoded, Base64.DEFAULT);
+    }
 
     private static byte[] read(InputStream in) throws Exception {
         try (InputStream source = in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
