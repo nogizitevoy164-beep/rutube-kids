@@ -83,6 +83,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
             refreshSourceState();
         });
         refreshSourceState();
+        if (!jobs.isEmpty()) main.post(poll);
     }
 
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
@@ -99,8 +100,12 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
-        // Состояния загрузок обновляет poll. Не пересобираем список при
-        // каждом возврате из системного окна или локального плеера.
+        // Возобновляем наблюдение после возврата из системного окна или
+        // локального плеера, иначе сохранённая загрузка могла застыть на старом статусе.
+        if (!jobs.isEmpty()) {
+            main.removeCallbacks(poll);
+            main.post(poll);
+        }
     }
 
     @Override protected void onDestroy() {
