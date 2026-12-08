@@ -50,6 +50,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
         status = findViewById(R.id.status);
         RecyclerView rows = findViewById(R.id.grid);
         rows.setLayoutManager(new LinearLayoutManager(this));
+        rows.setItemAnimator(null);
         rowsAdapter = new RowsAdapter();
         View back = findViewById(R.id.btn_back);
         if (back != null) back.setOnClickListener(v -> finish());
