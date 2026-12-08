@@ -14,6 +14,7 @@ import java.util.Map;
  * используется, поэтому голос не меняется самопроизвольно.
  */
 public class Speaker {
+    enum Route { XTTS, WAV, SYSTEM }
     private static final String TAG = "MultikiSpeaker";
     private static Speaker inst;
     private final Context app;
@@ -74,7 +75,7 @@ public class Speaker {
         // Если родитель выбрал XTTS, он должен быть источником всех фраз.
         // Раньше WAV-подсказка проверялась первой и выбранный голос
         // незаметно обходился для части интерфейса.
-        if (Prefs.xttsEnabled(app)) {
+        if (route(Prefs.xttsEnabled(app), matchWav(text) != null) == Route.XTTS) {
             xtts.synthesize(Prefs.xttsEndpoint(app), text, new XttsClient.Callback() {
                 @Override public void onAudio(byte[] audio, String contentType) {
                     if (request == requestSerial) playAudio(audio, contentType);
@@ -92,6 +93,11 @@ public class Speaker {
             return;
         }
         speakFallback(text);
+    }
+
+    static Route route(boolean xttsEnabled, boolean wavAvailable) {
+        if (xttsEnabled) return Route.XTTS;
+        return wavAvailable ? Route.WAV : Route.SYSTEM;
     }
 
     private void speakFallback(String text) {
