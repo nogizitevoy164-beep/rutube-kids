@@ -640,12 +640,17 @@ public class GardenView extends View {
         drawCover(c, bm, x, posterY, posterR, f.bud ? 0.85f : 1f);
         if (f.item != null && f.item.title != null) {
             String label = f.item.title.replaceAll("\\s+", " ").trim();
-            if (label.length() > 15) label = label.substring(0, 15).trim() + "…";
             paint.setColor(0xFF3B3028);
-            paint.setTextSize(11 * d);
+            paint.setTextSize(10.5f * d);
             paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             paint.setTextAlign(Paint.Align.CENTER);
-            c.drawText(label, x, y + cardH * 0.36f, paint);
+            String[] lines = labelLines(label, 14);
+            if (lines.length == 1) {
+                c.drawText(lines[0], x, y + cardH * 0.36f, paint);
+            } else {
+                c.drawText(lines[0], x, y + cardH * 0.29f, paint);
+                c.drawText(lines[1], x, y + cardH * 0.43f, paint);
+            }
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTypeface(null);
         }
@@ -676,6 +681,18 @@ public class GardenView extends View {
             c.drawCircle(x + cardW * 0.34f, y - cardH * 0.34f, 8 * d, paint);
         }
         postInvalidateDelayed(200);
+    }
+
+    /** Две короткие строки читаются лучше, чем одно агрессивное усечение названия. */
+    private String[] labelLines(String value, int max) {
+        if (value == null || value.isEmpty()) return new String[]{""};
+        if (value.length() <= max) return new String[]{value};
+        int split = value.lastIndexOf(' ', max);
+        if (split <= 0) split = max;
+        String first = value.substring(0, split).trim();
+        String rest = value.substring(split).trim();
+        if (rest.length() > max) rest = rest.substring(0, Math.max(1, max - 1)).trim() + "…";
+        return new String[]{first, rest};
     }
 
     private void drawFruitForeground(Canvas c, Fruit f) {
