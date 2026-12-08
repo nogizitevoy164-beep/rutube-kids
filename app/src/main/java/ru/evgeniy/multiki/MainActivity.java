@@ -35,6 +35,8 @@ public class MainActivity extends AppCompatActivity {
     private String lastRenderKey;
     private Boolean lastOffline;
     private Boolean lastNightPalette;
+    private Boolean lastAdsFree;
+    private Set<String> lastAllowedShows = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +54,8 @@ public class MainActivity extends AppCompatActivity {
         SunTheme.apply(this);
         catalog = Catalog.load(this);
         lastNightPalette = SunTheme.nightPalette(this);
+        lastAdsFree = Prefs.adsFreeOnly(this);
+        lastAllowedShows = Prefs.allowedShows(this);
         hidden.addAll(Prefs.knownEmptyShows(this));
         ChildChrome.bind(this, ChildChrome.HOME);
         View retry = findViewById(R.id.btn_offline_retry);
@@ -87,9 +91,14 @@ public class MainActivity extends AppCompatActivity {
         // Возврат из плеера/настроек не должен заново собирать и перерисовывать
         // главную. Синхронизируем скрытые карточки только если набор реально изменился.
         Set<String> latestHidden = Prefs.knownEmptyShows(this);
-        if (!hidden.equals(latestHidden)) {
+        boolean adsFreeChanged = lastAdsFree == null || lastAdsFree != Prefs.adsFreeOnly(this);
+        Set<String> latestAllowed = Prefs.allowedShows(this);
+        boolean whitelistChanged = !lastAllowedShows.equals(latestAllowed);
+        if (!hidden.equals(latestHidden) || adsFreeChanged || whitelistChanged) {
             hidden.clear();
             hidden.addAll(latestHidden);
+            lastAdsFree = Prefs.adsFreeOnly(this);
+            lastAllowedShows = latestAllowed;
             refresh();
         }
     }
