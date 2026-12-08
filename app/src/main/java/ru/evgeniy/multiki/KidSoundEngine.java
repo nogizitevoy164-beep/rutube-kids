@@ -3,6 +3,7 @@ package ru.evgeniy.multiki;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.os.Build;
 
 /** Постоянный низколатентный аудиопоток для детского инструмента. */
 public final class KidSoundEngine implements AutoCloseable {
@@ -53,8 +54,18 @@ public final class KidSoundEngine implements AutoCloseable {
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build();
-            track = new AudioTrack(attrs, format, Math.max(min * 2, SAMPLE_RATE / 3),
-                    AudioTrack.MODE_STREAM, 0);
+            int buffer = Math.max(min * 2, SAMPLE_RATE / 3);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                track = new AudioTrack.Builder()
+                        .setAudioAttributes(attrs)
+                        .setAudioFormat(format)
+                        .setBufferSizeInBytes(buffer)
+                        .setTransferMode(AudioTrack.MODE_STREAM)
+                        .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                        .build();
+            } else {
+                track = new AudioTrack(attrs, format, buffer, AudioTrack.MODE_STREAM, 0);
+            }
             // Готовим короткие профили заранее. Синтез в момент тапа давал
             // заметную задержку на недорогих телефонах и делал звук рваным.
             short[][] noteCache = new short[PianoModel.NOTE_FREQUENCIES.length][];
