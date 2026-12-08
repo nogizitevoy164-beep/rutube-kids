@@ -96,6 +96,13 @@ public class EpisodesActivity extends AppCompatActivity {
             status.setText(R.string.empty);
             return;
         }
+        // Сначала показываем сохранённые серии, чтобы каталог не выглядел пустым
+        // при временном отсутствии сети. Запрос Rutube ниже всё равно обновит их.
+        List<Episode> cached = Recommend.Library.of(this, show.id);
+        if (!cached.isEmpty()) {
+            items.addAll(Dedup.unique(cached));
+            rebuildVisible();
+        }
         loadMore();
     }
 
