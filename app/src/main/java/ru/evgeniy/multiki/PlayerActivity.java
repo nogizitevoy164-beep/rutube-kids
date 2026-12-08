@@ -1052,7 +1052,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             case "player:ready":
                 // Не сикаем на ready: событие часто приходит до или во время преролла.
                 // setCurrentTime тогда либо крутит рекламу, либо теряется, а повтор был заблокирован.
-                setPlayerStatus("Плеер готов", true);
+                setPlayerStatus(Connectivity.online(this)
+                        ? "Плеер готов"
+                        : "Нет сети — подключитесь для онлайн-просмотра", !Connectivity.online(this));
                 return;
             case "player:init":
                 setPlayerStatus("Подключаем видео…", true);
