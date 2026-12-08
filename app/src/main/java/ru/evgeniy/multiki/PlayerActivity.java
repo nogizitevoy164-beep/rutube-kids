@@ -471,9 +471,18 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         TextView episode = findViewById(R.id.player_meta_episode);
         ShowItem show = Catalog.load(this).byId(e.showId);
         if (title != null) title.setText(show == null ? "Мультик" : show.title);
-        if (episode != null) episode.setText(e.title == null ? "" : e.title);
+        if (episode != null) episode.setText(displayEpisodeTitle(e));
         meta.setVisibility(View.VISIBLE);
         main.postDelayed(() -> { if (!advertising && meta != null) meta.setVisibility(View.GONE); }, 4500L);
+    }
+
+    /** Локальные файлы не должны показывать ребёнку техническое имя контейнера. */
+    private String displayEpisodeTitle(Episode e) {
+        if (e == null || e.title == null) return "";
+        if (e.isLocal() || "local".equals(e.showId) || LocalFiles.isVideoName(e.title)) {
+            return LocalFiles.titleOf(e.title);
+        }
+        return e.title;
     }
 
     private void setPlayerStatus(String text, boolean temporary) {
