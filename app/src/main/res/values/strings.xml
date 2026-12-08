@@ -59,6 +59,7 @@
     <string name="ads_free_only">Только локальные и свободные видео</string>
     <string name="ads_free_title">Источники без плеера RUTUBE</string>
     <string name="ads_free_hint">В этом режиме показываются только файлы на телефоне и материалы со свободной лицензией. Официальные ролики RUTUBE скрыты, потому что их плеер может показывать рекламу.</string>
+    <string name="ads_free_blocked">Включён режим без рекламы: доступны только локальные и свободные видео</string>
     <string name="ad_playing_status">Реклама · продолжим автоматически</string>
 
     <string name="continue_episode">Продолжить: серия</string>

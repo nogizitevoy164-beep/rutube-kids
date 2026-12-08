@@ -59,8 +59,8 @@ public class EpisodesActivity extends AppCompatActivity {
         Catalog catalog = Catalog.load(this);
         officialIds = catalog.officialChannelIds();
         show = catalog.byId(getIntent().getStringExtra("show_id"));
-        if (!parentBrowse && show != null && !Prefs.isShowAllowed(this, show.id)) {
-            Toast.makeText(this, R.string.whitelist_blocked, Toast.LENGTH_SHORT).show();
+        if (!parentBrowse && show != null && (!Prefs.isShowAllowed(this, show.id) || Prefs.adsFreeOnly(this))) {
+            Toast.makeText(this, Prefs.adsFreeOnly(this) ? R.string.ads_free_blocked : R.string.whitelist_blocked, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }

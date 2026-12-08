@@ -230,8 +230,9 @@ public class GardenActivity extends AppCompatActivity {
     private void play(Favorites.Item item) {
         if (item == null) return;
         String allowedId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
-        if (!Prefs.isShowAllowed(this, allowedId)) {
-            android.widget.Toast.makeText(this, R.string.whitelist_blocked, android.widget.Toast.LENGTH_SHORT).show();
+        boolean local = "local".equals(item.kind) || "local".equals(item.showId) || (item.asEpisode() != null && item.asEpisode().isLocal());
+        if (!Prefs.isShowAllowed(this, allowedId) || (Prefs.adsFreeOnly(this) && !local)) {
+            android.widget.Toast.makeText(this, Prefs.adsFreeOnly(this) ? R.string.ads_free_blocked : R.string.whitelist_blocked, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         Speaker.get(this).speak(item.title);

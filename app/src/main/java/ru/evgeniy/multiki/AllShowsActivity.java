@@ -139,6 +139,7 @@ public class AllShowsActivity extends AppCompatActivity {
         Catalog c = Catalog.load(this);
         for (ShowItem s : c.shows) {
             if (s == null || s.id == null) continue;
+            if (Prefs.adsFreeOnly(this)) continue;
             if (!Prefs.isShowAllowed(this, s.id)) continue;
             if (Prefs.knownEmptyShows(this).contains(s.id)) continue;
             if (s.age > c.maxAge) continue;
@@ -149,7 +150,7 @@ public class AllShowsActivity extends AppCompatActivity {
                     || (s.channelName != null && s.channelName.toLowerCase(java.util.Locale.ROOT).contains(q));
             if (bandOk && queryOk) items.add(s);
         }
-        if ("7-12".equals(band) && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x -> x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
+        if (!Prefs.adsFreeOnly(this) && "7-12".equals(band) && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x -> x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
             for (ShowItem movie : familyMovies) if (query.trim().isEmpty() || movie.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))) items.add(movie);
         }
         Comparator<ShowItem> byTitle = Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
