@@ -260,6 +260,12 @@ public class GardenActivity extends AppCompatActivity {
 
     private void togglePicker(boolean show) {
         picker.setVisibility(show ? View.VISIBLE : View.GONE);
+        View add = findViewById(R.id.btn_add);
+        if (add != null) {
+            // Панель выбора перекрывает нижний край сцены: не оставляем
+            // кнопку «+» просвечивать под ней и не создаём двойную цель.
+            add.setVisibility(show || garden.isEmpty() ? View.GONE : View.VISIBLE);
+        }
         if (!show) return;
         List<ShowItem> src = new ArrayList<>();
         for (ShowItem s : catalog.shows) {
