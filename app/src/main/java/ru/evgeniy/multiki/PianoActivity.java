@@ -69,7 +69,7 @@ public class PianoActivity extends AppCompatActivity {
     private MaterialButton keyButton(String label, int index, boolean effects) {
         MaterialButton key = new MaterialButton(this);
         key.setText(label);
-        key.setTextSize(effects ? 12 : 13);
+        key.setTextSize(effects ? 14 : 14);
         key.setGravity(Gravity.CENTER);
         key.setPadding(0, dp(4), 0, dp(4));
         key.setMaxLines(2);
@@ -94,8 +94,9 @@ public class PianoActivity extends AppCompatActivity {
 
     private GridLayout.LayoutParams keyParams(int index) {
         int gap = dp(4);
+        final int columns = 4;
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                GridLayout.spec(index / 6), GridLayout.spec(index % 6, 1f));
+                GridLayout.spec(index / columns), GridLayout.spec(index % columns, 1f));
         lp.width = 0;
         lp.height = dp(102);
         lp.setMargins(gap, gap, gap, gap);
