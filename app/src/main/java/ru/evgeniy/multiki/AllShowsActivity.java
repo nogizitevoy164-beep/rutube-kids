@@ -97,7 +97,10 @@ public class AllShowsActivity extends AppCompatActivity {
         });
         findViewById(R.id.open_legal_movies).setOnClickListener(v -> {
             TapFeedback.bounce(v);
-            startActivity(new Intent(this, FreeCatalogActivity.class));
+            // «Полные фильмы» — это семейная полка, а свободные загрузки
+            // остаются отдельным разделом с собственной лицензией.
+            selectedBand = "7-12";
+            categories.check(R.id.category_family);
         });
         findViewById(R.id.empty_reset).setOnClickListener(v -> {
             query = "";
