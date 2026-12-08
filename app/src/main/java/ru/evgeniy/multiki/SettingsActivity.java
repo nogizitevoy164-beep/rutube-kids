@@ -14,6 +14,8 @@ import androidx.appcompat.widget.SwitchCompat;
 
 public class SettingsActivity extends AppCompatActivity {
     private TextView folderNow;
+    private XttsClient xttsClient;
+    private boolean destroyed;
     private int versionTaps;
     private long lastVersionTap;
     private final ActivityResultLauncher<Uri> pickTree =
@@ -26,6 +28,7 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        xttsClient = new XttsClient();
         setContentView(R.layout.activity_settings);
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         RadioGroup g = findViewById(R.id.timer_group);
@@ -94,7 +97,8 @@ public class SettingsActivity extends AppCompatActivity {
             xtts.setChecked(true);
             Prefs.setXttsEnabled(this, true);
             xttsStatus.setText("Проверяем…");
-            new XttsClient().diagnose(Prefs.xttsEndpoint(this), (ok, message) -> {
+            xttsClient.diagnose(Prefs.xttsEndpoint(this), (ok, message) -> {
+                if (destroyed || isFinishing()) return;
                 xttsStatus.setText(message);
                 xttsStatus.setTextColor(getColor(ok ? R.color.accent : R.color.muted));
                 if (ok) Speaker.get(this).speak("Проверка голоса прошла успешно.");
@@ -155,6 +159,12 @@ public class SettingsActivity extends AppCompatActivity {
             Prefs.setProfileId(this, id);
             bindProfiles();
         });
+    }
+
+    @Override protected void onDestroy() {
+        destroyed = true;
+        if (xttsClient != null) xttsClient.close();
+        super.onDestroy();
     }
 
     private void bindProfiles() {
