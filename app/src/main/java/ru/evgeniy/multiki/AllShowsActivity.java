@@ -202,6 +202,12 @@ public class AllShowsActivity extends AppCompatActivity {
             ImageView poster = h.itemView.findViewById(R.id.poster);
             TextView name = h.itemView.findViewById(R.id.name);
             h.itemView.setContentDescription(s.title);
+            // В каталоге название и возраст — отдельная полезная информация.
+            // Общий шаблон главной рассчитан на две строки и обрезал 12+ у
+            // длинных полнометражных названий.
+            name.setMaxLines(3);
+            name.setMinLines(3);
+            name.setTextSize(15);
             name.setText(s.title + "\n" + ageLabel(s));
             if ("movie_frozen".equals(s.id)) {
                 poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
