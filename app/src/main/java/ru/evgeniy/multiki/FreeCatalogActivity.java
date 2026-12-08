@@ -28,11 +28,13 @@ import java.util.Map;
 
 public class FreeCatalogActivity extends AppCompatActivity {
     private static final String STATE_SOURCE = "free_source_filter";
+    private static final String STATE_FORMAT = "free_format_filter";
     private final List<FreeFilm> films = new ArrayList<>();
     private final Map<String, Long> jobs = new HashMap<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private Adapter adapter;
     private String sourceFilter = "";
+    private String formatFilter = "";
     private View emptySources;
     private final Runnable poll = new Runnable() {
         @Override public void run() {
@@ -82,12 +84,25 @@ public class FreeCatalogActivity extends AppCompatActivity {
             adapter.notifyDataSetChanged();
             refreshSourceState();
         });
+        MaterialButtonToggleGroup formats = findViewById(R.id.format_group);
+        String restoredFormat = savedInstanceState == null ? "" : savedInstanceState.getString(STATE_FORMAT, "");
+        formatFilter = restoredFormat == null ? "" : restoredFormat;
+        formats.check(formatFilterId(formatFilter));
+        formats.addOnButtonCheckedListener((group, checkedId, checked) -> {
+            if (!checked) return;
+            formatFilter = checkedId == R.id.format_short ? "short"
+                    : checkedId == R.id.format_classic ? "classic"
+                    : checkedId == R.id.format_silent ? "silent" : "";
+            adapter.notifyDataSetChanged();
+            refreshSourceState();
+        });
         refreshSourceState();
         if (!jobs.isEmpty()) main.post(poll);
     }
 
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putString(STATE_SOURCE, sourceFilter);
+        outState.putString(STATE_FORMAT, formatFilter);
         super.onSaveInstanceState(outState);
     }
 
@@ -188,8 +203,14 @@ public class FreeCatalogActivity extends AppCompatActivity {
         @Override public int getItemCount() { return visibleFilms().size(); }
 
         private boolean visible(FreeFilm f) {
-            return sourceFilter.isEmpty() || (f.sourceName != null &&
+            boolean sourceOk = sourceFilter.isEmpty() || (f.sourceName != null &&
                     f.sourceName.toLowerCase(Locale.ROOT).contains(sourceFilter.toLowerCase(Locale.ROOT)));
+            boolean formatOk = formatFilter.isEmpty()
+                    || ("short".equals(formatFilter) && f.durationSec > 0 && f.durationSec < 360)
+                    || ("classic".equals(formatFilter) && f.year > 0 && f.year < 1950)
+                    || ("silent".equals(formatFilter) && f.language != null
+                    && f.language.toLowerCase(Locale.ROOT).contains("без"));
+            return sourceOk && formatOk;
         }
 
         private List<FreeFilm> visibleFilms() {
@@ -212,5 +233,12 @@ public class FreeCatalogActivity extends AppCompatActivity {
                 btn = v.findViewById(R.id.btn_download);
             }
         }
+    }
+
+    private int formatFilterId(String value) {
+        if ("short".equals(value)) return R.id.format_short;
+        if ("classic".equals(value)) return R.id.format_classic;
+        if ("silent".equals(value)) return R.id.format_silent;
+        return R.id.format_all;
     }
 }
