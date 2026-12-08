@@ -82,7 +82,7 @@ public class Speaker {
         }
         xtts.synthesize(Prefs.xttsEndpoint(app), text, new XttsClient.Callback() {
             @Override public void onAudio(byte[] audio, String contentType) {
-                if (request == requestSerial) playAudio(audio);
+                if (request == requestSerial) playAudio(audio, contentType);
             }
             @Override public void onError(String message) {
                 if (request != requestSerial) return;
@@ -124,11 +124,14 @@ public class Speaker {
         } catch (Exception ignored) {}
     }
 
-    private void playAudio(byte[] audio) {
+    private void playAudio(byte[] audio, String contentType) {
         if (audio == null || audio.length < 16) return;
         java.io.File dir = new java.io.File(app.getCacheDir(), "xtts");
         if (!dir.exists() && !dir.mkdirs()) return;
-        java.io.File file = new java.io.File(dir, "last_audio.bin");
+        String ext = isWav(audio, contentType) ? ".wav" : ".mp3";
+        java.io.File file = new java.io.File(dir, "last_audio" + ext);
+        java.io.File other = new java.io.File(dir, "last_audio" + (".wav".equals(ext) ? ".mp3" : ".wav"));
+        if (other.exists()) other.delete();
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
             out.write(audio);
             stopWav();
@@ -138,6 +141,13 @@ public class Speaker {
             player.setOnCompletionListener(mp -> stopWav());
             player.prepareAsync();
         } catch (Exception ignored) { stopWav(); }
+    }
+
+    private static boolean isWav(byte[] audio, String contentType) {
+        if (contentType != null && contentType.toLowerCase(Locale.ROOT).contains("wav")) return true;
+        return audio.length >= 12 && audio[0] == 'R' && audio[1] == 'I'
+                && audio[2] == 'F' && audio[3] == 'F'
+                && audio[8] == 'W' && audio[9] == 'A' && audio[10] == 'V' && audio[11] == 'E';
     }
 
     private void stopWav() {
