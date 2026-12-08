@@ -181,30 +181,34 @@ public class Recommend {
     }
 
     public static class Library {
+        private static final Object CACHE_LOCK = new Object();
+
         public static void put(Context c, String showId, List<Episode> items) {
             if (c == null || showId == null || items == null || items.isEmpty()) return;
-            try {
-                JSONObject all = Prefs.episodeCache(c);
-                JSONArray arr = new JSONArray();
-                int n = Math.min(CACHE_CAP, items.size());
-                for (int i = 0; i < n; i++) {
-                    Episode e = items.get(i);
-                    if (e == null || e.id == null || e.id.isEmpty()) continue;
-                    JSONObject o = new JSONObject();
-                    o.put("id", e.id);
-                    o.put("title", e.title == null ? "" : e.title);
-                    o.put("thumb", e.thumbnail == null ? "" : e.thumbnail);
-                    o.put("duration", e.duration);
-                    o.put("age", e.age);
-                    o.put("season", e.season);
-                    o.put("episode", e.episode);
-                    o.put("showId", showId);
-                    arr.put(o);
+            synchronized (CACHE_LOCK) {
+                try {
+                    JSONObject all = Prefs.episodeCache(c);
+                    JSONArray arr = new JSONArray();
+                    int n = Math.min(CACHE_CAP, items.size());
+                    for (int i = 0; i < n; i++) {
+                        Episode e = items.get(i);
+                        if (e == null || e.id == null || e.id.isEmpty()) continue;
+                        JSONObject o = new JSONObject();
+                        o.put("id", e.id);
+                        o.put("title", e.title == null ? "" : e.title);
+                        o.put("thumb", e.thumbnail == null ? "" : e.thumbnail);
+                        o.put("duration", e.duration);
+                        o.put("age", e.age);
+                        o.put("season", e.season);
+                        o.put("episode", e.episode);
+                        o.put("showId", showId);
+                        arr.put(o);
+                    }
+                    all.put(showId, arr);
+                    Prefs.setEpisodeCache(c, all);
+                } catch (Exception ex) {
+                    Log.w(TAG, "cache episodes", ex);
                 }
-                all.put(showId, arr);
-                Prefs.setEpisodeCache(c, all);
-            } catch (Exception ex) {
-                Log.w(TAG, "cache episodes", ex);
             }
         }
 

@@ -206,7 +206,9 @@ public class Prefs {
     }
 
     public static void setEpisodeCache(Context c, JSONObject o) {
-        get(c).edit().putString("ep_cache", o == null ? "{}" : o.toString()).apply();
+        // Результаты фонового каталога нельзя потерять при мгновенном
+        // завершении процесса: это кэш офлайн-доступности серий.
+        get(c).edit().putString("ep_cache", o == null ? "{}" : o.toString()).commit();
     }
 
     /** n > 0 — есть серии; n == 0 — пусто. Устаревшие записи игнорируем. */
