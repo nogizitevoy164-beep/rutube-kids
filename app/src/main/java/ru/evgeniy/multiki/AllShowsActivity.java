@@ -218,7 +218,13 @@ public class AllShowsActivity extends AppCompatActivity {
             name.setMaxLines(3);
             name.setMinLines(3);
             name.setTextSize(15);
-            name.setText(s.title + "\n" + ageLabel(s));
+            if ("movie_frozen".equals(s.id)) {
+                // Длинная служебная подпись раньше вытесняла возрастную
+                // отметку и превращалась в многоточие на карточке.
+                name.setText("Холодное сердце\n12+ · официальный просмотр");
+            } else {
+                name.setText(s.title + "\n" + ageLabel(s));
+            }
             if ("movie_frozen".equals(s.id)) {
                 poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 poster.setImageResource(R.drawable.poster_frozen);
