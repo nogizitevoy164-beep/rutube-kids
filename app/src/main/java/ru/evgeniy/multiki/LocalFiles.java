@@ -143,13 +143,26 @@ public class LocalFiles {
         String n = name.toLowerCase(Locale.ROOT);
         return n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".webm")
                 || n.endsWith(".3gp") || n.endsWith(".mov") || n.endsWith(".avi")
-                || n.endsWith(".m4v") || n.endsWith(".ogv") || n.endsWith(".ts");
+                || n.endsWith(".m4v") || n.endsWith(".ogv") || n.endsWith(".ts")
+                || n.endsWith(".mxf");
     }
 
     public static String titleOf(String name) {
         if (name == null) return "";
         int dot = name.lastIndexOf('.');
-        return dot > 0 ? name.substring(0, dot) : name;
+        String title = dot > 0 ? name.substring(0, dot) : name;
+        title = title.replace('_', ' ').replaceAll("\\s+", " ").trim();
+        title = title.replaceAll("(?i)\\bep(?:isode)?\\s*(\\d+)\\b", "серия $1");
+        title = title.replaceAll("(?i)\\bseason\\s*(\\d+)\\b", "сезон $1");
+        title = title.replaceAll("(?i)\\b(?:2d|3d|cinema|web|hd|full|official)\\b", " ");
+        title = title.replaceAll("\\s+", " ").replaceAll("[\\s._-]+$", "").trim();
+        // Частые названия из папки «Мультики» приводим к русскому виду,
+        // чтобы техническое имя файла не попадало на детскую главную.
+        String lower = title.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("smeshariki")) title = "Смешарики" + title.substring("smeshariki".length());
+        else if (lower.startsWith("fixiki")) title = "Фиксики" + title.substring("fixiki".length());
+        else if (lower.startsWith("masha")) title = "Маша и Медведь" + title.substring("masha".length());
+        return title.isEmpty() ? "Мультфильм" : Character.toUpperCase(title.charAt(0)) + title.substring(1);
     }
 
     public static String guessMime(String name) {

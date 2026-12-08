@@ -285,7 +285,7 @@ public class MainActivity extends AppCompatActivity {
                 // Иначе RecyclerView на короткий момент показывает предыдущий мультфильм.
                 poster.setImageResource(R.drawable.ic_local);
                 if (hero != null) {
-                    title.setText(hero.title);
+                    title.setText(displayTitle(hero));
                     if (hero.thumbnail != null && !hero.thumbnail.isEmpty()) ImageLoader.get().load(poster, hero.thumbnail);
                 } else if (!tiles.isEmpty() && tiles.get(0).poster != null && !tiles.get(0).poster.isEmpty()) {
                     title.setText(tiles.get(0).title);
@@ -294,7 +294,7 @@ public class MainActivity extends AppCompatActivity {
                     title.setText("");
                     poster.setImageResource(R.drawable.ic_local);
                 }
-                String desc = hero != null ? getString(R.string.play_now) + ". " + hero.title : getString(R.string.play_now);
+                String desc = hero != null ? getString(R.string.play_now) + ". " + displayTitle(hero) : getString(R.string.play_now);
                 v.setContentDescription(desc);
                 pressable(v, () -> { Chime.play(); playMain(); });
                 return;
@@ -326,6 +326,12 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @Override public int getItemCount() { return 2 + tiles.size(); }
+
+        private String displayTitle(Episode e) {
+            if (e == null) return "";
+            if (e.isLocal() || LocalFiles.isVideoName(e.title)) return LocalFiles.titleOf(e.title);
+            return e.title == null ? "" : e.title;
+        }
     }
 
     /** Нажатие: карточка мягко вдавливается под пальцем и пружинит обратно. */

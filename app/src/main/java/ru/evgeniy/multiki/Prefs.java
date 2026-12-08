@@ -153,13 +153,18 @@ public class Prefs {
             if (p < 3 || p >= 90) continue;
             JSONObject o = all.optJSONObject(id);
             if (o == null) continue;
+            String showId = o.optString("showId", "");
+            String title = o.optString("title", "Продолжить");
+            if ("local".equals(showId) || id.startsWith("content:") || id.startsWith("file:")) {
+                title = LocalFiles.titleOf(title);
+            }
             out.add(new Episode(
                     id,
-                    o.optString("title", "Продолжить"),
+                    title,
                     o.optString("thumb", ""),
                     (int) o.optDouble("d", 0),
                     0, 0, 0,
-                    o.optString("showId", "")));
+                    showId));
         }
         return Dedup.unique(out);
     }
