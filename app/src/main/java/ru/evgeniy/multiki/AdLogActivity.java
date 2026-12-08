@@ -52,7 +52,7 @@ public class AdLogActivity extends AppCompatActivity {
         back.setContentDescription(getString(R.string.back));
         back.setBackgroundResource(R.drawable.bg_icon_btn);
         back.setOnClickListener(v -> finish());
-        header.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        header.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
         TextView title = text("Журнал рекламы", 26, true);
         title.setPadding(14, 0, 0, 0);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
