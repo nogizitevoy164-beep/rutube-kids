@@ -138,12 +138,9 @@ public class SettingsActivity extends AppCompatActivity {
             lastVersionTap = now;
             if (++versionTaps < 5) return;
             versionTaps = 0;
-            boolean enabled = getSharedPreferences("player_options", MODE_PRIVATE).getBoolean("direct_hls", false);
             new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Настройки плеера")
-                    .setMultiChoiceItems(new String[]{"Прямой HLS по умолчанию (экспериментально)"}, new boolean[]{enabled},
-                            (dialog, which, checked) -> getSharedPreferences("player_options", MODE_PRIVATE)
-                                    .edit().putBoolean("direct_hls", checked).apply())
+                    .setTitle("Диагностика плеера")
+                    .setMessage("Rutube-выпуски открываются через официальный плеер. Без рекламы доступны локальные видео и материалы со свободной лицензией; сторонние рекламные вставки приложение не скрывает и не обходит.")
                     .setPositiveButton("Готово", null).show();
         });
         int at = parentGroup.indexOfChild(tap);
