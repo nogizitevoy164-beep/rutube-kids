@@ -66,10 +66,6 @@
         android:textColor="@color/text"
         android:textSize="16sp"
         app:cornerRadius="18dp"
-        app:icon="@drawable/ic_piano"
-        app:iconGravity="textStart"
-        app:iconPadding="10dp"
-        app:iconSize="24dp"
         app:strokeColor="@color/line"
         app:strokeWidth="1dp" />
 
