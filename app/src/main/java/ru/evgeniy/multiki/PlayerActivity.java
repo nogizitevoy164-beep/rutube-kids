@@ -1117,7 +1117,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 // Rutube может прислать buffering и продолжить воспроизведение
                 // без отдельного события ready/play. Сам факт продвижения
                 // времени означает, что техническую плашку пора убрать.
-                setPlayerStatus("", false);
+                if (PlayerStatusPolicy.clearBufferingOnProgress(false, d.has("time"))) {
+                    setPlayerStatus("", false);
+                }
                 if (d.has("duration")) {
                     double nd = d.optDouble("duration", 0);
                     if (PlayerResumePolicy.shouldAcceptDuration(false, nd, duration, pendingSeek)) {
