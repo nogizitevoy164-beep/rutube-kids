@@ -34,14 +34,24 @@ public class MainActivity extends AppCompatActivity {
     private ImageView playPoster;
     private String lastRenderKey;
     private Boolean lastOffline;
+    private Boolean lastNightPalette;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // AppCompatDelegate меняет режим не на всех старых конфигурациях
+        // одинаково. Назначаем тему до создания окна, чтобы переключатель
+        // «Спокойной ночи» был виден сразу после возврата из кабинета.
+        boolean nightPalette = Prefs.nightPalette(this);
+        setTheme(nightPalette ? R.style.Theme_Multiki_Night : R.style.Theme_Multiki);
+        getDelegate().setLocalNightMode(nightPalette
+                ? androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                : androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
         SunTheme.sync(this);
         setContentView(R.layout.activity_main);
         SunTheme.apply(this);
         catalog = Catalog.load(this);
+        lastNightPalette = SunTheme.nightPalette(this);
         hidden.addAll(Prefs.knownEmptyShows(this));
         ChildChrome.bind(this, ChildChrome.HOME);
         View retry = findViewById(R.id.btn_offline_retry);
@@ -62,6 +72,16 @@ public class MainActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        boolean night = SunTheme.nightPalette(this);
+        // Родительский кабинет меняет тему у уже существующей MainActivity.
+        // Без пересоздания старая палитра оставалась на экране до следующего
+        // полного запуска приложения.
+        if (lastNightPalette != null && lastNightPalette != night) {
+            lastNightPalette = night;
+            recreate();
+            return;
+        }
+        lastNightPalette = night;
         SunTheme.apply(this);
         showOffline(!Connectivity.online(this));
         // Возврат из плеера/настроек не должен заново собирать и перерисовывать

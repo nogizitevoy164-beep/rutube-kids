@@ -2,30 +2,30 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="6dp"
     android:background="@drawable/bg_parent_row"
     android:gravity="center_vertical"
-    android:minHeight="72dp"
+    android:minHeight="60dp"
     android:orientation="horizontal"
     android:paddingLeft="14dp"
-    android:paddingTop="12dp"
+    android:paddingTop="8dp"
     android:paddingRight="14dp"
-    android:paddingBottom="12dp">
+    android:paddingBottom="8dp">
 
     <TextView
         android:id="@+id/icon"
         style="@style/Multiki.Symbol"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
         android:background="@drawable/bg_parent_icon"
         android:gravity="center"
         android:textColor="@color/parent_accent"
-        android:textSize="24sp" />
+        android:textSize="21sp" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/nunito_extrabold"
             android:textColor="@color/parent_ink"
-            android:textSize="18sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:id="@+id/row_sub"
@@ -43,14 +43,14 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/nunito_semibold"
             android:textColor="@color/muted"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/row_switch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
+        android:minHeight="42dp"
         android:visibility="gone" />
 
     <TextView
