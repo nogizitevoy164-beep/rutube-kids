@@ -54,7 +54,10 @@ public final class KidSoundEngine implements AutoCloseable {
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build();
-            int buffer = Math.max(min * 2, SAMPLE_RATE / 3);
+            // Треть секунды давала заметную задержку после тапа. Держим
+            // небольшой запас относительно системного минимума, но не
+            // резервируем длинную очередь PCM перед детским звуком.
+            int buffer = Math.max(min * 2, SAMPLE_RATE / 10);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 track = new AudioTrack.Builder()
                         .setAudioAttributes(attrs)
