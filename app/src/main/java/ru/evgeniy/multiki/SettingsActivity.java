@@ -138,9 +138,14 @@ public class SettingsActivity extends AppCompatActivity {
             lastVersionTap = now;
             if (++versionTaps < 5) return;
             versionTaps = 0;
+            boolean adsFree = Prefs.adsFreeOnly(this);
             new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Диагностика плеера")
-                    .setMessage("Rutube-выпуски открываются через официальный плеер. Без рекламы доступны локальные видео и материалы со свободной лицензией; сторонние рекламные вставки приложение не скрывает и не обходит.")
+                    .setTitle("Скрытые настройки плеера")
+                    .setMultiChoiceItems(
+                            new String[]{"По умолчанию только локальные и свободные видео"},
+                            new boolean[]{adsFree},
+                            (dialog, which, checked) -> Prefs.setAdsFreeOnly(this, checked))
+                    .setMessage("Rutube-выпуски открываются через официальный плеер. Приложение не скрывает и не обходит рекламные вставки; режим без рекламы использует только источники без рекламы.")
                     .setPositiveButton("Готово", null).show();
         });
         int at = parentGroup.indexOfChild(tap);
