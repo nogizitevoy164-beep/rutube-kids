@@ -17,7 +17,7 @@
         <ImageView
             android:id="@+id/poster"
             android:layout_width="match_parent"
-            android:layout_height="190dp"
+            android:layout_height="156dp"
             android:background="#FFE1C2"
             android:contentDescription="@null"
             android:scaleType="centerCrop"
@@ -37,7 +37,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:maxLines="3"
+            android:maxLines="2"
             android:ellipsize="end"
             android:textColor="@color/muted"
             android:textSize="14sp" />
@@ -47,10 +47,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:maxLines="3"
+            android:maxLines="2"
             android:ellipsize="end"
             android:textColor="@color/text"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/note"
@@ -58,7 +58,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:textColor="@color/muted"
-            android:textSize="14sp" />
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textSize="13sp" />
 
         <Button
             android:id="@+id/btn_download"

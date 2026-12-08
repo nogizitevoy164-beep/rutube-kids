@@ -158,6 +158,11 @@ public class FreeCatalogActivity extends AppCompatActivity {
             h.meta.setText(f.year + " · " + f.language + " · " + AgeBand.shortLabel(f.ageBand)
                     + (size.isEmpty() ? "" : " · " + size));
             h.license.setText(f.license + " · " + f.sourceName + "\n" + f.attribution);
+            h.license.setOnClickListener(v -> new AlertDialog.Builder(FreeCatalogActivity.this)
+                    .setTitle(f.title)
+                    .setMessage(f.license + "\n\n" + f.attribution + "\n\nИсточник:\n" + f.sourcePage)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show());
             h.note.setText(f.note);
             ImageLoader.get().load(h.poster, f.poster);
             boolean have = LegalDownloads.isDownloaded(f);
