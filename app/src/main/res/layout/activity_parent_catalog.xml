@@ -43,7 +43,7 @@
                 android:id="@+id/subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="@string/parent_catalog_subtitle"
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
@@ -58,7 +58,8 @@
             android:focusable="true"
             android:gravity="center"
             android:text="☀"
-            android:textSize="32sp" />
+            android:textSize="32sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/btn_creations"
@@ -69,7 +70,8 @@
             android:focusable="true"
             android:gravity="center"
             android:text="🎨"
-            android:textSize="32sp" />
+            android:textSize="32sp"
+            android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/btn_garden"
@@ -79,7 +81,8 @@
             android:contentDescription="@string/garden_open"
             android:padding="10dp"
             android:src="@drawable/ic_garden"
-            android:tint="@color/text" />
+            android:tint="@color/text"
+            android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/btn_settings"

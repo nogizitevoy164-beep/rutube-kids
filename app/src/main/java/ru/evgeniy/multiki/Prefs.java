@@ -181,7 +181,8 @@ public class Prefs {
             if (o == null) continue;
             String showId = o.optString("showId", "");
             String title = o.optString("title", "Продолжить");
-            if ("local".equals(showId) || id.startsWith("content:") || id.startsWith("file:")) {
+            if ("local".equals(showId) || id.startsWith("content:") || id.startsWith("file:")
+                    || LocalFiles.isVideoName(title)) {
                 title = LocalFiles.titleOf(title);
             }
             out.add(new Episode(
