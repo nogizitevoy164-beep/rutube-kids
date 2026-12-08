@@ -386,6 +386,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
         @Override public void onBindViewHolder(@NonNull CH h, int position) {
             if (row.isEpisodes()) {
                 Episode e = row.episodes.get(position);
+                if (h.allow != null) h.allow.setVisibility(View.GONE);
                 h.name.setText(e.title);
                 if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(h.poster, e.thumbnail);
                 else {
@@ -417,6 +418,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
             h.itemView.setOnClickListener(v -> openShow(s));
             if ("garden".equals(s.type) || "local".equals(s.type) || "free".equals(s.type) || "collection".equals(s.type)) {
                 if (h.fav != null) h.fav.setVisibility(View.GONE);
+                if (h.allow != null) h.allow.setVisibility(View.GONE);
             } else {
                 bindFav(h, s.id, "show", s.title, s.poster, s.id);
                 bindAllow(h, s.id);

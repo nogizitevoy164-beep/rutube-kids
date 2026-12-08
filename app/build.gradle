@@ -23,8 +23,8 @@ android {
         applicationId "ru.evgeniy.multiki"
         minSdk 24
         targetSdk 34
-        versionCode 131
-        versionName "2.15.0"
+        versionCode 132
+        versionName "2.15.1"
         resConfigs "ru"
     }
     signingConfigs {
