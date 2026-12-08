@@ -66,6 +66,11 @@ public class MainActivity extends AppCompatActivity {
             @Override public int getSpanSize(int position) { return position < 2 ? 2 : 1; }
         });
         grid.setLayoutManager(glm);
+        // Каталог обновляется только при реальном изменении данных. Если
+        // обновление всё же произошло, стандартный ItemAnimator не должен
+        // сдвигать карточки и создавать эффект «прыжка» на детском экране.
+        grid.setItemAnimator(null);
+        grid.setHasFixedSize(true);
         adapter = new TilesAdapter();
         grid.setAdapter(adapter);
         handleDebugIntent(getIntent());
