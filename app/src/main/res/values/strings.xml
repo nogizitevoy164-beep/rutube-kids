@@ -164,6 +164,7 @@
     <string name="offline_text">Показываем сохранённый каталог. Новые серии появятся после подключения.</string>
     <string name="offline_retry">Попробовать</string>
     <string name="offline_cached_episodes">Сохранённые серии доступны без сети</string>
+    <string name="official_movies_button">Фильмы · официальный просмотр</string>
     <string name="garden_empty_title">Пока пусто</string>
     <string name="garden_empty_text">Выбери мультфильм — он появится на карте приключений. Нажми «+», чтобы добавить ещё.</string>
     <string name="garden_to_heroes">Выбрать мультфильм</string>
