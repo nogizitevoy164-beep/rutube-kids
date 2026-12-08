@@ -249,16 +249,30 @@ public class ParentCatalogActivity extends AppCompatActivity {
         h.allow.setVisibility(View.VISIBLE);
         boolean allowed = Prefs.isShowAllowed(this, id);
         h.allow.setAlpha(allowed ? 1f : 0.35f);
+        h.allow.setImageResource(allowed ? R.drawable.ic_check : R.drawable.ic_lock);
         h.allow.setContentDescription(allowed ? "Разрешено ребёнку" : "Запрещено ребёнку");
         h.allow.setOnClickListener(v -> ParentGate.ask(this, () -> {
-            Prefs.setShowAllowed(this, id, !Prefs.whitelistConfigured(this) || !Prefs.isShowAllowed(this, id));
-            h.allow.setAlpha(Prefs.isShowAllowed(this, id) ? 1f : 0.35f);
+            if (!Prefs.whitelistConfigured(this)) {
+                Set<String> all = new HashSet<>();
+                for (ShowItem s : catalog.shows) if (s != null && s.id != null) all.add(s.id);
+                Prefs.setAllowedShows(this, WhitelistPolicy.configureByDenying(all, id));
+            } else {
+                Prefs.setShowAllowed(this, id, !Prefs.isShowAllowed(this, id));
+            }
+            boolean nowAllowed = Prefs.isShowAllowed(this, id);
+            h.allow.setAlpha(nowAllowed ? 1f : 0.35f);
+            h.allow.setImageResource(nowAllowed ? R.drawable.ic_check : R.drawable.ic_lock);
             refresh();
         }));
         h.allow.setOnLongClickListener(v -> {
             ParentGate.ask(this, () -> {
-                Prefs.setShowAllowed(this, id, false);
+                if (!Prefs.whitelistConfigured(this)) {
+                    Set<String> all = new HashSet<>();
+                    for (ShowItem s : catalog.shows) if (s != null && s.id != null) all.add(s.id);
+                    Prefs.setAllowedShows(this, WhitelistPolicy.configureByDenying(all, id));
+                } else Prefs.setShowAllowed(this, id, false);
                 h.allow.setAlpha(0.35f);
+                h.allow.setImageResource(R.drawable.ic_lock);
                 refresh();
             });
             return true;
@@ -434,7 +448,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
             final TextView name;
             final ProgressBar progress;
             final View fav;
-            final View allow;
+            final ImageView allow;
             CH(View v) {
                 super(v);
                 poster = v.findViewById(R.id.poster);

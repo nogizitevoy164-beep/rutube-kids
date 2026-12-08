@@ -82,6 +82,12 @@ public class Prefs {
         get(c).edit().putStringSet("allowed_shows", ids).commit();
     }
 
+    public static void setAllowedShows(Context c, Set<String> ids) {
+        Set<String> safe = new HashSet<>();
+        if (ids != null) for (String id : ids) if (id != null && !id.isEmpty()) safe.add(id);
+        get(c).edit().putStringSet("allowed_shows", safe).commit();
+    }
+
     public static JSONObject progress(Context c) {
         try {
             return new JSONObject(get(c).getString("progress", "{}"));

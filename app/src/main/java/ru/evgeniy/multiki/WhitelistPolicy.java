@@ -19,4 +19,11 @@ public final class WhitelistPolicy {
     public static Set<String> copy(Set<String> ids) {
         return ids == null ? new HashSet<>() : new HashSet<>(ids);
     }
+
+    /** При первом запрете сохраняем остальные пункты разрешёнными. */
+    public static Set<String> configureByDenying(Set<String> allIds, String deniedId) {
+        Set<String> out = copy(allIds);
+        if (deniedId != null) out.remove(deniedId);
+        return out;
+    }
 }

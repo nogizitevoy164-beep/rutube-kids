@@ -29,4 +29,13 @@ public class WhitelistPolicyTest {
         copy.add("show-b");
         assertFalse(original.contains("show-b"));
     }
+
+    @Test public void firstDenyKeepsAllOtherShowsAllowed() {
+        Set<String> all = new HashSet<>();
+        all.add("show-a");
+        all.add("show-b");
+        Set<String> configured = WhitelistPolicy.configureByDenying(all, "show-a");
+        assertFalse(configured.contains("show-a"));
+        assertTrue(configured.contains("show-b"));
+    }
 }
