@@ -104,16 +104,23 @@ public class AdLogActivity extends AppCompatActivity {
     }
 
     private void addRow(AdImpression i) {
-        String show = i.show == null ? "Видео без названия" : safe(i.show.episodeTitle, safe(i.show.showTitle, "Видео"));
+        String show = displayShow(i);
         String line = formatDate(i) + "\n"
-                + "\n" + show
+                + show
                 + "\n" + safe(i.brand, safe(i.advertiser, "Рекламодатель не определён"))
                 + "  •  " + safe(i.duration, "длительность неизвестна");
-        TextView row = text(line, 15, false);
-        row.setPadding(14, 12, 14, 12);
+        TextView row = text(line, 14, false);
+        row.setPadding(14, 10, 14, 10);
         row.setBackgroundResource(R.drawable.bg_parent_row);
         row.setOnClickListener(v -> details(i));
         list.addView(row);
+    }
+
+    private static String displayShow(AdImpression i) {
+        if (i == null || i.show == null) return "Видео без названия";
+        String title = safe(i.show.episodeTitle, safe(i.show.showTitle, "Видео"));
+        if (LocalFiles.isVideoName(title)) return LocalFiles.titleOf(title);
+        return title;
     }
 
     private void details(AdImpression i) {
