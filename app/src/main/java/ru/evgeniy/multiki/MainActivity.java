@@ -226,6 +226,9 @@ public class MainActivity extends AppCompatActivity {
         // В офлайне не заменяем рабочий кэш пустыми результатами и не создаём
         // лишних сетевых задач при каждом входе на главный экран.
         if (!Connectivity.online(this)) return;
+        // Проверка каналов имеет TTL в Prefs. Пока все записи свежие, повторный
+        // вход не должен запускать фоновые запросы и менять раскладку карточек.
+        if (Prefs.catalogProbeFresh(this, catalog.shows)) return;
         final Set<String> official = catalog.officialChannelIds();
         final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
         if (catalog.shows.isEmpty()) return;

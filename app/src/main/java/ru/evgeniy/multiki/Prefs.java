@@ -253,6 +253,19 @@ public class Prefs {
         return out;
     }
 
+    /**
+     * Все записи проверки каталога ещё свежие. Это не запрещает ручное
+     * обновление: метод нужен только для того, чтобы каждый вход на главную
+     * не запускал одинаковые сетевые запросы и не менял карточки на глазах.
+     */
+    public static boolean catalogProbeFresh(Context c, java.util.List<ShowItem> shows) {
+        if (shows == null || shows.isEmpty()) return true;
+        for (ShowItem s : shows) {
+            if (s == null || cachedHasVideos(c, s.id) == null) return false;
+        }
+        return true;
+    }
+
 
     public static boolean ttsEnabled(Context c) {
         return get(c).getBoolean("tts", true);
