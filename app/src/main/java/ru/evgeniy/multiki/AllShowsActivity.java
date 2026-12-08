@@ -34,7 +34,7 @@ public class AllShowsActivity extends AppCompatActivity {
     private final List<ShowItem> items = new ArrayList<>();
     private final List<ShowItem> allItems = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
-            new ShowItem("movie_frozen", "Холодное сердце — полный фильм", "movie",
+            new ShowItem("movie_frozen", "Холодное сердце · официальный просмотр", "movie",
                     "55ba95d015ac6cff13caf235157de1c8", "", "OFFICIAL", 12, true, "", "", "7-12")
     );
     private String selectedBand = "";
@@ -240,7 +240,7 @@ public class AllShowsActivity extends AppCompatActivity {
                         ParentGate.ask(AllShowsActivity.this, () -> {
                             new androidx.appcompat.app.AlertDialog.Builder(AllShowsActivity.this)
                                     .setTitle("Холодное сердце · 12+")
-                                    .setMessage("Это полнометражный фильм. Он откроется на официальной странице правообладателя, вне приложения.")
+                                    .setMessage("Это официальный внешний просмотр. Фильм откроется на странице правообладателя вне приложения; доступность и условия просмотра определяет правообладатель.")
                                     .setNegativeButton("Отмена", null)
                                     .setPositiveButton("Открыть официальный просмотр", (d, w) -> {
                                         try {
