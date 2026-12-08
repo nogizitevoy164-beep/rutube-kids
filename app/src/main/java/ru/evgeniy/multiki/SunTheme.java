@@ -29,7 +29,17 @@ public final class SunTheme {
 
     public static void apply(Activity a) {
         if (a == null) return;
+        boolean night = nightPalette(a);
+        int want = night
+                ? AppCompatDelegate.MODE_NIGHT_YES
+                : AppCompatDelegate.MODE_NIGHT_NO;
         sync(a);
+        // Глобального режима недостаточно для Activity, уже созданной до
+        // переключателя. Локальный делегат гарантирует обновление окна после
+        // возврата из кабинета родителя.
+        if (a instanceof androidx.appcompat.app.AppCompatActivity) {
+            ((androidx.appcompat.app.AppCompatActivity) a).getDelegate().setLocalNightMode(want);
+        }
         NightMode.apply(a);
     }
 }
