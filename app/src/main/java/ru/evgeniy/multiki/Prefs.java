@@ -62,6 +62,26 @@ public class Prefs {
         get(c).edit().remove("watched").remove("progress").apply();
     }
 
+    /** Белый список родителя. Пустой список = режим без ограничений. */
+    public static Set<String> allowedShows(Context c) {
+        return new HashSet<>(get(c).getStringSet("allowed_shows", new HashSet<>()));
+    }
+
+    public static boolean whitelistConfigured(Context c) {
+        return get(c).contains("allowed_shows") && !allowedShows(c).isEmpty();
+    }
+
+    public static boolean isShowAllowed(Context c, String id) {
+        return !whitelistConfigured(c) || (id != null && allowedShows(c).contains(id));
+    }
+
+    public static void setShowAllowed(Context c, String id, boolean allowed) {
+        if (id == null || id.isEmpty()) return;
+        Set<String> ids = allowedShows(c);
+        if (allowed) ids.add(id); else ids.remove(id);
+        get(c).edit().putStringSet("allowed_shows", ids).commit();
+    }
+
     public static JSONObject progress(Context c) {
         try {
             return new JSONObject(get(c).getString("progress", "{}"));

@@ -37,6 +37,18 @@
                 android:src="@drawable/ic_garden"
                 android:tint="@color/accent_dark" />
 
+            <ImageButton
+                android:id="@+id/btn_allow"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_gravity="top|start"
+                android:background="@drawable/bg_chip"
+                android:contentDescription="Разрешение для ребёнка"
+                android:padding="9dp"
+                android:src="@drawable/ic_check"
+                android:tint="@color/accent_dark"
+                android:visibility="gone" />
+
             <ProgressBar
                 android:id="@+id/progress"
                 style="?android:attr/progressBarStyleHorizontal"

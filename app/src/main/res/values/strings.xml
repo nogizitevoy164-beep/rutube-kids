@@ -141,8 +141,8 @@
     <string name="care_breaks_title">Паузы с заданиями после серий</string>
     <string name="care_breaks_explain">Вопросы об эмоциях, зарядка и поделка после 1–2 серий. По умолчанию выключено.</string>
 
-    <string name="parent_catalog_title">Белый список</string>
-    <string name="parent_catalog_subtitle">Разрешённые мультфильмы и серии</string>
+    <string name="parent_catalog_title">Разрешённые мультики</string>
+    <string name="parent_catalog_subtitle">Галочка — можно смотреть ребёнку · пустой список — без ограничений</string>
     <string name="parent_cabinet">Взрослым</string>
     <string name="parent_cabinet_sub">Кабинет родителя</string>
     <string name="night_title">Спокойной ночи</string>
@@ -152,8 +152,8 @@
     <string name="timer_row_on">Остановить через %d минут</string>
     <string name="eye_row">Разминка для глаз</string>
     <string name="eye_row_off">Напоминание родителю</string>
-    <string name="whitelist_row">Белый список</string>
-    <string name="whitelist_row_sub">Только выбранные сериалы</string>
+    <string name="whitelist_row">Разрешённые мультики</string>
+    <string name="whitelist_row_sub">Выберите, что ребёнку можно смотреть</string>
     <string name="about_row">О приложении</string>
     <string name="about_row_sub">Мультики · версия установлена на устройстве</string>
     <string name="offline_title">Офлайн-режим</string>

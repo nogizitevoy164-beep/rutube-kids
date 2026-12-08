@@ -242,6 +242,27 @@ public class ParentCatalogActivity extends AppCompatActivity {
         });
     }
 
+    private void bindAllow(CardsAdapter.CH h, String id) {
+        if (h.allow == null) return;
+        h.allow.setVisibility(View.VISIBLE);
+        boolean allowed = Prefs.isShowAllowed(this, id);
+        h.allow.setAlpha(allowed ? 1f : 0.35f);
+        h.allow.setContentDescription(allowed ? "Разрешено ребёнку" : "Запрещено ребёнку");
+        h.allow.setOnClickListener(v -> ParentGate.ask(this, () -> {
+            Prefs.setShowAllowed(this, id, !Prefs.whitelistConfigured(this) || !Prefs.isShowAllowed(this, id));
+            h.allow.setAlpha(Prefs.isShowAllowed(this, id) ? 1f : 0.35f);
+            refresh();
+        }));
+        h.allow.setOnLongClickListener(v -> {
+            ParentGate.ask(this, () -> {
+                Prefs.setShowAllowed(this, id, false);
+                h.allow.setAlpha(0.35f);
+                refresh();
+            });
+            return true;
+        });
+    }
+
     private ShowItem topicTile(String topic, String title, String band) {
         return new ShowItem("col_" + topic, title, "collection", "", "", "", 0, true, "", "", band);
     }
@@ -398,6 +419,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
                 if (h.fav != null) h.fav.setVisibility(View.GONE);
             } else {
                 bindFav(h, s.id, "show", s.title, s.poster, s.id);
+                bindAllow(h, s.id);
             }
         }
         @Override public int getItemCount() {
@@ -408,12 +430,14 @@ public class ParentCatalogActivity extends AppCompatActivity {
             final TextView name;
             final ProgressBar progress;
             final View fav;
+            final View allow;
             CH(View v) {
                 super(v);
                 poster = v.findViewById(R.id.poster);
                 name = v.findViewById(R.id.name);
                 progress = v.findViewById(R.id.progress);
                 fav = v.findViewById(R.id.btn_fav);
+                allow = v.findViewById(R.id.btn_allow);
             }
         }
     }

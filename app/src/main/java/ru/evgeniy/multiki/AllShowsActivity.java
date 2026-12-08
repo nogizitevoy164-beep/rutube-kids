@@ -139,6 +139,7 @@ public class AllShowsActivity extends AppCompatActivity {
         Catalog c = Catalog.load(this);
         for (ShowItem s : c.shows) {
             if (s == null || s.id == null) continue;
+            if (!Prefs.isShowAllowed(this, s.id)) continue;
             if (Prefs.knownEmptyShows(this).contains(s.id)) continue;
             if (s.age > c.maxAge) continue;
             allItems.add(s);

@@ -113,11 +113,15 @@ public class MainActivity extends AppCompatActivity {
     private Episode hero;
 
     private void refresh() {
+        java.util.Set<String> childHidden = new java.util.HashSet<>(hidden);
+        if (Prefs.whitelistConfigured(this)) {
+            for (ShowItem s : catalog.shows) if (!Prefs.isShowAllowed(this, s.id)) childHidden.add(s.id);
+        }
         List<ShowItem> nextTiles = new ArrayList<>();
-        for (ShowItem s : HomePlay.tiles(this, catalog, hidden)) {
+        for (ShowItem s : HomePlay.tiles(this, catalog, childHidden)) {
             if (s != null && !"garden".equals(s.type)) nextTiles.add(s);
         }
-        Episode nextHero = HomePlay.playTarget(this, catalog, hidden);
+        Episode nextHero = HomePlay.playTarget(this, catalog, childHidden);
         StringBuilder key = new StringBuilder();
         if (nextHero != null) {
             key.append(nextHero.id).append('|')
