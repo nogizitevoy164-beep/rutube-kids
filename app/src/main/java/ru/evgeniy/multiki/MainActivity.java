@@ -122,10 +122,7 @@ public class MainActivity extends AppCompatActivity {
     private Episode hero;
 
     private void refresh() {
-        java.util.Set<String> childHidden = new java.util.HashSet<>(hidden);
-        if (Prefs.whitelistConfigured(this)) {
-            for (ShowItem s : catalog.shows) if (!Prefs.isShowAllowed(this, s.id)) childHidden.add(s.id);
-        }
+        java.util.Set<String> childHidden = effectiveHidden();
         List<ShowItem> nextTiles = new ArrayList<>();
         for (ShowItem s : HomePlay.tiles(this, catalog, childHidden)) {
             if (s != null && !"garden".equals(s.type)) nextTiles.add(s);
@@ -182,7 +179,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void playMain() {
-        Episode e = HomePlay.playTarget(this, catalog, hidden);
+        // Продолжение должно использовать тот же набор ограничений, что и
+        // карточки. Иначе после настройки белого списка кнопка Play могла
+        // открыть запрещённый ранее сохранённый сериал.
+        Episode e = HomePlay.playTarget(this, catalog, effectiveHidden());
         if (e != null) {
             Speaker.get(this).speak(e.title);
             openEpisode(e);
@@ -198,6 +198,16 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         Speaker.get(this).speak(getString(R.string.play_empty));
+    }
+
+    private java.util.Set<String> effectiveHidden() {
+        java.util.Set<String> out = new java.util.HashSet<>(hidden);
+        if (Prefs.whitelistConfigured(this)) {
+            for (ShowItem s : catalog.shows) {
+                if (!Prefs.isShowAllowed(this, s.id)) out.add(s.id);
+            }
+        }
+        return out;
     }
 
     private void onTile(ShowItem s) {
