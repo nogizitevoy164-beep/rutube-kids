@@ -251,7 +251,7 @@ public class GardenView extends View {
         if (orchard == null) return;
         boolean night = SunTheme.nightPalette(getContext());
         drawSky(c, w, h, night);
-        drawStorybookBackground(c, w, h);
+        drawStorybookBackground(c, w, h, night);
         float ox = offsetX();
         c.save();
         c.translate(ox, 0);
@@ -331,7 +331,7 @@ public class GardenView extends View {
         }
     }
 
-    private void drawStorybookBackground(Canvas c, int w, int h) {
+    private void drawStorybookBackground(Canvas c, int w, int h, boolean night) {
         if (storybookBackground == null) return;
         float scale = Math.max(w / (float) storybookBackground.getWidth(), h / (float) storybookBackground.getHeight());
         float dw = storybookBackground.getWidth() * scale;
@@ -339,6 +339,13 @@ public class GardenView extends View {
         float left = (w - dw) / 2f;
         float top = (h - dh) / 2f;
         c.drawBitmap(storybookBackground, null, new RectF(left, top, left + dw, top + dh), imgPaint);
+        // Иллюстрация остаётся узнаваемой, но не светит ребёнку в глаза ночью.
+        // Затемнение лежит только поверх фона, поэтому карточки и маршрут
+        // продолжают рисоваться своими контрастными цветами.
+        if (night) {
+            paint.setColor(0x66302855);
+            c.drawRect(0, 0, w, h, paint);
+        }
     }
 
     private void drawGardenLife(Canvas c, int w, int h, boolean night) {
