@@ -62,6 +62,10 @@ public class AllShowsActivity extends AppCompatActivity {
         if (back != null) back.setOnClickListener(v -> { TapFeedback.bounce(v); finish(); });
         RecyclerView grid = findViewById(R.id.grid);
         grid.setLayoutManager(new GridLayoutManager(this, 2));
+        // Поиск, фильтры и сортировка меняют набор карточек целиком. Анимация
+        // RecyclerView в этот момент сдвигает плитки и выглядит как скачок.
+        grid.setItemAnimator(null);
+        grid.setHasFixedSize(true);
         Adapter adapter = new Adapter();
         grid.setAdapter(adapter);
         reload(selectedBand);
