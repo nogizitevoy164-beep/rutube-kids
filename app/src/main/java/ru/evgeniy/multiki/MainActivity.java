@@ -149,11 +149,19 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, GardenActivity.class));
             return;
         }
+        if (!tiles.isEmpty() && ("local".equals(tiles.get(0).type) || "local".equals(tiles.get(0).id))) {
+            startActivity(new Intent(this, LocalVideosActivity.class));
+            return;
+        }
         Speaker.get(this).speak(getString(R.string.play_empty));
     }
 
     private void onTile(ShowItem s) {
         if (s == null) return;
+        if ("local".equals(s.type) || "local".equals(s.id)) {
+            startActivity(new Intent(this, LocalVideosActivity.class));
+            return;
+        }
         if ("garden".equals(s.type) || "garden".equals(s.id)) {
             Speaker.get(this).speak(getString(R.string.garden_open));
             startActivity(new Intent(this, GardenActivity.class));
