@@ -157,7 +157,9 @@ public class FreeCatalogActivity extends AppCompatActivity {
             String size = f.bytes > 0 ? String.format(Locale.US, "%.0f МБ", f.bytes / 1_000_000.0) : "";
             h.meta.setText(f.year + " · " + f.language + " · " + AgeBand.shortLabel(f.ageBand)
                     + (size.isEmpty() ? "" : " · " + size));
-            h.license.setText(f.license + " · " + f.sourceName + "\n" + f.attribution);
+            // На карточке оставляем только ориентир; полная атрибуция и
+            // ссылка открываются отдельным диалогом по нажатию.
+            h.license.setText(f.license + " · " + f.sourceName);
             h.license.setOnClickListener(v -> new AlertDialog.Builder(FreeCatalogActivity.this)
                     .setTitle(f.title)
                     .setMessage(f.license + "\n\n" + f.attribution + "\n\nИсточник:\n" + f.sourcePage)
