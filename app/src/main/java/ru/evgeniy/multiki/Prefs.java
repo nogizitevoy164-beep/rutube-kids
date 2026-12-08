@@ -297,7 +297,9 @@ public class Prefs {
     }
 
     public static void setNightMode(Context c, boolean v) {
-        get(c).edit().putBoolean("night_mode", v).apply();
+        // Это настройка безопасности и режима ребёнка: она должна пережить
+        // немедленное закрытие процесса после переключения.
+        get(c).edit().putBoolean("night_mode", v).commit();
     }
 
     public static boolean nightPalette(Context c) {
@@ -305,7 +307,7 @@ public class Prefs {
     }
 
     public static void setNightPalette(Context c, boolean v) {
-        get(c).edit().putBoolean("night_palette", v).apply();
+        get(c).edit().putBoolean("night_palette", v).commit();
     }
 
     public static int nightFromHour(Context c) {

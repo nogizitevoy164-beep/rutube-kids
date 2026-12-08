@@ -56,10 +56,13 @@ public class ParentHubActivity extends AppCompatActivity {
         View night = inflateRow(rows, R.string.sym_night, R.string.night_title, R.string.night_explain, true, false);
         SwitchCompat nightSw = night.findViewById(R.id.row_switch);
         nightSw.setChecked(Prefs.nightPalette(this));
-        nightSw.setOnCheckedChangeListener((b, on) -> {
+        // Не используем OnCheckedChangeListener: AppCompat может вызвать его
+        // повторно во время пересоздания темы. Источник истины — Prefs, а
+        // одно нажатие делает ровно одно переключение.
+        nightSw.setOnClickListener(v -> {
+            boolean on = !Prefs.nightPalette(this);
             Prefs.setNightPalette(this, on);
             Prefs.setNightMode(this, on);
-            SunTheme.sync(this);
             android.widget.Toast.makeText(this,
                     on ? "Спокойная тема включена" : "Спокойная тема выключена",
                     android.widget.Toast.LENGTH_SHORT).show();

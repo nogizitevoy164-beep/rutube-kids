@@ -13,9 +13,9 @@
     <color name="tree_soft">#243A30</color>
     <color name="make">#CBA3E8</color>
     <color name="make_soft">#3A2A50</color>
-    <color name="parent_bg">#F3EFE7</color>
-    <color name="parent_ink">#2C2A28</color>
-    <color name="parent_accent">#345C4A</color>
-    <color name="parent_icon_bg">#E7EEE9</color>
+    <color name="parent_bg">#17151F</color>
+    <color name="parent_ink">#F6F0E6</color>
+    <color name="parent_accent">#9AD6B3</color>
+    <color name="parent_icon_bg">#31443B</color>
     <color name="scrim">#CC1A1630</color>
 </resources>
