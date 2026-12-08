@@ -203,7 +203,10 @@ public class AllShowsActivity extends AppCompatActivity {
             TextView name = h.itemView.findViewById(R.id.name);
             h.itemView.setContentDescription(s.title);
             name.setText(s.title + "\n" + ageLabel(s));
-            if (s.poster != null && !s.poster.isEmpty()) {
+            if ("movie_frozen".equals(s.id)) {
+                poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                poster.setImageResource(R.drawable.poster_frozen);
+            } else if (s.poster != null && !s.poster.isEmpty()) {
                 poster.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 ImageLoader.get().load(poster, s.poster);
             } else {
