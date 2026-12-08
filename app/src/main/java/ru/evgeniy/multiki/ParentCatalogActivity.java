@@ -105,7 +105,9 @@ public class ParentCatalogActivity extends AppCompatActivity {
         boolean searching = q.trim().length() > 0;
         boolean adsFree = Prefs.adsFreeOnly(this);
         String band = Prefs.childAgeBand(this);
-        title.setText(adsFree ? R.string.ads_free_title : (searching ? R.string.app_name : R.string.for_you));
+        // Это родительский экран, поэтому он не должен превращаться в детскую
+        // главную при каждом обновлении каталога.
+        title.setText(searching ? R.string.search_results : R.string.parent_catalog_title);
 
         List<Row> rows = new ArrayList<>();
         if (searching) {
