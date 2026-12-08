@@ -49,6 +49,7 @@ public final class HomePlay {
         for (ShowItem s : catalog.shows) {
             if (s == null || s.id == null) continue;
             if (hidden != null && hidden.contains(s.id)) continue;
+            if (!Prefs.isShowAllowed(c, s.id)) continue;
             if ("local".equals(s.type) || "free".equals(s.type) || "garden".equals(s.type) || "collection".equals(s.type)) continue;
             n++;
             if (n > (onHome == null ? 0 : onHome.size())) return true;
@@ -60,6 +61,7 @@ public final class HomePlay {
         boolean adsFree = Prefs.adsFreeOnly(c);
         for (Episode e : Prefs.continueWatching(c)) {
             if (adsFree && !(e.isLocal() || "local".equals(e.showId))) continue;
+            if (!e.isLocal() && !"local".equals(e.showId) && !Prefs.isShowAllowed(c, e.showId)) continue;
             return e;
         }
         for (ShowItem s : tiles(c, catalog, hidden)) {
@@ -75,6 +77,7 @@ public final class HomePlay {
         if ("local".equals(s.type) || "free".equals(s.type) || "garden".equals(s.type) || "collection".equals(s.type)) {
             return null;
         }
+        if (!Prefs.isShowAllowed(c, s.id)) return null;
         for (Episode e : Prefs.continueWatching(c)) {
             if (s.id != null && s.id.equals(e.showId)) return e;
         }

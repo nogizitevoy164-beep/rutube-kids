@@ -145,7 +145,7 @@ public class MainActivity extends AppCompatActivity {
         if (changed && adapter != null) adapter.notifyDataSetChanged();
         View more = findViewById(R.id.btn_more_shows);
         if (more != null) {
-            boolean show = HomePlay.hasMore(this, catalog, hidden, tiles);
+            boolean show = HomePlay.hasMore(this, catalog, childHidden, tiles);
             more.setVisibility(show ? View.VISIBLE : View.GONE);
             more.setOnClickListener(v -> {
                 TapFeedback.bounce(v);
