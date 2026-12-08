@@ -20,6 +20,19 @@ Android-приложение с подборками мультфильмов, �
 ./gradlew.bat :adlog:test :app:testDebugUnitTest
 ```
 
+На Windows Gradle test worker может не стартовать, если `GRADLE_USER_HOME`
+находится в пути с кириллицей: появляется ошибка `GradleWorkerMain`.
+В таком случае укажите ASCII-путь для кэша Gradle и повторите тесты:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
+$env:GRADLE_USER_HOME = 'C:\gradle-home-rutube'
+./gradlew.bat :app:testReleaseUnitTest
+```
+
+В CI используйте ASCII workspace/cache path. Это ограничение окружения
+Gradle на Windows, а не требование приложения.
+
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
 Без приватного ключа debug-сборка использует стандартный отладочный ключ Android. Для release задайте собственный `keystore/keystore.properties` с полями `storeFile`, `storePassword`, `keyAlias`, `keyPassword`; ключи и пароли не публикуются.
 
