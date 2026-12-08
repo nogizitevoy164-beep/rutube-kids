@@ -189,10 +189,17 @@ public class AllShowsActivity extends AppCompatActivity {
                         // Полный фильм принадлежит правообладателю. Открываем
                         // официальный просмотр, не копируя поток в приложение.
                         ParentGate.ask(AllShowsActivity.this, () -> {
-                            try {
-                                startActivity(new Intent(Intent.ACTION_VIEW,
-                                        Uri.parse("https://wink.ru/movies/kholodnoe-serdtse-year-2013-74292626")));
-                            } catch (Exception ignored) {}
+                            new androidx.appcompat.app.AlertDialog.Builder(AllShowsActivity.this)
+                                    .setTitle("Холодное сердце · 12+")
+                                    .setMessage("Это полнометражный фильм. Он откроется на официальной странице правообладателя, вне приложения.")
+                                    .setNegativeButton("Отмена", null)
+                                    .setPositiveButton("Открыть официальный просмотр", (d, w) -> {
+                                        try {
+                                            startActivity(new Intent(Intent.ACTION_VIEW,
+                                                    Uri.parse("https://wink.ru/movies/kholodnoe-serdtse-year-2013-74292626")));
+                                        } catch (Exception ignored) {}
+                                    })
+                                    .show();
                         });
                         return;
                     }
