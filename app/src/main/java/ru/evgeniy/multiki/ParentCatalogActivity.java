@@ -108,6 +108,15 @@ public class ParentCatalogActivity extends AppCompatActivity {
         // Это родительский экран, поэтому он не должен превращаться в детскую
         // главную при каждом обновлении каталога.
         title.setText(searching ? R.string.search_results : R.string.parent_catalog_title);
+        TextView subtitle = findViewById(R.id.subtitle);
+        if (subtitle != null) {
+            if (Prefs.whitelistConfigured(this)) {
+                subtitle.setText(getString(R.string.parent_catalog_restricted,
+                        Prefs.allowedShows(this).size()));
+            } else {
+                subtitle.setText(R.string.parent_catalog_unrestricted);
+            }
+        }
 
         List<Row> rows = new ArrayList<>();
         if (searching) {

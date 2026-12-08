@@ -144,6 +144,8 @@
 
     <string name="parent_catalog_title">Разрешённые мультики</string>
     <string name="parent_catalog_subtitle">Галочка — можно смотреть ребёнку · пустой список — без ограничений</string>
+    <string name="parent_catalog_unrestricted">Ограничения выключены · ребёнку доступны все разрешённые мультики</string>
+    <string name="parent_catalog_restricted">Ограничения включены · разрешено мультфильмов: %d</string>
     <string name="parent_cabinet">Взрослым</string>
     <string name="parent_cabinet_sub">Кабинет родителя</string>
     <string name="night_title">Спокойной ночи</string>
