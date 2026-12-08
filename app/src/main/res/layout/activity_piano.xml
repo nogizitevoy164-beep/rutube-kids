@@ -16,11 +16,11 @@
 
         <ImageButton
             android:id="@+id/btn_piano_back"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="@drawable/bg_icon_btn"
             android:contentDescription="@string/back"
-            android:padding="12dp"
+            android:padding="9dp"
             android:src="@drawable/ic_back" />
 
         <TextView
@@ -96,7 +96,8 @@
                     android:layout_weight="1"
                     android:text="@string/piano_mode"
                     android:textAllCaps="false"
-                    android:textSize="14sp"
+                    android:maxLines="1"
+                    android:textSize="13sp"
                     app:cornerRadius="16dp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -107,7 +108,9 @@
                     android:layout_weight="1"
                     android:text="@string/piano_children_mode"
                     android:textAllCaps="false"
-                    android:textSize="14sp"
+                    android:maxLines="2"
+                    android:gravity="center"
+                    android:textSize="12sp"
                     app:cornerRadius="16dp" />
             </LinearLayout>
 
