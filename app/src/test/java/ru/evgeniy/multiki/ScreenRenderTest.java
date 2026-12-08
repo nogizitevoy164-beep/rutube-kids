@@ -139,7 +139,9 @@ public class ScreenRenderTest {
             View offline = a.findViewById(R.id.offline);
             View tiles = a.findViewById(R.id.tiles);
             if (offline != null) offline.setVisibility(View.VISIBLE);
-            if (tiles != null) tiles.setVisibility(View.INVISIBLE);
+            // Офлайн-сообщение не должно скрывать локальный каталог: ребёнок
+            // продолжает видеть уже сохранённые карточки и может открыть их.
+            if (tiles != null) tiles.setVisibility(View.VISIBLE);
         };
         snap(name);
     }
