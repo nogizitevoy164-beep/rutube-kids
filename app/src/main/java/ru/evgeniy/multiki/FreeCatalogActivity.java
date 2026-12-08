@@ -69,6 +69,9 @@ public class FreeCatalogActivity extends AppCompatActivity {
         RecyclerView list = findViewById(R.id.list);
         emptySources = findViewById(R.id.empty_sources);
         list.setLayoutManager(new LinearLayoutManager(this));
+        // Фильтры и поиск полностью пересобирают выдачу. Без анимации
+        // карточки не скачут и не перекрывают кнопку «Скачать».
+        list.setItemAnimator(null);
         adapter = new Adapter();
         list.setAdapter(adapter);
         EditText search = findViewById(R.id.free_search);
