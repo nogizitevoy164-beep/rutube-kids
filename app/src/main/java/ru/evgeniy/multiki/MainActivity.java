@@ -307,7 +307,6 @@ public class MainActivity extends AppCompatActivity {
                 v.setContentDescription(getString(R.string.more_shows));
                 pressable(v, () -> {
                     Chime.play();
-                    Speaker.get(MainActivity.this).speak(getString(R.string.more_shows));
                     startActivity(new Intent(MainActivity.this, AllShowsActivity.class));
                 });
                 return;

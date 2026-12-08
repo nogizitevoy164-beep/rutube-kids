@@ -34,7 +34,6 @@ public final class ChildChrome {
             TapFeedback.bounce(v);
             if (tab != GARDEN) {
                 Chime.play();
-                Speaker.get(a).speak(a.getString(R.string.garden_open));
                 go(a, GardenActivity.class);
             }
         });
@@ -42,7 +41,6 @@ public final class ChildChrome {
             TapFeedback.bounce(v);
             if (tab != CREATE) {
                 Chime.play();
-                Speaker.get(a).speak(a.getString(R.string.nav_make));
                 go(a, CreationsActivity.class);
             }
         });
