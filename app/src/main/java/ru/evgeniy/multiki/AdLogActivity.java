@@ -85,6 +85,7 @@ public class AdLogActivity extends AppCompatActivity {
         }
         AdAnalytics.Summary summary = AdAnalytics.summarize(data);
         TextView analytics = text("Всего показов: " + data.size()
+                + "\nУникальных объявлений: " + summary.uniqueCreatives
                 + "\nЗавершено: " + summary.completed + " (" + summary.completionPercent() + "%)"
                 + "  •  Пропущено: " + summary.skipped
                 + "  •  Ошибок: " + summary.errors

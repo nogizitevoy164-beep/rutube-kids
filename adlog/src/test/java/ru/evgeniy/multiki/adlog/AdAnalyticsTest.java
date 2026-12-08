@@ -9,11 +9,12 @@ import static org.junit.Assert.assertEquals;
 public class AdAnalyticsTest {
     @Test public void summarizesStatusTimeAndDimensions() {
         AdImpression a = new AdImpression();
-        a.completed = true; a.durationSeconds = 12.5; a.platform = "AdFox"; a.brand = "A";
+        a.completed = true; a.durationSeconds = 12.5; a.platform = "AdFox"; a.brand = "A"; a.creativeId = "one";
         AdImpression b = new AdImpression();
-        b.skipped = true; b.error = true; b.durationSeconds = 7.5; b.platform = "AdFox"; b.advertiser = "B";
+        b.skipped = true; b.error = true; b.durationSeconds = 7.5; b.platform = "AdFox"; b.advertiser = "B"; b.creativeId = "two";
         AdAnalytics.Summary s = AdAnalytics.summarize(Arrays.asList(a, b));
         assertEquals(2, s.total);
+        assertEquals(2, s.uniqueCreatives);
         assertEquals(1, s.completed);
         assertEquals(1, s.skipped);
         assertEquals(1, s.errors);
