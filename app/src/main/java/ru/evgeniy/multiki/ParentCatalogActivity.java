@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class ParentCatalogActivity extends AppCompatActivity {
     private Catalog catalog;
@@ -166,6 +167,8 @@ public class ParentCatalogActivity extends AppCompatActivity {
 
     private void probeEmpty() {
         final Set<String> official = catalog.officialChannelIds();
+        final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
+        if (catalog.shows.isEmpty()) return;
         for (final ShowItem s : catalog.shows) {
             pool.execute(() -> {
                 try {
@@ -177,13 +180,16 @@ public class ParentCatalogActivity extends AppCompatActivity {
                         Recommend.Library.put(ParentCatalogActivity.this, s.id, tagged);
                     }
                     Prefs.setHasVideos(ParentCatalogActivity.this, s.id, n);
-                    main.post(() -> {
-                        if (n <= 0) hidden.add(s.id);
-                        else hidden.remove(s.id);
-                        refresh();
-                    });
                 } catch (Exception e) {
                     android.util.Log.w(RutubeApi.TAG, "probe " + s.id, e);
+                } finally {
+                    if (remaining.decrementAndGet() == 0) {
+                        main.post(() -> {
+                            hidden.clear();
+                            hidden.addAll(Prefs.knownEmptyShows(ParentCatalogActivity.this));
+                            refresh();
+                        });
+                    }
                 }
             });
         }
