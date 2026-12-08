@@ -99,8 +99,19 @@ public class MainActivity extends AppCompatActivity {
         }
         Episode nextHero = HomePlay.playTarget(this, catalog, hidden);
         StringBuilder key = new StringBuilder();
-        key.append(nextHero == null ? "" : nextHero.id).append('|');
-        for (ShowItem s : nextTiles) key.append(s.id).append(',');
+        if (nextHero != null) {
+            key.append(nextHero.id).append('|')
+                    .append(nextHero.title).append('|')
+                    .append(nextHero.thumbnail);
+        }
+        key.append('|');
+        for (ShowItem s : nextTiles) {
+            // ID alone is insufficient: a cached catalog can keep the same
+            // show while receiving a new poster or localized title.
+            key.append(s.id).append('|')
+                    .append(s.title).append('|')
+                    .append(s.poster).append(',');
+        }
         key.append('|').append(hidden.size()).append(':').append(hidden.hashCode());
         boolean changed = !key.toString().equals(lastRenderKey);
         tiles.clear();
