@@ -44,9 +44,9 @@ public class GardenActivity extends AppCompatActivity {
         // Подсказка объясняет состояние карты, но не должна перекрывать карточки и
         // перехватывать случайный тап по мультфильму.
         if (story != null) {
-            story.setOnClickListener(null);
-            story.setClickable(false);
-            story.setFocusable(false);
+            story.setOnClickListener(v -> openStoryAction());
+            story.setClickable(true);
+            story.setFocusable(true);
         }
         pickerList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         View emptyHome = findViewById(R.id.btn_empty_home);
@@ -118,7 +118,7 @@ public class GardenActivity extends AppCompatActivity {
         story.setText(s.title + "  ·  › " + s.next);
         story.setContentDescription(s.title + ". " + s.text + " Следующий шаг: " + s.next);
         story.removeCallbacks(hideStory);
-        story.setVisibility(View.GONE);
+        story.setVisibility(garden != null && !garden.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private final Runnable hideStory = () -> {
