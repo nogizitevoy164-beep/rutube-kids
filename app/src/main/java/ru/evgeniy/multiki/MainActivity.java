@@ -404,12 +404,12 @@ public class MainActivity extends AppCompatActivity {
         v.setOnTouchListener((view, ev) -> {
             switch (ev.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
-                    view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).start();
+                    view.animate().scaleX(0.985f).scaleY(0.985f).setDuration(70).start();
                     break;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(160)
-                            .setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(120)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
                     break;
             }
             return false;

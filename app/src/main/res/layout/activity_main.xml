@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
@@ -95,20 +96,34 @@
         </LinearLayout>
     </FrameLayout>
 
-    <TextView
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_more_shows"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginLeft="12dp"
-        android:layout_marginRight="12dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="2dp"
-        android:background="@drawable/bg_chip"
+        android:layout_height="44dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginRight="16dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
         android:fontFamily="@font/nunito_extrabold"
         android:gravity="center"
+        android:minHeight="44dp"
+        android:minWidth="0dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:textAllCaps="false"
         android:text="@string/more_shows"
         android:textColor="@color/accent"
-        android:textSize="17sp" />
+        android:textSize="14sp"
+        app:backgroundTint="@color/card"
+        app:cornerRadius="16dp"
+        app:icon="@drawable/ic_arrow_forward"
+        app:iconGravity="textEnd"
+        app:iconPadding="8dp"
+        app:iconSize="18dp"
+        app:iconTint="@color/accent"
+        app:rippleColor="@color/accent_soft"
+        app:strokeColor="@color/line"
+        app:strokeWidth="1dp" />
 
     <include layout="@layout/include_bottom_nav" />
 </LinearLayout>

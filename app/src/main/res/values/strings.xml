@@ -185,7 +185,7 @@
     <string name="next_kicker">Дальше</string>
     <string name="next_series">Следующая серия</string>
     <string name="heroes">Герои</string>
-    <string name="home_heroes">Герои</string>
+    <string name="home_heroes">Выбери мультфильм</string>
     <string name="garden_empty_voice">Это сад любимых мультиков. Пока пусто. Посади мультик, когда захочешь.</string>
     <string name="sym_home" translatable="false">&#xE88A;</string>
     <string name="sym_park" translatable="false">&#xEA63;</string>
