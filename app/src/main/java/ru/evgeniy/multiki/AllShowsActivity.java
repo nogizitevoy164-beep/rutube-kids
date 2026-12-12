@@ -88,6 +88,20 @@ public class AllShowsActivity extends AppCompatActivity {
             reload(selectedBand);
             adapter.notifyDataSetChanged();
         });
+        View favorites = findViewById(R.id.quick_favorites);
+        if (favorites != null) favorites.setOnClickListener(v -> {
+            sortMode = 2;
+            sort.setText(sortLabel());
+            reload(selectedBand);
+            adapter.notifyDataSetChanged();
+        });
+        View continueWatching = findViewById(R.id.quick_continue);
+        if (continueWatching != null) continueWatching.setOnClickListener(v -> {
+            sortMode = 3;
+            sort.setText(sortLabel());
+            reload(selectedBand);
+            adapter.notifyDataSetChanged();
+        });
         MaterialButtonToggleGroup categories = findViewById(R.id.category_group);
         categories.check(categoryId(selectedBand));
         categories.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
