@@ -30,7 +30,7 @@
             android:contentDescription="@string/parent_hub"
             android:padding="10dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_lock_sun" />
+            android:src="@drawable/ic_lock" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton

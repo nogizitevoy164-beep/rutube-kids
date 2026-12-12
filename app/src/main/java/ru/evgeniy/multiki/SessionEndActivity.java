@@ -15,7 +15,7 @@ public class SessionEndActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_session_end);
         ImageView sun = findViewById(R.id.sun);
-        if (sun != null) sun.setImageResource(R.drawable.ic_lock_sun);
+        if (sun != null) sun.setImageResource(R.drawable.ic_lock);
         TextView title = findViewById(R.id.title);
         TextView text = findViewById(R.id.text);
         StoryProgress.State story = StoryProgress.current(this);

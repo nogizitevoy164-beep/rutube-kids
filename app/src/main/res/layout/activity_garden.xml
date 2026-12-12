@@ -11,9 +11,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:paddingLeft="18dp"
-        android:paddingTop="8dp"
+        android:paddingTop="4dp"
         android:paddingRight="14dp"
-        android:paddingBottom="4dp">
+        android:paddingBottom="2dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -45,19 +45,19 @@
             android:contentDescription="@string/parent_hub"
             android:padding="9dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_lock_sun" />
+            android:src="@drawable/ic_lock" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_add"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="44dp"
         android:layout_marginLeft="16dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="2dp"
         android:layout_marginRight="16dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="4dp"
         android:fontFamily="@font/nunito_extrabold"
-        android:minHeight="48dp"
+        android:minHeight="44dp"
         android:minWidth="0dp"
         android:text="@string/garden_add"
         android:textAllCaps="false"
@@ -78,7 +78,7 @@
         android:layout_height="wrap_content"
         android:layout_marginLeft="16dp"
         android:layout_marginRight="16dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="4dp"
         app:cardBackgroundColor="@color/card"
         app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
@@ -91,17 +91,17 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingLeft="12dp"
-            android:paddingTop="9dp"
+            android:paddingTop="7dp"
             android:paddingRight="10dp"
-            android:paddingBottom="9dp">
+            android:paddingBottom="7dp">
 
             <ImageView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:layout_marginRight="10dp"
                 android:background="@drawable/bg_parent_icon"
                 android:contentDescription="@null"
-                android:padding="9dp"
+                android:padding="7dp"
                 android:src="@drawable/ic_story_route" />
 
             <LinearLayout
@@ -134,10 +134,10 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_story_next"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_height="38dp"
                 android:layout_marginLeft="8dp"
                 android:fontFamily="@font/nunito_extrabold"
-                android:minHeight="40dp"
+                android:minHeight="38dp"
                 android:minWidth="0dp"
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
@@ -156,12 +156,12 @@
         android:layout_height="wrap_content"
         android:fontFamily="@font/nunito_extrabold"
         android:paddingLeft="18dp"
-        android:paddingTop="4dp"
+        android:paddingTop="2dp"
         android:paddingRight="18dp"
-        android:paddingBottom="5dp"
+        android:paddingBottom="2dp"
         android:text="@string/garden_section"
         android:textColor="@color/text"
-        android:textSize="17sp" />
+        android:textSize="16sp" />
 
     <FrameLayout
         android:layout_width="match_parent"

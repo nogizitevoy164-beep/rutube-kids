@@ -13,7 +13,7 @@
         android:layout_height="120dp"
         android:layout_marginTop="32dp"
         android:contentDescription="@null"
-        android:src="@drawable/ic_lock_sun" />
+        android:src="@drawable/ic_lock" />
 
     <TextView
         android:id="@+id/title"

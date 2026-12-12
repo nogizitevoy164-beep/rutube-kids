@@ -2,8 +2,14 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#3D9A4A"
-        android:pathData="M12,2.4l1.45,3.8 4.05,0.22 -3.13,2.6 1.06,3.92L12,10.82 8.57,12.94 9.63,9.02 6.5,6.42l4.05,-0.22z" />
-    <path android:fillColor="#3D9A4A"
-        android:pathData="M5.2,14.4c1.4,-1.2 2.4,-1.2 3.8,0s2.4,1.2 3.8,0 2.4,-1.2 3.8,0 2.4,1.2 3.8,0v2.1c-1.4,1.2-2.4,1.2-3.8,0s-2.4,-1.2-3.8,0 -2.4,1.2-3.8,0 -2.4,-1.2-3.8,0zM5.2,19c1.4,-1.2 2.4,-1.2 3.8,0s2.4,1.2 3.8,0 2.4,-1.2 3.8,0 2.4,1.2 3.8,0v1.6H5.2z" />
+    <path android:fillColor="@android:color/transparent"
+        android:pathData="M5.5,19.5C9.5,19.5 8.1,13.2 12,12.6S14.3,5.8 18.6,5.8"
+        android:strokeColor="@color/tree" android:strokeWidth="2"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:fillColor="@color/bg" android:strokeColor="@color/tree" android:strokeWidth="2"
+        android:pathData="M5.5,17.5a2,2 0,1 0,0 4a2,2 0,1 0,0 -4z" />
+    <path android:fillColor="@color/bg" android:strokeColor="@color/tree" android:strokeWidth="2"
+        android:pathData="M12,10.6a2,2 0,1 0,0 4a2,2 0,1 0,0 -4z" />
+    <path android:fillColor="@color/bg" android:strokeColor="@color/tree" android:strokeWidth="2"
+        android:pathData="M18.6,3.8a2,2 0,1 0,0 4a2,2 0,1 0,0 -4z" />
 </vector>
