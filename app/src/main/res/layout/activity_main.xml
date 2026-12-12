@@ -24,8 +24,8 @@
 
         <ImageButton
             android:id="@+id/btn_parent"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_icon_btn"
             android:contentDescription="@string/parent_hub"
             android:padding="10dp"

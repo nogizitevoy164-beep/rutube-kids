@@ -8,4 +8,4 @@
     android:paddingBottom="6dp"
     android:text="@string/home_heroes"
     android:textColor="@color/text"
-    android:textSize="22sp" />
+    android:textSize="20sp" />
