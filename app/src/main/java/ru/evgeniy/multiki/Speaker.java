@@ -29,7 +29,6 @@ public class Speaker {
         WAV.put("продолжить", R.raw.voice_continue);
         WAV.put("отодвинь телефон чуть-чуть.", R.raw.voice_distance);
         WAV.put("отодвинь телефон чуть-чуть", R.raw.voice_distance);
-        WAV.put("сад", R.raw.voice_tab_garden);
         WAV.put("дом", R.raw.voice_tab_home);
         WAV.put("творения", R.raw.voice_tab_make);
         WAV.put("скоро закончим смотреть. досмотрим эту серию, и потом пойдём играть.", R.raw.voice_session_warn);
@@ -38,9 +37,6 @@ public class Speaker {
         WAV.put("ты внимательно смотрел", R.raw.voice_session_end);
         WAV.put("ещё мультики", R.raw.voice_more_shows);
         WAV.put("подождём и отодвинем. мультик на паузе.", R.raw.voice_distance_pause);
-        WAV.put("дерево любимых", R.raw.voice_garden_open);
-        WAV.put("это сад любимых мультиков. пока пусто. посади мультик, когда захочешь.", R.raw.voice_garden_empty);
-        WAV.put("нажми на картинку на дереве, и мультик начнётся.", R.raw.voice_garden_hint);
         WAV.put("пока нет мультика. попроси взрослого выбрать сериал.", R.raw.voice_play_empty);
     }
 

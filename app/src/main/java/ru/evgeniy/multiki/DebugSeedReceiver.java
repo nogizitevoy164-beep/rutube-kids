@@ -36,7 +36,6 @@ public class DebugSeedReceiver extends BroadcastReceiver {
                 o.put("title", s.title);
                 o.put("thumb", s.poster == null ? "" : s.poster);
                 o.put("showId", s.id);
-                o.put("shape", Favorites.APPLE);
                 o.put("status", Favorites.GROWN);
                 o.put("source", "child");
                 o.put("at", System.currentTimeMillis() - k);

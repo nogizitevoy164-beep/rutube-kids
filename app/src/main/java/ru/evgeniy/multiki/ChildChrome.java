@@ -8,7 +8,7 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-/** Общая нижняя панель Дом/Сад/Творения и замок родителя в углу. */
+/** Общая нижняя панель Дом/Коллекция/Творения и вход в кабинет родителя. */
 public final class ChildChrome {
     public static final int HOME = 0, GARDEN = 1, CREATE = 2;
     private ChildChrome() {}

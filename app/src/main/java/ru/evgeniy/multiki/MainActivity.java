@@ -194,7 +194,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (!tiles.isEmpty() && "garden".equals(tiles.get(0).type) && tiles.size() == 1) {
-            Speaker.get(this).speak(getString(R.string.garden_open));
             startActivity(new Intent(this, GardenActivity.class));
             return;
         }
@@ -222,7 +221,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if ("garden".equals(s.type) || "garden".equals(s.id)) {
-            Speaker.get(this).speak(getString(R.string.garden_open));
             startActivity(new Intent(this, GardenActivity.class));
             return;
         }

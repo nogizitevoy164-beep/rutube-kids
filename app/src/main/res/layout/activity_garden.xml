@@ -1,75 +1,182 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
     android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingLeft="18dp"
+        android:paddingTop="8dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="4dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/garden_title"
+                style="@style/Multiki.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/garden_title" />
+
+            <TextView
+                android:id="@+id/garden_summary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/nunito_bold"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_parent"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_icon_btn"
+            android:contentDescription="@string/parent_hub"
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_lock_sun" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_add"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginRight="16dp"
+        android:layout_marginBottom="8dp"
+        android:fontFamily="@font/nunito_extrabold"
+        android:minHeight="48dp"
+        android:minWidth="0dp"
+        android:text="@string/garden_add"
+        android:textAllCaps="false"
+        android:textColor="@color/tree"
+        android:textSize="15sp"
+        app:backgroundTint="@color/tree_soft"
+        app:cornerRadius="15dp"
+        app:icon="@drawable/ic_add_collection"
+        app:iconGravity="textStart"
+        app:iconPadding="8dp"
+        app:iconSize="20dp"
+        app:iconTint="@color/tree"
+        app:rippleColor="@color/line" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/story_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="16dp"
+        android:layout_marginRight="16dp"
+        android:layout_marginBottom="8dp"
+        app:cardBackgroundColor="@color/card"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/line"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="12dp"
+            android:paddingTop="9dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="9dp">
+
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginRight="10dp"
+                android:background="@drawable/bg_parent_icon"
+                android:contentDescription="@null"
+                android:padding="9dp"
+                android:src="@drawable/ic_story_route" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/story_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/nunito_extrabold"
+                    android:maxLines="1"
+                    android:textColor="@color/text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/story_next"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/nunito_bold"
+                    android:maxLines="2"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_story_next"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginLeft="8dp"
+                android:fontFamily="@font/nunito_extrabold"
+                android:minHeight="40dp"
+                android:minWidth="0dp"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:text="@string/garden_story_action"
+                android:textAllCaps="false"
+                android:textColor="@color/text_light"
+                android:textSize="12sp"
+                app:backgroundTint="@color/tree"
+                app:cornerRadius="13dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <TextView
+        android:id="@+id/garden_section_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/nunito_extrabold"
+        android:paddingLeft="18dp"
+        android:paddingTop="4dp"
+        android:paddingRight="18dp"
+        android:paddingBottom="5dp"
+        android:text="@string/garden_section"
+        android:textColor="@color/text"
+        android:textSize="17sp" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <ru.evgeniy.multiki.GardenView
+        <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/garden"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:paddingLeft="20dp"
-            android:paddingTop="8dp"
-            android:paddingRight="16dp">
-
-            <TextView
-                android:id="@+id/garden_title"
-                style="@style/Multiki.Title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:shadowColor="#CCFFFFFF"
-                android:shadowDx="0"
-                android:shadowDy="1"
-                android:shadowRadius="6"
-                android:text="@string/garden_title"
-                android:textColor="#1F4A28" />
-
-            <ImageButton
-                android:id="@+id/btn_parent"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="@drawable/bg_icon_btn"
-                android:contentDescription="@string/parent_hub"
-                android:padding="10dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_lock_sun" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/story_hint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="24dp"
-            android:layout_marginTop="68dp"
-            android:layout_marginRight="80dp"
-            android:background="@drawable/bg_chip"
-            android:elevation="3dp"
-            android:fontFamily="@font/nunito_bold"
-            android:minHeight="40dp"
-            android:maxHeight="44dp"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
             android:paddingLeft="12dp"
             android:paddingRight="12dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:textColor="@color/text"
-            android:textSize="13sp"
-            android:maxLines="1"
-            android:ellipsize="end" />
+            android:paddingBottom="10dp" />
 
         <LinearLayout
             android:id="@+id/garden_empty"
@@ -77,98 +184,38 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="24dp"
+            android:paddingLeft="28dp"
+            android:paddingTop="12dp"
+            android:paddingRight="28dp"
+            android:paddingBottom="20dp"
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="160dp"
-                android:layout_height="160dp"
-                android:background="@drawable/bg_empty_blob_green"
+                android:layout_width="112dp"
+                android:layout_height="96dp"
                 android:contentDescription="@null"
-                android:padding="28dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_empty_sun" />
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_collection_empty" />
 
             <TextView
-                style="@style/Multiki.Title"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/nunito_extrabold"
+                android:gravity="center"
                 android:text="@string/garden_empty_title"
-                android:textColor="#1F4A28" />
+                android:textColor="@color/text"
+                android:textSize="21sp" />
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="5dp"
                 android:fontFamily="@font/nunito_bold"
                 android:gravity="center"
                 android:text="@string/garden_empty_text"
                 android:textColor="@color/muted"
-                android:textSize="16sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_empty_home"
-                android:layout_width="wrap_content"
-                android:layout_height="64dp"
-                android:layout_marginTop="20dp"
-                android:backgroundTint="@color/tree"
-                android:minWidth="220dp"
-                android:text="@string/garden_to_heroes"
-                android:textSize="20sp" />
-        </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/btn_add"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="12dp"
-            android:background="@drawable/bg_fab"
-            android:contentDescription="@string/garden_add"
-            android:padding="12dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_add_sun" />
-
-        <LinearLayout
-            android:id="@+id/picker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            android:background="#F01A120C"
-            android:orientation="vertical"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingBottom="4dp"
-                android:text="Выбери мультфильм для карты"
-                android:textColor="@color/text_light"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btn_close_picker"
-                style="@style/Multiki.IconBtn"
-                android:layout_gravity="end"
-                android:background="@android:color/transparent"
-                android:contentDescription="Закрыть"
-                android:elevation="0dp"
-                android:text="@string/sym_close"
-                android:textColor="@color/text_light" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/picker_list"
-                android:layout_width="match_parent"
-                android:layout_height="124dp"
-                android:clipToPadding="false"
-                android:paddingLeft="8dp"
-                android:paddingRight="8dp" />
+                android:textSize="14sp" />
         </LinearLayout>
     </FrameLayout>
 

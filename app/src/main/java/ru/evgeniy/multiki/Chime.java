@@ -6,7 +6,7 @@ import android.media.AudioTrack;
 import android.os.Handler;
 import android.os.Looper;
 
-/** Короткий приятный звук без файлов: подтверждение «посадили» любимый мульт. */
+/** Короткий тихий сигнал для действий с коллекцией и игровых подтверждений. */
 public class Chime {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 

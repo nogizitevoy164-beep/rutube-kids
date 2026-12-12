@@ -1,334 +1,466 @@
 package ru.evgeniy.multiki;
 
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import java.io.InputStream;
-
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.PopupMenu;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
+
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
-/** Игровое избранное: дерево и домик, крупные цели, тап или перетаскивание, без обязательного текста. */
+/** Детская коллекция мультфильмов и понятный переход к следующему занятию. */
 public class GardenActivity extends AppCompatActivity {
-    private GardenView garden;
-    private LinearLayout tray;
-    private View picker;
-    private RecyclerView pickerList;
-    private android.widget.TextView story;
     private Catalog catalog;
-    private List<Favorites.Item> trayItems = new ArrayList<>();
+    private RecyclerView collectionList;
+    private GardenAdapter adapter;
+    private TextView summary;
+    private TextView storyTitle;
+    private TextView storyNext;
+    private View storyCard;
+    private View empty;
+    private BottomSheetDialog pickerDialog;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    @Override protected void onCreate(Bundle savedInstanceState) {
         SunTheme.sync(this);
+        super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_garden);
         SunTheme.apply(this);
-        ChildChrome.bind(this, ChildChrome.GARDEN);
-        catalog = Catalog.load(this);
-        garden = findViewById(R.id.garden);
-        tray = findViewById(R.id.tray);
-        picker = findViewById(R.id.picker);
-        pickerList = findViewById(R.id.picker_list);
-        story = findViewById(R.id.story_hint);
-        // Подсказка объясняет состояние карты, но не должна перекрывать карточки и
-        // перехватывать случайный тап по мультфильму.
-        if (story != null) {
-            story.setOnClickListener(v -> openStoryAction());
-            story.setClickable(true);
-            story.setFocusable(true);
-        }
-        pickerList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-        View emptyHome = findViewById(R.id.btn_empty_home);
-        if (emptyHome != null) emptyHome.setOnClickListener(v -> {
-            TapFeedback.bounce(v);
-            togglePicker(true);
-        });
-        findViewById(R.id.btn_add).setOnClickListener(v -> togglePicker(true));
-        findViewById(R.id.btn_close_picker).setOnClickListener(v -> togglePicker(false));
-        garden.setListener(new GardenView.Listener() {
-            @Override public void onPlay(Favorites.Item item) {
-                Chime.play();
-                if (item != null) Speaker.get(GardenActivity.this).speak(item.title);
-                play(item);
-            }
-            @Override public void onConfirm(Favorites.Item item) { confirm(item); }
-            @Override public void onRemoveRequest(Favorites.Item item) { askRemove(item); }
-            @Override public void onDrop(Favorites.Item item, String shape) {
-                if (Favorites.BUD.equals(item.status)) Favorites.confirmBud(GardenActivity.this, item.id);
-                Favorites.setShape(GardenActivity.this, item.id, shape);
-                garden.playPlant(item.id);
-                Chime.bloom();
-                reload();
-            }
-        });
-        Favorites.refreshBuds(this, catalog);
-        reload();
-    }
 
-    private boolean hintSpoken;
+        catalog = Catalog.load(this);
+        ChildChrome.bind(this, ChildChrome.GARDEN);
+        collectionList = findViewById(R.id.garden);
+        summary = findViewById(R.id.garden_summary);
+        storyTitle = findViewById(R.id.story_title);
+        storyNext = findViewById(R.id.story_next);
+        storyCard = findViewById(R.id.story_card);
+        empty = findViewById(R.id.garden_empty);
+
+        collectionList.setLayoutManager(new LinearLayoutManager(this));
+        collectionList.setItemAnimator(null);
+        collectionList.setHasFixedSize(true);
+        adapter = new GardenAdapter();
+        collectionList.setAdapter(adapter);
+        adaptLayout(this);
+
+        findViewById(R.id.btn_add).setOnClickListener(v -> openPicker());
+        findViewById(R.id.btn_story_next).setOnClickListener(v -> openStoryAction());
+    }
 
     @Override protected void onResume() {
         super.onResume();
         SunTheme.apply(this);
         Favorites.refreshBuds(this, catalog);
         reload();
-        updateStory();
-        if (!hintSpoken) {
-            hintSpoken = true;
-            garden.postDelayed(() -> {
-                if (garden.isEmpty()) Speaker.get(this).speak(getString(R.string.garden_empty_voice));
-                else Speaker.get(this).speak(getString(R.string.garden_hint_voice));
-            }, 500);
+    }
+
+    static void adaptLayout(AppCompatActivity activity) {
+        RecyclerView list = activity.findViewById(R.id.garden);
+        if (list == null) return;
+        boolean landscape = activity.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        if (!landscape) {
+            list.setLayoutManager(new LinearLayoutManager(activity));
+            return;
         }
+
+        TextView summary = activity.findViewById(R.id.garden_summary);
+        if (summary != null) summary.setVisibility(View.GONE);
+        View story = activity.findViewById(R.id.story_card);
+        if (story != null) story.setVisibility(View.GONE);
+        View section = activity.findViewById(R.id.garden_section_title);
+        if (section != null) section.setVisibility(View.GONE);
+
+        View add = activity.findViewById(R.id.btn_add);
+        if (add != null) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) add.getLayoutParams();
+            lp.height = activity.getResources().getDimensionPixelSize(R.dimen.garden_land_button_height);
+            lp.topMargin = activity.getResources().getDimensionPixelSize(R.dimen.garden_land_button_margin);
+            lp.bottomMargin = activity.getResources().getDimensionPixelSize(R.dimen.garden_land_button_margin);
+            add.setLayoutParams(lp);
+            if (add instanceof MaterialButton)
+                ((MaterialButton) add).setMinHeight(lp.height);
+        }
+
+        View empty = activity.findViewById(R.id.garden_empty);
+        if (empty instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) empty;
+            if (group.getChildCount() > 0 && group.getChildAt(0) instanceof ImageView) {
+                View icon = group.getChildAt(0);
+                ViewGroup.LayoutParams lp = icon.getLayoutParams();
+                lp.width = activity.getResources().getDimensionPixelSize(R.dimen.garden_land_empty_icon_width);
+                lp.height = activity.getResources().getDimensionPixelSize(R.dimen.garden_land_empty_icon_height);
+                icon.setLayoutParams(lp);
+            }
+            if (group.getChildCount() > 1 && group.getChildAt(1) instanceof TextView)
+                ((TextView) group.getChildAt(1)).setTextSize(16);
+            if (group.getChildCount() > 2 && group.getChildAt(2) instanceof TextView)
+                ((TextView) group.getChildAt(2)).setTextSize(12);
+        }
+        list.setLayoutManager(new GridLayoutManager(activity, 2));
     }
 
     private void reload() {
-        List<Favorites.Item> all = Favorites.all(this);
-        garden.setGrown(all);
-        garden.setCareCount(Favorites.careCount(this));
-        garden.setBuds(Favorites.buds(this));
-        for (Favorites.Item it : all) {
-            loadFruitCover(it);
+        List<Favorites.Item> items = new ArrayList<>(Favorites.all(this));
+        Collections.sort(items, new Comparator<Favorites.Item>() {
+            @Override public int compare(Favorites.Item a, Favorites.Item b) {
+                boolean ag = Favorites.GROWN.equals(a.status);
+                boolean bg = Favorites.GROWN.equals(b.status);
+                if (ag != bg) return ag ? -1 : 1;
+                return Long.compare(b.addedAt, a.addedAt);
+            }
+        });
+        adapter.setItems(items);
+
+        int watchedEpisodes = 0;
+        Set<String> countedShows = new HashSet<>();
+        for (Favorites.Item item : items) {
+            String showId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
+            if (showId != null && countedShows.add(showId)) {
+                watchedEpisodes += Math.max(0, Recommend.statsOf(this, showId).completes);
+            }
         }
-        // 1.4: подсказки-бутоны растут прямо на дереве, нижний лоток не дублирует их.
-        trayItems = new ArrayList<>();
-        buildTray();
-        boolean emptyGarden = garden.isEmpty();
-        View empty = findViewById(R.id.garden_empty);
-        if (empty != null) empty.setVisibility(emptyGarden ? View.VISIBLE : View.GONE);
-        View add = findViewById(R.id.btn_add);
-        if (add != null) add.setVisibility(emptyGarden ? View.GONE : View.VISIBLE);
+        summary.setText(getString(R.string.garden_summary_format, items.size(), watchedEpisodes));
+
+        boolean hasItems = !items.isEmpty();
+        collectionList.setVisibility(hasItems ? View.VISIBLE : View.GONE);
+        empty.setVisibility(hasItems ? View.GONE : View.VISIBLE);
+        storyCard.setVisibility(hasItems ? View.VISIBLE : View.GONE);
+        findViewById(R.id.garden_section_title).setVisibility(hasItems ? View.VISIBLE : View.GONE);
         updateStory();
     }
 
     private void updateStory() {
-        if (story == null) return;
         StoryProgress.State s = StoryProgress.current(this);
-        story.setText(s.title + "  ·  › " + s.next);
-        story.setContentDescription(s.title + ". " + s.text + " Следующий шаг: " + s.next);
-        story.removeCallbacks(hideStory);
-        story.setVisibility(garden != null && !garden.isEmpty() ? View.VISIBLE : View.GONE);
+        storyTitle.setText(s.title);
+        storyNext.setText(s.text);
+        findViewById(R.id.btn_story_next).setContentDescription(s.next);
     }
 
-    private final Runnable hideStory = () -> {
-        if (story != null) story.setVisibility(View.GONE);
-    };
-
-    /** Одна понятная кнопка-переход вместо поиска нужного раздела ребёнком. */
+    /** Путь продолжает знакомый сюжет, но не мешает пользоваться коллекцией. */
     private void openStoryAction() {
         StoryProgress.State s = StoryProgress.current(this);
         Chime.play();
         if (s.chapter == 1) {
-            startActivity(new Intent(this, MainActivity.class));
+            openPicker();
         } else if (s.chapter == 2 || s.chapter == 4) {
             startActivity(new Intent(this, CareActivity.class));
         } else if (s.chapter == 3) {
             startActivity(new Intent(this, RitualActivity.class));
         } else {
             List<Favorites.Item> items = Favorites.grown(this);
-            if (!items.isEmpty()) play(items.get(0));
-            else startActivity(new Intent(this, MainActivity.class));
+            if (!items.isEmpty()) openItem(items.get(0));
+            else openPicker();
         }
     }
 
-    private void buildTray() {
-        if (tray == null) return;
-        tray.removeAllViews();
-        float d = getResources().getDisplayMetrics().density;
-        int size = (int) (72 * d);
-        int gap = (int) (12 * d);
-        for (final Favorites.Item it : trayItems) {
-            ImageView iv = new ImageView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.setMargins(gap, 0, 0, 0);
-            iv.setLayoutParams(lp);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iv.setBackgroundResource(R.drawable.bg_bud);
-            iv.setPadding((int) (6 * d), (int) (6 * d), (int) (6 * d), (int) (6 * d));
-            iv.setFocusable(true);
-            iv.setContentDescription(it.title);
-            if (it.thumb != null && !it.thumb.isEmpty()) ImageLoader.get().load(iv, it.thumb);
-            else iv.setImageResource(R.drawable.ic_garden);
-            iv.setOnLongClickListener(v -> { askRemove(it); return true; });
-            iv.setOnTouchListener(new TrayDrag(it));
-            tray.addView(iv);
+    private void openPicker() {
+        if (pickerDialog != null && pickerDialog.isShowing()) return;
+        View sheet = getLayoutInflater().inflate(R.layout.sheet_garden_picker, null, false);
+        RecyclerView list = sheet.findViewById(R.id.picker_list);
+        TextView pickerCount = sheet.findViewById(R.id.picker_count);
+        TextView noResults = sheet.findViewById(R.id.picker_empty);
+        list.setLayoutManager(new GridLayoutManager(this, 2));
+        list.setItemAnimator(null);
+
+        List<ShowItem> available = new ArrayList<>();
+        for (ShowItem s : catalog.shows) {
+            if (s == null || s.id == null) continue;
+            if ("local".equals(s.type) || "free".equals(s.type) || "garden".equals(s.type)
+                    || "collection".equals(s.type) || "movie".equals(s.type)) continue;
+            if (Favorites.contains(this, s.id)) continue;
+            if (!Prefs.isShowAllowed(this, s.id)) continue;
+            if (Prefs.adsFreeOnly(this)) continue;
+            available.add(s);
         }
+
+        PickerAdapter pickerAdapter = new PickerAdapter(available, item -> addToCollection(item));
+        list.setAdapter(pickerAdapter);
+        updatePickerCount(pickerCount, noResults, available.size(), "");
+
+        EditText search = sheet.findViewById(R.id.picker_search);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String query = s == null ? "" : s.toString();
+                pickerAdapter.filter(query);
+                updatePickerCount(pickerCount, noResults, pickerAdapter.getItemCount(), query);
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        pickerDialog = new BottomSheetDialog(this);
+        pickerDialog.setContentView(sheet);
+        sheet.findViewById(R.id.btn_close_picker).setOnClickListener(v -> pickerDialog.dismiss());
+        pickerDialog.setOnShowListener(dialog -> {
+            View bottomSheet = pickerDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (bottomSheet != null) {
+                ViewGroup.LayoutParams lp = bottomSheet.getLayoutParams();
+                lp.height = (int) (getResources().getDisplayMetrics().heightPixels * 0.82f);
+                bottomSheet.setLayoutParams(lp);
+                BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
+                behavior.setSkipCollapsed(true);
+                behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            }
+        });
+        pickerDialog.show();
     }
 
-    class TrayDrag implements View.OnTouchListener {
-        final Favorites.Item item;
-        float downX, downY;
-        boolean started;
-        TrayDrag(Favorites.Item item) { this.item = item; }
+    private void updatePickerCount(TextView count, TextView emptyView, int amount, String query) {
+        count.setText(getString(R.string.garden_picker_count, amount));
+        boolean noItems = amount == 0;
+        emptyView.setText(query == null || query.trim().isEmpty()
+                ? R.string.garden_picker_empty : R.string.garden_picker_no_results);
+        emptyView.setVisibility(noItems ? View.VISIBLE : View.GONE);
+    }
 
-        @Override public boolean onTouch(View v, android.view.MotionEvent e) {
-            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                downX = e.getRawX(); downY = e.getRawY(); started = false;
-                return true;
+    private void addToCollection(ShowItem show) {
+        if (show == null) return;
+        Favorites.Item added = Favorites.addByChild(this, show.id, "show", show.title, show.poster, show.id);
+        if (added == null) return;
+        Chime.bloom();
+        if (pickerDialog != null) pickerDialog.dismiss();
+        reload();
+        collectionList.scrollToPosition(0);
+    }
+
+    private void openItem(Favorites.Item item) {
+        if (item == null) return;
+        Chime.play();
+        if (Favorites.BUD.equals(item.status)) {
+            if (!Favorites.confirmBud(this, item.id)) {
+                reload();
+                return;
             }
-            if (e.getAction() == android.view.MotionEvent.ACTION_MOVE) {
-                if (!started && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > 24) {
-                    started = true;
-                    v.getParent().requestDisallowInterceptTouchEvent(true);
-                }
-                if (started) {
-                    int[] loc = new int[2];
-                    garden.getLocationOnScreen(loc);
-                    garden.previewDrag(item, e.getRawX() - loc[0], e.getRawY() - loc[1]);
-                    return true;
-                }
-            }
-            if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                if (started) {
-                    int[] loc = new int[2];
-                    garden.getLocationOnScreen(loc);
-                    float x = e.getRawX() - loc[0];
-                    float y = e.getRawY() - loc[1];
-                    garden.endPreview();
-                    if (!garden.acceptDrop(x, y, item)) {
-                        // Бросили мимо — просто подтвердим бутон.
-                        confirm(item);
-                    }
-                    return true;
-                }
-                if (e.getAction() == android.view.MotionEvent.ACTION_UP) confirm(item);
+            Chime.bloom();
+            Toast.makeText(this, R.string.garden_added, Toast.LENGTH_SHORT).show();
+            reload();
+            return;
+        }
+        play(item);
+    }
+
+    private void showItemMenu(Favorites.Item item, View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(Menu.NONE, 1, 1, R.string.garden_remove);
+        menu.setOnMenuItemClickListener(menuItem -> {
+            if (menuItem.getItemId() == 1) {
+                ParentGate.ask(this, () -> {
+                    Favorites.remove(this, item.id);
+                    Chime.soft();
+                    reload();
+                });
                 return true;
             }
             return false;
-        }
-    }
-
-    private void confirm(Favorites.Item item) {
-        if (item == null) return;
-        Favorites.confirmBud(this, item.id);
-        garden.playPlant(item.id);
-        Chime.bloom();
-        Speaker.get(this).speak(item.title);
-        reload();
-    }
-
-    private void askRemove(Favorites.Item item) {
-        if (item == null) return;
-        ParentGate.ask(this, () -> {
-            Favorites.remove(this, item.id);
-            Chime.soft();
-            reload();
         });
+        menu.show();
     }
 
     private void play(Favorites.Item item) {
-        if (item == null) return;
         String allowedId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
-        boolean local = "local".equals(item.kind) || "local".equals(item.showId) || (item.asEpisode() != null && item.asEpisode().isLocal());
+        boolean local = "local".equals(item.kind) || "local".equals(item.showId)
+                || (item.asEpisode() != null && item.asEpisode().isLocal());
         if (!Prefs.isShowAllowed(this, allowedId) || (Prefs.adsFreeOnly(this) && !local)) {
-            android.widget.Toast.makeText(this, Prefs.adsFreeOnly(this) ? R.string.ads_free_blocked : R.string.whitelist_blocked, android.widget.Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Prefs.adsFreeOnly(this) ? R.string.ads_free_blocked : R.string.whitelist_blocked,
+                    Toast.LENGTH_SHORT).show();
             return;
         }
         Speaker.get(this).speak(item.title);
         if ("episode".equals(item.kind)) {
-            Episode e = item.asEpisode();
+            Episode episode = item.asEpisode();
             ArrayList<Episode> list = new ArrayList<>();
             List<Episode> more = Recommend.Library.of(this, item.showId);
             if (!more.isEmpty()) list.addAll(Dedup.unique(more));
-            if (list.isEmpty()) list.add(e);
-            int idx = 0;
-            for (int i = 0; i < list.size(); i++) if (e.id.equals(list.get(i).id)) idx = i;
-            if (e.isLocal() || "local".equals(item.showId)) {
-                Intent i = new Intent(this, LocalPlayerActivity.class);
-                i.putExtra("episodes", list);
-                i.putExtra("index", idx);
-                startActivity(i);
+            if (list.isEmpty()) list.add(episode);
+            int index = 0;
+            for (int i = 0; i < list.size(); i++) {
+                if (episode.id.equals(list.get(i).id)) index = i;
+            }
+            if (episode.isLocal() || "local".equals(item.showId)) {
+                startActivity(new Intent(this, LocalPlayerActivity.class)
+                        .putExtra("episodes", list).putExtra("index", index));
                 return;
             }
-            Intent i = new Intent(this, PlayerActivity.class);
-            i.putExtra("episodes", list);
-            i.putExtra("index", idx);
-            i.putExtra("show_id", item.showId);
-            startActivity(i);
+            startActivity(new Intent(this, PlayerActivity.class)
+                    .putExtra("episodes", list).putExtra("index", index).putExtra("show_id", item.showId));
             return;
         }
-        Intent i = new Intent(this, EpisodesActivity.class);
-        i.putExtra("show_id", allowedId);
-        startActivity(i);
+        startActivity(new Intent(this, EpisodesActivity.class).putExtra("show_id", allowedId));
     }
 
-    private void togglePicker(boolean show) {
-        picker.setVisibility(show ? View.VISIBLE : View.GONE);
-        View add = findViewById(R.id.btn_add);
-        if (add != null) {
-            // Панель выбора перекрывает нижний край сцены: не оставляем
-            // кнопку «+» просвечивать под ней и не создаём двойную цель.
-            add.setVisibility(show || garden.isEmpty() ? View.GONE : View.VISIBLE);
-        }
-        if (!show) return;
-        List<ShowItem> src = new ArrayList<>();
-        for (ShowItem s : catalog.shows) {
-            if (s == null) continue;
-            if ("local".equals(s.type) || "free".equals(s.type)) continue;
-            if (Favorites.isGrown(this, s.id)) continue;
-            src.add(s);
-        }
-        pickerList.setAdapter(new PickerAdapter(src));
+    private String cover(Favorites.Item item) {
+        if (item.thumb != null && !item.thumb.isEmpty()) return item.thumb;
+        String showId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
+        ShowItem show = catalog.byId(showId);
+        return show == null ? "" : show.poster;
     }
 
-    class PickerAdapter extends RecyclerView.Adapter<PickerAdapter.H> {
-        final List<ShowItem> data;
-        PickerAdapter(List<ShowItem> data) { this.data = data; }
-        @Override public H onCreateViewHolder(ViewGroup parent, int viewType) {
-            return new H(getLayoutInflater().inflate(R.layout.item_garden_picker, parent, false));
+    private String ageLabel(Favorites.Item item) {
+        String showId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
+        ShowItem show = catalog.byId(showId);
+        if (show == null) return "0+";
+        if (show.age >= 12) return "12+";
+        return show.age >= 6 ? "6+" : "0+";
+    }
+
+    private final class GardenAdapter extends RecyclerView.Adapter<GardenAdapter.Holder> {
+        private final List<Favorites.Item> data = new ArrayList<>();
+
+        void setItems(List<Favorites.Item> items) {
+            List<Favorites.Item> next = items == null
+                    ? new ArrayList<>() : new ArrayList<>(items);
+            DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                @Override public int getOldListSize() { return data.size(); }
+                @Override public int getNewListSize() { return next.size(); }
+                @Override public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
+                    return sameId(data.get(oldItemPosition), next.get(newItemPosition));
+                }
+                @Override public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
+                    Favorites.Item old = data.get(oldItemPosition);
+                    Favorites.Item now = next.get(newItemPosition);
+                    return equal(old.title, now.title) && equal(old.thumb, now.thumb)
+                            && equal(old.status, now.status) && equal(old.showId, now.showId);
+                }
+            }, true);
+            data.clear();
+            data.addAll(next);
+            diff.dispatchUpdatesTo(this);
         }
-        @Override public void onBindViewHolder(H h, int position) {
-            ShowItem s = data.get(position);
-            ImageView iv = h.poster;
-            iv.setContentDescription(s.title);
-            h.name.setText(s.title);
-            ImageLoader.get().load(iv, s.poster);
-            iv.setOnClickListener(v -> {
-                Favorites.addByChild(GardenActivity.this, s.id, "show", s.title, s.poster, s.id);
-                Chime.play();
-                Speaker.get(GardenActivity.this).speak(s.title);
-                togglePicker(false);
-                reload();
-                garden.post(() -> garden.playPlant(s.id));
-            });
+
+        private boolean sameId(Favorites.Item a, Favorites.Item b) { return equal(a.id, b.id); }
+        private boolean equal(String a, String b) { return a == null ? b == null : a.equals(b); }
+
+        @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
+            return new Holder(getLayoutInflater().inflate(R.layout.item_garden_collection, parent, false));
         }
+
+        @Override public void onBindViewHolder(@NonNull Holder h, int position) {
+            Favorites.Item item = data.get(position);
+            boolean suggested = Favorites.BUD.equals(item.status);
+            h.name.setText(item.title == null ? "" : item.title);
+            h.view.setContentDescription(item.title + ". " + getString(suggested
+                    ? R.string.garden_add_action : R.string.garden_open_action));
+
+            String showId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
+            int completed = Math.max(0, Recommend.statsOf(GardenActivity.this, showId).completes);
+            if (suggested) {
+                h.status.setText(R.string.garden_suggested);
+            } else if (completed > 0) {
+                h.status.setText(getString(R.string.garden_progress_format, completed));
+            } else {
+                h.status.setText(getString(R.string.garden_in_collection, ageLabel(item)));
+            }
+
+            h.action.setText(suggested ? R.string.garden_add_action : R.string.garden_open_action);
+            h.action.setTextColor(getColor(R.color.tree));
+            h.action.setOnClickListener(v -> openItem(item));
+            h.view.setOnClickListener(v -> openItem(item));
+            h.more.setContentDescription(getString(R.string.garden_item_options) + ": " + item.title);
+            h.more.setOnClickListener(v -> showItemMenu(item, v));
+
+            h.poster.setImageResource(R.drawable.ic_local);
+            String url = cover(item);
+            if (!url.isEmpty()) ImageLoader.get().load(h.poster, url);
+        }
+
         @Override public int getItemCount() { return data.size(); }
-        class H extends RecyclerView.ViewHolder {
+
+        final class Holder extends RecyclerView.ViewHolder {
+            final View view;
             final ImageView poster;
-            final android.widget.TextView name;
-            H(View v) { super(v); poster = v.findViewById(R.id.poster); name = v.findViewById(R.id.name); }
+            final TextView name;
+            final TextView status;
+            final MaterialButton action;
+            final View more;
+            Holder(View view) {
+                super(view);
+                this.view = view;
+                poster = view.findViewById(R.id.poster);
+                name = view.findViewById(R.id.name);
+                status = view.findViewById(R.id.status);
+                action = view.findViewById(R.id.btn_action);
+                more = view.findViewById(R.id.btn_more);
+            }
         }
     }
 
-    private void loadFruitCover(Favorites.Item it) {
-        if (it == null) return;
-        String url = it.thumb;
-        if (url == null || url.isEmpty()) {
-            String sid = (it.showId != null && !it.showId.isEmpty()) ? it.showId : it.id;
-            ShowItem s = Catalog.load(this).byId(sid);
-            if (s != null && s.poster != null && !s.poster.isEmpty()) url = s.poster;
+    private interface OnPick { void pick(ShowItem item); }
+
+    private final class PickerAdapter extends RecyclerView.Adapter<PickerAdapter.Holder> {
+        private final List<ShowItem> all;
+        private final List<ShowItem> filtered = new ArrayList<>();
+        private final OnPick onPick;
+
+        PickerAdapter(List<ShowItem> all, OnPick onPick) {
+            this.all = new ArrayList<>(all);
+            this.filtered.addAll(all);
+            this.onPick = onPick;
         }
-        if (url != null && !url.isEmpty()) {
-            ImageLoader.get().loadBitmap(url, b -> {
-                if (b != null) garden.setThumb(it.id, b);
-            });
-            return;
+
+        void filter(String query) {
+            String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+            filtered.clear();
+            for (ShowItem item : all) {
+                if (q.isEmpty() || (item.title != null && item.title.toLowerCase(Locale.ROOT).contains(q))) {
+                    filtered.add(item);
+                }
+            }
+            notifyDataSetChanged();
         }
-        String sid = (it.showId != null && !it.showId.isEmpty()) ? it.showId : it.id;
-        try (InputStream in = getAssets().open("covers/" + sid + ".jpg")) {
-            Bitmap b = BitmapFactory.decodeStream(in);
-            if (b != null) garden.setThumb(it.id, b);
-        } catch (Exception ignored) {}
+
+        @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
+            return new Holder(getLayoutInflater().inflate(R.layout.item_garden_picker, parent, false));
+        }
+
+        @Override public void onBindViewHolder(@NonNull Holder h, int position) {
+            ShowItem show = filtered.get(position);
+            h.name.setText(show.title);
+            h.age.setText(show.age >= 12 ? "12+" : show.age >= 6 ? "6+" : "0+");
+            h.view.setContentDescription(show.title + ", " + h.age.getText().toString());
+            h.poster.setImageResource(R.drawable.ic_local);
+            if (show.poster != null && !show.poster.isEmpty()) ImageLoader.get().load(h.poster, show.poster);
+            h.view.setOnClickListener(v -> onPick.pick(show));
+        }
+
+        @Override public int getItemCount() { return filtered.size(); }
+
+        final class Holder extends RecyclerView.ViewHolder {
+            final View view;
+            final ImageView poster;
+            final TextView name;
+            final TextView age;
+            Holder(View view) {
+                super(view);
+                this.view = view;
+                poster = view.findViewById(R.id.poster);
+                name = view.findViewById(R.id.name);
+                age = view.findViewById(R.id.age);
+            }
+        }
     }
 }

@@ -64,8 +64,8 @@
 
     <string name="continue_episode">Продолжить: серия</string>
     <string name="next_episode">Следующая серия</string>
-    <string name="garden_title">Карта приключений</string>
-    <string name="garden_add">Добавить мультфильм на карту</string>
+    <string name="garden_title">Моя коллекция</string>
+    <string name="garden_add">Добавить мультфильм</string>
     <string name="eye_done">Ты постарался!</string>
     <string name="eye_skip_parent">Пропустить (для родителя, долгое нажатие)</string>
     <string name="eye_section">Разминка для глаз</string>
@@ -81,7 +81,7 @@
     <string name="profiles_title">Профили детей</string>
     <string name="profile_add">Добавить профиль</string>
     <string name="favorite">В любимые</string>
-    <string name="garden_open">Дерево любимых</string>
+    <string name="garden_open">Открыть коллекцию мультфильмов</string>
 
     <string name="care_title">Давай остановимся</string>
     <string name="care_ritual_title">Пора отдохнуть</string>
@@ -130,11 +130,10 @@
     <string name="play_now">Смотрим</string>
     <string name="play_empty">Пока нет мультика. Попроси взрослого выбрать сериал.</string>
     <string name="psychology_note">Приложение старается не удерживать ребёнка у экрана и предлагает паузы, вопросы и игру рядом. Это не замена консультации педиатра, психолога или дефектолога. Подробнее: docs/ПСИХОЛОГИЯ.md в исходниках.</string>
-    <string name="garden_hint_voice">Нажми на картинку на дереве, и мультик начнётся.</string>
     <string name="home_continue">Продолжить</string>
     <string name="home_start">Начать смотреть</string>
     <string name="nav_home">Дом</string>
-    <string name="nav_tree">Сад</string>
+    <string name="nav_tree">Коллекция</string>
     <string name="nav_make">Творения</string>
     <string name="nav_parent">Взрослым</string>
     <string name="ad_wait_voice">Подожди чуть-чуть, сейчас начнётся мультик.</string>
@@ -165,9 +164,25 @@
     <string name="offline_retry">Попробовать</string>
     <string name="offline_cached_episodes">Сохранённые серии доступны без сети</string>
     <string name="official_movies_button">Фильмы · официальный просмотр</string>
-    <string name="garden_empty_title">Пока пусто</string>
-    <string name="garden_empty_text">Выбери мультфильм — он появится на карте приключений. Нажми «+», чтобы добавить ещё.</string>
-    <string name="garden_to_heroes">Выбрать мультфильм</string>
+    <string name="garden_empty_title">Здесь будут твои мультфильмы</string>
+    <string name="garden_empty_text">Добавь любимую историю — и она появится в этой коллекции.</string>
+    <string name="garden_section">Мои мультфильмы</string>
+    <string name="garden_summary_format">Историй: %1$d · просмотрено серий: %2$d</string>
+    <string name="garden_story_action">Дальше</string>
+    <string name="garden_item_options">Действия с мультфильмом</string>
+    <string name="garden_add_action">Добавить</string>
+    <string name="garden_open_action">Смотреть серии</string>
+    <string name="garden_suggested">Новая история · нажми, чтобы добавить</string>
+    <string name="garden_in_collection">В коллекции · %1$s</string>
+    <string name="garden_progress_format">Просмотрено серий: %1$d</string>
+    <string name="garden_added">Мультфильм добавлен в коллекцию</string>
+    <string name="garden_picker_title">Добавить мультфильм</string>
+    <string name="garden_picker_subtitle">Выбери историю из детского каталога</string>
+    <string name="garden_search_hint">Найти мультфильм</string>
+    <string name="garden_picker_count">Историй доступно: %1$d</string>
+    <string name="garden_picker_empty">В разрешённом списке пока нет новых мультфильмов.</string>
+    <string name="garden_picker_no_results">Ничего не найдено</string>
+    <string name="garden_remove">Убрать из коллекции</string>
     <string name="creations_empty_title">Пока нет фото</string>
     <string name="creations_empty_text">Собери поделку и нажми большую кнопку</string>
     <string name="piano_open">🎹 Играть и слушать звуки</string>
@@ -186,7 +201,6 @@
     <string name="next_series">Следующая серия</string>
     <string name="heroes">Герои</string>
     <string name="home_heroes">Выбери мультфильм</string>
-    <string name="garden_empty_voice">Это сад любимых мультиков. Пока пусто. Посади мультик, когда захочешь.</string>
     <string name="sym_home" translatable="false">&#xE88A;</string>
     <string name="sym_park" translatable="false">&#xEA63;</string>
     <string name="sym_palette" translatable="false">&#xE3B7;</string>
@@ -215,7 +229,7 @@
     <string name="session_last">Это последняя серия на сейчас.</string>
     <string name="session_end_title">Ты внимательно смотрел</string>
     <string name="session_end_text">Это большое старание. Давай теперь сделаем что-нибудь руками или чуть разомнём глазки.</string>
-    <string name="session_to_garden">В сад</string>
+    <string name="session_to_garden">Моя коллекция</string>
     <string name="session_to_eyes">Разминка для глаз</string>
     <string name="session_to_play">Пойти играть</string>
     <string name="session_soft">Досмотреть серию до конца</string>

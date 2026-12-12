@@ -19,7 +19,6 @@ public class FavoritesLogicTest {
         it.title = "T" + id;
         it.thumb = "http://example/" + id;
         it.showId = id;
-        it.shape = Favorites.APPLE;
         it.status = Favorites.GROWN;
         it.source = "child";
         it.addedAt = 1;
@@ -52,17 +51,15 @@ public class FavoritesLogicTest {
         assertTrue(list.isEmpty());
     }
 
-    @Test public void capAtFifty() {
+    @Test public void collectionCanGrowPastOldTreeLimit() {
         List<Favorites.Item> list = new ArrayList<>();
-        for (int i = 0; i < Favorites.MAX_GROWN; i++) {
+        for (int i = 0; i < 75; i++) {
             assertNotNull("i=" + i, Favorites.addToList(list, "id" + i, "show", "n", "t", "id" + i));
         }
-        assertEquals(50, Favorites.grownCount(list));
-        assertNull(Favorites.addToList(list, "overflow", "show", "n", "t", "overflow"));
-        assertEquals(50, list.size());
-        // уже посаженный можно «подтвердить» повторно даже на лимите
+        assertEquals(75, Favorites.grownCount(list));
+        assertEquals(75, list.size());
         assertNotNull(Favorites.addToList(list, "id0", "show", "n", "t", "id0"));
-        assertEquals(50, list.size());
+        assertEquals(75, list.size());
     }
 
     @Test public void confirmBudAndRemove() {
@@ -77,12 +74,12 @@ public class FavoritesLogicTest {
         assertFalse(Favorites.removeFromList(list, "b1"));
     }
 
-    @Test public void confirmBudRespectsCap() {
+    @Test public void canConfirmSuggestionAfterManyFavorites() {
         List<Favorites.Item> list = new ArrayList<>();
-        for (int i = 0; i < Favorites.MAX_GROWN; i++) list.add(grown("g" + i));
+        for (int i = 0; i < 75; i++) list.add(grown("g" + i));
         list.add(bud("extra"));
-        assertFalse(Favorites.confirmInList(list, "extra"));
-        assertEquals(Favorites.BUD, list.get(list.size() - 1).status);
+        assertTrue(Favorites.confirmInList(list, "extra"));
+        assertEquals(Favorites.GROWN, list.get(list.size() - 1).status);
     }
 
     @Test public void twoProfilesAreSeparateLists() {

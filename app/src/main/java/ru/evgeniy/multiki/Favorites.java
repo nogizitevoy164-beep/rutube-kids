@@ -11,17 +11,13 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Избранное одного детского профиля.
- * Ребёнок сам «сажает» мульт (grown). Автоподсказки из оценок и досмотров
- * живут как бутоны, пока ребёнок не подтвердит их тапом.
+ * Коллекция одного детского профиля.
+ * Выбранные ребёнком истории хранятся как grown; мягкие рекомендации — как bud,
+ * пока ребёнок сам не добавит их в коллекцию.
  */
 public class Favorites {
-    public static final String LEAF = "leaf";
-    public static final String APPLE = "apple";
-    public static final String WINDOW = "window";
     public static final String BUD = "bud";
     public static final String GROWN = "grown";
-    public static final int MAX_GROWN = TreeLayout.MAX_GROWN;
 
     public static class Item {
         public String id;
@@ -29,7 +25,6 @@ public class Favorites {
         public String title;
         public String thumb;
         public String showId;
-        public String shape;  // leaf, apple, window
         public String status; // bud, grown
         public String source; // child, auto
         public long addedAt;
@@ -85,7 +80,7 @@ public class Favorites {
         return it;
     }
 
-    /** Чистая логика посадки: без Context, для тестов. null если id пустой или сад полон. */
+    /** Чистая логика добавления истории в коллекцию. null при неверном id или лимите. */
     public static Item addToList(List<Item> list, String id, String kind, String title, String thumb, String showId) {
         if (id == null || id.isEmpty() || list == null) return null;
         for (Item it : list) {
@@ -97,14 +92,12 @@ public class Favorites {
                 return it;
             }
         }
-        if (grownCount(list) >= MAX_GROWN) return null;
         Item it = new Item();
         it.id = id;
         it.kind = kind == null ? "show" : kind;
         it.title = title == null ? "" : title;
         it.thumb = thumb == null ? "" : thumb;
         it.showId = showId == null ? "" : showId;
-        it.shape = nextShape(list);
         it.status = GROWN;
         it.source = "child";
         it.addedAt = System.currentTimeMillis();
@@ -121,10 +114,8 @@ public class Favorites {
 
     public static boolean confirmInList(List<Item> list, String id) {
         if (id == null || list == null) return false;
-        int grown = grownCount(list);
         for (Item it : list) {
             if (id.equals(it.id) && BUD.equals(it.status)) {
-                if (grown >= MAX_GROWN) return false;
                 it.status = GROWN;
                 it.source = "child";
                 it.addedAt = System.currentTimeMillis();
@@ -178,8 +169,9 @@ public class Favorites {
                 cand.show = s;
                 cand.completes = st.completes;
                 cand.likes = st.likes;
-                // Томпсон + бонус за повторы и досмотры.
-                cand.score = Recommend.sample(c, s.id, new java.util.Random()) + 0.15 * st.completes + 0.1 * st.likes;
+                // Стабильный рейтинг не переставляет карточки при каждом входе.
+                double mean = st.alpha / Math.max(0.1, st.alpha + st.beta);
+                cand.score = mean + 0.15 * st.completes + 0.1 * st.likes;
                 cands.add(cand);
             }
         }
@@ -204,7 +196,6 @@ public class Favorites {
             it.title = cand.show.title;
             it.thumb = cand.show.poster;
             it.showId = cand.show.id;
-            it.shape = nextShape(list);
             it.status = BUD;
             it.source = "auto";
             it.addedAt = System.currentTimeMillis();
@@ -236,15 +227,6 @@ public class Favorites {
         return out;
     }
 
-    private static String nextShape(List<Item> list) {
-        int n = 0;
-        for (Item it : list) if (GROWN.equals(it.status) || BUD.equals(it.status)) n++;
-        int m = n % 3;
-        if (m == 0) return APPLE;
-        if (m == 1) return WINDOW;
-        return LEAF;
-    }
-
     public static void recordCare(Context c) {
         try {
             org.json.JSONObject root = Prefs.favoritesJson(c);
@@ -253,7 +235,7 @@ public class Favorites {
         } catch (Exception ignored) {}
     }
 
-    /** Творение (фото поделки) и движение тоже растят дерево. */
+    /** Творчество и движение продвигают сюжет без награды за экранное время. */
     public static void recordCreation(Context c) { bump(c, "made"); recordCare(c); }
     public static void recordMove(Context c) { bump(c, "moved"); recordCare(c); }
     public static int creationCount(Context c) { return Prefs.favoritesJson(c).optInt("made", 0); }
@@ -279,17 +261,6 @@ public class Favorites {
         return Prefs.favoritesJson(c).optInt("care", 0);
     }
 
-    public static void setShape(Context c, String id, String shape) {
-        List<Item> list = all(c);
-        for (Item it : list) {
-            if (id.equals(it.id)) {
-                it.shape = shape;
-                save(c, list);
-                return;
-            }
-        }
-    }
-
     private static void save(Context c, List<Item> list) {
         try {
             JSONArray a = new JSONArray();
@@ -307,7 +278,6 @@ public class Favorites {
         it.title = o.optString("title", "");
         it.thumb = o.optString("thumb", "");
         it.showId = o.optString("showId", it.id);
-        it.shape = o.optString("shape", APPLE);
         it.status = o.optString("status", GROWN);
         it.source = o.optString("source", "child");
         it.addedAt = o.optLong("at", 0);
@@ -321,7 +291,6 @@ public class Favorites {
         o.put("title", it.title);
         o.put("thumb", it.thumb);
         o.put("showId", it.showId);
-        o.put("shape", it.shape);
         o.put("status", it.status);
         o.put("source", it.source);
         o.put("at", it.addedAt);

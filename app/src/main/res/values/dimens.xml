@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="garden_land_button_height">42dp</dimen>
+    <dimen name="garden_land_button_margin">2dp</dimen>
+    <dimen name="garden_land_empty_icon_width">64dp</dimen>
+    <dimen name="garden_land_empty_icon_height">56dp</dimen>
+</resources>

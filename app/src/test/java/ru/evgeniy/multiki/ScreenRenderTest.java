@@ -82,11 +82,14 @@ public class ScreenRenderTest {
         renderHome("01_home");
         renderFolder("02_show_folder");
         renderGarden(true, "03_garden");
+        renderGardenAt(true, "03_garden_phone", 720, 1600, "w360dp-h800dp-xhdpi");
+        renderGardenAt(true, "03_garden_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderCreations("08_empty_creations");
         copy("08_empty_creations", "04_creations");
         renderPlayerNext("05_player_overlay");
         renderParent("06_parent");
         renderGarden(false, "07_empty_garden");
+        renderGardenAt(false, "07_empty_garden_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderOffline("09_offline");
         renderAllShows("11_all_shows");
         renderSessionEnd("12_session_end");
@@ -166,34 +169,38 @@ public class ScreenRenderTest {
     }
 
     private void renderGarden(boolean fill, String name) throws Exception {
-        android.content.Context c = RuntimeEnvironment.getApplication();
-        Prefs.debugEnter(c);
-        // clear grown by rewriting json is heavy; add items only if fill
-        if (fill) {
-            for (int i = 1; i <= 20; i++) {
-                Favorites.Item it = Favorites.addByChild(c, "seed-" + i, Favorites.GROWN, "Герой " + i, "", "show");
-                if (it != null) Favorites.confirmBud(c, "seed-" + i);
-            }
-        }
+        renderGardenAt(fill, name, W, H, "w411dp-h914dp-xxhdpi");
+    }
+
+    private void renderGardenAt(boolean fill, String name, int w, int h, String qualifiers) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
         Host.themeRes = R.style.Theme_Multiki;
         Host.binder = a -> {
             a.setContentView(R.layout.activity_garden);
             ChildChrome.bind(a, ChildChrome.GARDEN);
-            GardenView gv = a.findViewById(R.id.garden);
-            if (gv != null && fill) {
-                gv.setGrown(Favorites.grown(a));
-                gv.setBuds(Favorites.buds(a));
-                gv.invalidate();
-            }
+            RecyclerView list = a.findViewById(R.id.garden);
+            list.setLayoutManager(new LinearLayoutManager(a));
+            list.setAdapter(new GardenFixtureAdapter(a, fill ? 12 : 0));
             View empty = a.findViewById(R.id.garden_empty);
             if (empty != null) empty.setVisibility(fill ? View.GONE : View.VISIBLE);
             View add = a.findViewById(R.id.btn_add);
-            if (add != null) add.setVisibility(fill ? View.VISIBLE : View.GONE);
+            if (add != null) add.setVisibility(View.VISIBLE);
+            View story = a.findViewById(R.id.story_card);
+            if (story != null) story.setVisibility(fill ? View.VISIBLE : View.GONE);
+            View section = a.findViewById(R.id.garden_section_title);
+            if (section != null) section.setVisibility(fill ? View.VISIBLE : View.GONE);
+            TextView summary = a.findViewById(R.id.garden_summary);
+            if (summary != null) summary.setText(fill ? "12 историй · 34 серии просмотрено" : "Твои любимые мультфильмы");
+            TextView storyTitle = a.findViewById(R.id.story_title);
+            if (storyTitle != null) storyTitle.setText("Глава 2 · Тёплая история");
+            TextView storyText = a.findViewById(R.id.story_next);
+            if (storyText != null) storyText.setText("Посмотри любимое или выбери новое занятие.");
+            GardenActivity.adaptLayout(a);
         };
         try {
-            snap(name);
+            snap(name, w, h);
         } finally {
-            Prefs.debugExit(c);
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
         }
     }
 
@@ -410,6 +417,30 @@ public class ScreenRenderTest {
             if (num != null) { num.setText(String.valueOf(p + 1)); num.setVisibility(View.VISIBLE); }
             ImageView thumb = h.itemView.findViewById(R.id.thumb);
             if (thumb != null) bindCover(thumb, String.format("ep_fiksiki_%02d.jpg", p + 1));
+        }
+    }
+
+    static class GardenFixtureAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        final Activity activity;
+        final int count;
+        GardenFixtureAdapter(Activity activity, int count) { this.activity = activity; this.count = count; }
+        @Override public int getItemCount() { return count; }
+        @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+            return new RecyclerView.ViewHolder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_garden_collection, parent, false)) {};
+        }
+        @Override public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+            TextView name = holder.itemView.findViewById(R.id.name);
+            TextView status = holder.itemView.findViewById(R.id.status);
+            TextView action = holder.itemView.findViewById(R.id.btn_action);
+            ImageView poster = holder.itemView.findViewById(R.id.poster);
+            if (name != null) name.setText(new String[]{"Ми-ми-мишки", "Фиксики", "Лунтик", "Бурёнка Даша"}[position % 4]);
+            if (status != null) status.setText(position % 3 == 0 ? "Просмотрено серий: 4" : "В коллекции · 0+");
+            if (action != null) {
+                action.setText(R.string.garden_open_action);
+                action.setTextColor(activity.getColor(R.color.tree));
+            }
+            if (poster != null) poster.setImageResource(R.drawable.ic_local);
         }
     }
 
