@@ -126,6 +126,13 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                     ? View.VISIBLE : View.GONE);
             openHls.setOnClickListener(v -> openCurrentInHls());
         }
+        if (HlsPlaybackPolicy.shouldAutoLaunch(
+                Prefs.hlsByDefault(this),
+                getIntent().getBooleanExtra("skip_hls_default", false),
+                currentEpisode)) {
+            openCurrentInHls();
+            return;
+        }
         web = findViewById(R.id.web);
         rest = findViewById(R.id.rest);
         panel = findViewById(R.id.side_panel);

@@ -43,6 +43,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private int index;
     private boolean playing;
     private boolean ended;
+    private boolean directHlsPlayback;
     /** 0 — нет реакции, 1 — лайк, 2 — дизлайк. Защищает от повторного начисления. */
     private int reaction;
     private boolean completeLogged;
@@ -81,7 +82,11 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             @Override public void onPlayerError(androidx.media3.common.PlaybackException error) {
                 playing = false;
                 timer.setPlaying(false);
-                Toast.makeText(LocalPlayerActivity.this, R.string.error_play, Toast.LENGTH_LONG).show();
+                if (directHlsPlayback) {
+                    directHlsPlayback = false;
+                    fallbackToOfficialRutube(R.string.hls_unavailable);
+                }
+                else Toast.makeText(LocalPlayerActivity.this, R.string.error_play, Toast.LENGTH_LONG).show();
             }
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_ENDED) onContentEnded();
@@ -171,6 +176,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             return;
         }
         ended = false;
+        directHlsPlayback = false;
         completeLogged = false;
         reaction = 0;
         playing = false;
@@ -193,7 +199,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
                 } catch (Exception error) {
                     main.post(() -> {
                         if (!isDestroyed() && !isFinishing() && generation == loadGeneration)
-                            Toast.makeText(this, "Прямой поток недоступен. Выберите другой ролик.", Toast.LENGTH_LONG).show();
+                            fallbackToOfficialRutube(R.string.hls_unavailable);
                     });
                 }
             });
@@ -204,6 +210,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
 
     private void playResolved(Episode e, Uri uri, boolean hls) {
         try {
+            directHlsPlayback = hls;
             player.stop();
             if (hls) {
                 androidx.media3.datasource.DefaultHttpDataSource.Factory http = new androidx.media3.datasource.DefaultHttpDataSource.Factory()
@@ -225,8 +232,27 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             main.removeCallbacks(poll);
             main.postDelayed(poll, 1000);
         } catch (Exception ex) {
-            Toast.makeText(this, R.string.error_play, Toast.LENGTH_SHORT).show();
+            if (hls) fallbackToOfficialRutube(R.string.hls_unavailable);
+            else Toast.makeText(this, R.string.error_play, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void fallbackToOfficialRutube(int messageId) {
+        if (isFinishing()) return;
+        directHlsPlayback = false;
+        Toast.makeText(this, messageId, Toast.LENGTH_LONG).show();
+        if (index < 0 || index >= episodes.size()) {
+            finish();
+            return;
+        }
+        Episode episode = episodes.get(index);
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra("episodes", new ArrayList<>(episodes));
+        intent.putExtra("index", index);
+        intent.putExtra("show_id", episode.showId);
+        intent.putExtra("skip_hls_default", true);
+        startActivity(intent);
+        finish();
     }
 
     private void bindPlayerMeta(Episode e) {

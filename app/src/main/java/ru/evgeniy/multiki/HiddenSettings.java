@@ -19,14 +19,23 @@ final class HiddenSettings {
 
     private static void show(Activity activity) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
-        boolean adsFree = Prefs.adsFreeOnly(activity);
+        boolean[] selected = {
+                Prefs.hlsByDefault(activity),
+                Prefs.adsFreeOnly(activity)
+        };
         new AlertDialog.Builder(activity)
                 .setTitle("Скрытые настройки плеера")
                 .setMultiChoiceItems(
-                        new String[]{"По умолчанию только локальные и свободные видео"},
-                        new boolean[]{adsFree},
-                        (dialog, which, checked) -> Prefs.setAdsFreeOnly(activity, checked))
-                .setMessage("Rutube-выпуски открываются через официальный плеер. Приложение не скрывает и не обходит рекламные вставки; режим без рекламы использует только источники без рекламы.")
+                        new String[]{
+                                "Открывать серии через Media3 (HLS) по умолчанию",
+                                "Показывать только локальные и свободные видео"
+                        },
+                        selected,
+                        (dialog, which, checked) -> {
+                            if (which == 0) Prefs.setHlsByDefault(activity, checked);
+                            else if (which == 1) Prefs.setAdsFreeOnly(activity, checked);
+                        })
+                .setMessage("HLS — экспериментальный режим. Если прямой поток не ответит, приложение вернётся к официальному плееру RUTUBE. Отдельно можно включить каталог только локальных и свободных видео.")
                 .setPositiveButton("Готово", null)
                 .show();
     }

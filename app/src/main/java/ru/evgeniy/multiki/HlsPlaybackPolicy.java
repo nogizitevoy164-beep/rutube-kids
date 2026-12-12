@@ -10,4 +10,8 @@ final class HlsPlaybackPolicy {
                 && episode.id != null
                 && episode.id.matches("(?i)[a-f0-9]{32}");
     }
+
+    static boolean shouldAutoLaunch(boolean enabled, boolean skipDefault, Episode episode) {
+        return enabled && !skipDefault && supportsDirectRutubeHls(episode);
+    }
 }
