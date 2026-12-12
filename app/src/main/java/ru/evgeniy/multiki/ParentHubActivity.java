@@ -98,8 +98,11 @@ public class ParentHubActivity extends AppCompatActivity {
         addChevron(rows, R.string.sym_list, R.string.whitelist_row, getString(R.string.whitelist_row_sub),
                 v -> startActivity(new Intent(this, ParentCatalogActivity.class)));
 
-        addChevron(rows, R.string.sym_info, R.string.about_row, aboutVersion(),
+        View about = addChevron(rows, R.string.sym_info, R.string.about_row, aboutVersion(),
                 v -> startActivity(new Intent(this, SettingsActivity.class)));
+        // The version is the five-tap entry point. Keep taps on the version
+        // subtitle separate from the row's normal single-tap navigation.
+        HiddenSettings.bind(this, about.findViewById(R.id.row_sub));
     }
 
     private String aboutVersion() {
@@ -121,7 +124,7 @@ public class ParentHubActivity extends AppCompatActivity {
         return row;
     }
 
-    private void addChevron(LinearLayout rows, int icon, int title, String sub, View.OnClickListener go) {
+    private View addChevron(LinearLayout rows, int icon, int title, String sub, View.OnClickListener go) {
         View row = LayoutInflater.from(this).inflate(R.layout.item_parent_row, rows, false);
         ((TextView) row.findViewById(R.id.icon)).setText(icon);
         ((TextView) row.findViewById(R.id.row_title)).setText(title);
@@ -130,6 +133,7 @@ public class ParentHubActivity extends AppCompatActivity {
         row.findViewById(R.id.row_chevron).setVisibility(View.VISIBLE);
         row.setOnClickListener(v -> { TapFeedback.bounce(v); go.onClick(v); });
         rows.addView(row);
+        return row;
     }
 
     private void pickTimer() {

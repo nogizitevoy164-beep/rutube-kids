@@ -16,8 +16,6 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView folderNow;
     private XttsClient xttsClient;
     private boolean destroyed;
-    private int versionTaps;
-    private long lastVersionTap;
     private final ActivityResultLauncher<Uri> pickTree =
             registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
                 if (uri == null) return;
@@ -132,22 +130,7 @@ public class SettingsActivity extends AppCompatActivity {
         version.setTextSize(16);
         version.setPadding(16, 24, 16, 24);
         parentGroup.addView(version);
-        version.setOnClickListener(v -> {
-            long now = android.os.SystemClock.elapsedRealtime();
-            if (now - lastVersionTap > 2000) versionTaps = 0;
-            lastVersionTap = now;
-            if (++versionTaps < 5) return;
-            versionTaps = 0;
-            boolean adsFree = Prefs.adsFreeOnly(this);
-            new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Скрытые настройки плеера")
-                    .setMultiChoiceItems(
-                            new String[]{"По умолчанию только локальные и свободные видео"},
-                            new boolean[]{adsFree},
-                            (dialog, which, checked) -> Prefs.setAdsFreeOnly(this, checked))
-                    .setMessage("Rutube-выпуски открываются через официальный плеер. Приложение не скрывает и не обходит рекламные вставки; режим без рекламы использует только источники без рекламы.")
-                    .setPositiveButton("Готово", null).show();
-        });
+        HiddenSettings.bind(this, version);
         int at = parentGroup.indexOfChild(tap);
         parentGroup.addView(care, at);
         parentGroup.addView(careHint, at + 1);
