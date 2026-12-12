@@ -24,7 +24,7 @@ import androidx.media3.ui.PlayerView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Локальные и свободно скачанные файлы: официальный Media3/ExoPlayer с аппаратным декодером. */
+/** Local playback and optional direct HLS playback in Media3/ExoPlayer. */
 public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
     private long lastRateAt;
     private static final long PANEL_HIDE_MS = 5000L;

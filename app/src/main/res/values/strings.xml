@@ -39,6 +39,8 @@
     <string name="liked">Нравится!</string>
     <string name="disliked">Понятно</string>
     <string name="recommended">Ещё серии</string>
+    <string name="open_hls_action">Открыть в Media3 (HLS)</string>
+    <string name="hls_unavailable">Для этого видео прямой HLS-поток недоступен.</string>
     <string name="watched_mark">Просмотрено</string>
     <string name="row_continue">Продолжить</string>
     <string name="row_shows">Сериалы</string>

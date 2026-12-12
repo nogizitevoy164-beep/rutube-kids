@@ -26,6 +26,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -118,6 +119,13 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if ((showId == null || showId.isEmpty()) && index >= 0 && index < episodes.size()) {
             showId = episodes.get(index).showId;
         }
+        Button openHls = findViewById(R.id.btn_open_hls);
+        Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
+        if (openHls != null) {
+            openHls.setVisibility(HlsPlaybackPolicy.supportsDirectRutubeHls(currentEpisode)
+                    ? View.VISIBLE : View.GONE);
+            openHls.setOnClickListener(v -> openCurrentInHls());
+        }
         web = findViewById(R.id.web);
         rest = findViewById(R.id.rest);
         panel = findViewById(R.id.side_panel);
@@ -190,6 +198,20 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         timer.addListener(this);
         if (timer.isExpired()) showRest();
         else loadCurrent();
+    }
+
+    private void openCurrentInHls() {
+        if (index < 0 || index >= episodes.size()) return;
+        Episode current = episodes.get(index);
+        if (!HlsPlaybackPolicy.supportsDirectRutubeHls(current)) {
+            Toast.makeText(this, R.string.hls_unavailable, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(this, LocalPlayerActivity.class);
+        intent.putExtra("episodes", new ArrayList<>(episodes));
+        intent.putExtra("index", index);
+        startActivity(intent);
+        finish();
     }
 
     private void setupWeb() {

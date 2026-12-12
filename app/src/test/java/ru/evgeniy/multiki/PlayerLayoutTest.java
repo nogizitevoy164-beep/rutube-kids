@@ -27,6 +27,9 @@ public class PlayerLayoutTest {
         Host a = Robolectric.buildActivity(Host.class).setup().get();
         a.setContentView(R.layout.activity_player);
         assertCompact(a);
+        View hls = a.findViewById(R.id.btn_open_hls);
+        assertNotNull("experimental HLS action must remain in the player panel", hls);
+        assertTrue("HLS action must stay compact", hls.getLayoutParams().height <= 56 * density(a));
         a.finish();
     }
 
