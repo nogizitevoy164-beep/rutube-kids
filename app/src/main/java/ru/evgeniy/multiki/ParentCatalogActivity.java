@@ -281,9 +281,11 @@ public class ParentCatalogActivity extends AppCompatActivity {
         if (h.allow == null) return;
         h.allow.setVisibility(View.VISIBLE);
         boolean allowed = Prefs.isShowAllowed(this, id);
-        h.allow.setAlpha(allowed ? 1f : 0.35f);
-        h.allow.setImageResource(allowed ? R.drawable.ic_check : R.drawable.ic_lock);
-        h.allow.setContentDescription(allowed ? "Разрешено ребёнку" : "Запрещено ребёнку");
+        h.accessStatus.setText(allowed ? R.string.parent_catalog_allowed : R.string.parent_catalog_hidden);
+        h.allow.setText(allowed ? R.string.parent_catalog_action_deny : R.string.parent_catalog_action_allow);
+        h.allow.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                getColor(allowed ? R.color.accent_soft : R.color.tree_soft)));
+        h.allow.setTextColor(getColor(allowed ? R.color.accent_dark : R.color.tree));
         h.allow.setOnClickListener(v -> ParentGate.ask(this, () -> {
             if (!Prefs.whitelistConfigured(this)) {
                 Set<String> all = new HashSet<>();
@@ -292,24 +294,8 @@ public class ParentCatalogActivity extends AppCompatActivity {
             } else {
                 Prefs.setShowAllowed(this, id, !Prefs.isShowAllowed(this, id));
             }
-            boolean nowAllowed = Prefs.isShowAllowed(this, id);
-            h.allow.setAlpha(nowAllowed ? 1f : 0.35f);
-            h.allow.setImageResource(nowAllowed ? R.drawable.ic_check : R.drawable.ic_lock);
             refresh();
         }));
-        h.allow.setOnLongClickListener(v -> {
-            ParentGate.ask(this, () -> {
-                if (!Prefs.whitelistConfigured(this)) {
-                    Set<String> all = new HashSet<>();
-                    for (ShowItem s : catalog.shows) if (s != null && s.id != null) all.add(s.id);
-                    Prefs.setAllowedShows(this, WhitelistPolicy.configureByDenying(all, id));
-                } else Prefs.setShowAllowed(this, id, false);
-                h.allow.setAlpha(0.35f);
-                h.allow.setImageResource(R.drawable.ic_lock);
-                refresh();
-            });
-            return true;
-        });
     }
 
     private ShowItem topicTile(String topic, String title, String band) {
@@ -432,12 +418,13 @@ public class ParentCatalogActivity extends AppCompatActivity {
         CardsAdapter(Row row) { this.row = row; }
         @NonNull @Override
         public CH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new CH(getLayoutInflater().inflate(R.layout.item_card_show, parent, false));
+            return new CH(getLayoutInflater().inflate(R.layout.item_parent_catalog_card, parent, false));
         }
         @Override public void onBindViewHolder(@NonNull CH h, int position) {
             if (row.isEpisodes()) {
                 Episode e = row.episodes.get(position);
                 if (h.allow != null) h.allow.setVisibility(View.GONE);
+                if (h.accessStatus != null) h.accessStatus.setVisibility(View.GONE);
                 h.name.setText(e.title);
                 if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(h.poster, e.thumbnail);
                 else {
@@ -453,6 +440,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
             }
             ShowItem s = row.shows.get(position);
             h.name.setText(s.title);
+            h.accessStatus.setVisibility(View.GONE);
             if ("local".equals(s.type) || "free".equals(s.type) || "garden".equals(s.type) || "collection".equals(s.type)) {
                 h.poster.setScaleType(ImageView.ScaleType.CENTER);
                 int ic = R.drawable.ic_local;
@@ -483,13 +471,15 @@ public class ParentCatalogActivity extends AppCompatActivity {
             final TextView name;
             final ProgressBar progress;
             final View fav;
-            final ImageView allow;
+            final TextView accessStatus;
+            final com.google.android.material.button.MaterialButton allow;
             CH(View v) {
                 super(v);
                 poster = v.findViewById(R.id.poster);
                 name = v.findViewById(R.id.name);
                 progress = v.findViewById(R.id.progress);
                 fav = v.findViewById(R.id.btn_fav);
+                accessStatus = v.findViewById(R.id.access_status);
                 allow = v.findViewById(R.id.btn_allow);
             }
         }
