@@ -110,12 +110,17 @@ public class EpisodesActivity extends AppCompatActivity {
         continueHero = findViewById(R.id.continue_hero);
         chipsView = findViewById(R.id.chips);
         chipsView.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        chipsView.setItemAnimator(null);
         chipsAdapter = new ChipAdapter();
         chipsView.setAdapter(chipsAdapter);
         grid = findViewById(R.id.grid);
-        int cols = Device.isTabletOrTv(this) ? 4 : 3;
+        int cols = EpisodeGridPolicy.columns(getResources().getConfiguration().screenWidthDp);
         GridLayoutManager lm = new GridLayoutManager(this, cols);
         grid.setLayoutManager(lm);
+        // The first page may arrive after cached episodes. Keep the current row
+        // fixed while more entries are appended, instead of animating tiles in
+        // a way that looks like the video cards jump under the child's finger.
+        grid.setItemAnimator(null);
         adapter = new Adapter();
         grid.setAdapter(adapter);
         grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -519,12 +524,22 @@ public class EpisodesActivity extends AppCompatActivity {
             h.itemView.setOnClickListener(v -> openEpisode(e));
             if (h.fav != null) {
                 h.fav.setVisibility(View.VISIBLE);
-                h.fav.setAlpha(Favorites.isGrown(EpisodesActivity.this, e.id) ? 1f : 0.55f);
+                boolean inCollection = Favorites.isGrown(EpisodesActivity.this, e.id);
+                h.fav.setAlpha(inCollection ? 1f : 0.82f);
+                h.fav.setContentDescription(getString(inCollection
+                        ? R.string.in_collection : R.string.add_to_collection));
+                if (h.fav instanceof ImageView) {
+                    ((ImageView) h.fav).setImageResource(inCollection
+                            ? R.drawable.ic_collection_on : R.drawable.ic_add_collection);
+                }
                 h.fav.setOnClickListener(v -> {
-                    Favorites.addByChild(EpisodesActivity.this, e.id, "episode", e.title, e.thumbnail, show == null ? e.showId : show.id);
+                    Favorites.addByChild(EpisodesActivity.this, e.id, "episode", e.title,
+                            e.thumbnail, show == null ? e.showId : show.id);
                     Chime.play();
-                    Speaker.get(EpisodesActivity.this).speak(e.title);
                     h.fav.setAlpha(1f);
+                    h.fav.setContentDescription(getString(R.string.in_collection));
+                    if (h.fav instanceof ImageView)
+                        ((ImageView) h.fav).setImageResource(R.drawable.ic_collection_on);
                 });
                 h.fav.setOnLongClickListener(v -> {
                     ParentGate.ask(EpisodesActivity.this, () -> {

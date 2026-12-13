@@ -28,8 +28,8 @@
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:maxLines="1"
-            android:textSize="24sp" />
+            android:maxLines="2"
+            android:textSize="20sp" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
@@ -99,11 +99,15 @@
     <Button
         android:id="@+id/btn_next"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:layout_margin="12dp"
+        android:layout_height="52dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginRight="16dp"
+        android:layout_marginBottom="8dp"
         android:backgroundTint="@color/accent"
+        android:minHeight="48dp"
         android:text="@string/next_episode"
         android:textColor="@color/text_light"
-        android:textSize="20sp"
+        android:textSize="16sp"
         android:visibility="gone" />
 </LinearLayout>
