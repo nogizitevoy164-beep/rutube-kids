@@ -17,6 +17,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -332,6 +333,7 @@ public class EpisodesActivity extends AppCompatActivity {
 
     private void rebuildVisible() {
         if (items.isEmpty()) return;
+        List<Episode> previousVisible = new ArrayList<>(visible);
         sorted.clear();
         sorted.addAll(EpisodeGroups.sort(items));
         int prevCount = blocks.size();
@@ -348,17 +350,30 @@ public class EpisodesActivity extends AppCompatActivity {
         }
         if (currentBlock < 0) currentBlock = 0;
         if (currentBlock >= blocks.size()) currentBlock = blocks.size() - 1;
-        visible.clear();
+        List<Episode> nextVisible = new ArrayList<>();
         boolean hide = Prefs.hideWatched(this);
         if (currentBlock >= 0 && currentBlock < blocks.size()) {
             for (Episode e : blocks.get(currentBlock).items) {
                 if (hide && Prefs.isWatched(this, e.id)) continue;
-                visible.add(e);
+                nextVisible.add(e);
             }
         }
+        visible.clear();
+        visible.addAll(nextVisible);
         chipsView.setVisibility(blocks.size() > 1 ? View.VISIBLE : View.GONE);
         chipsAdapter.notifyDataSetChanged();
-        adapter.notifyDataSetChanged();
+        DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return previousVisible.size(); }
+            @Override public int getNewListSize() { return nextVisible.size(); }
+            @Override public boolean areItemsTheSame(int oldPosition, int newPosition) {
+                String oldId = previousVisible.get(oldPosition).id;
+                String newId = nextVisible.get(newPosition).id;
+                return oldId != null && oldId.equals(newId);
+            }
+            @Override public boolean areContentsTheSame(int oldPosition, int newPosition) {
+                return sameEpisodeRow(previousVisible.get(oldPosition), nextVisible.get(newPosition));
+            }
+        }, false).dispatchUpdatesTo(adapter);
         bindHero();
         if (visible.isEmpty() && !items.isEmpty() && hide) {
             showStatus(R.string.all_watched, false);
@@ -369,6 +384,19 @@ public class EpisodesActivity extends AppCompatActivity {
             chipsView.scrollToPosition(currentBlock);
         }
         updateNextButton();
+    }
+
+    private boolean sameEpisodeRow(Episode before, Episode after) {
+        if (before == after) return true;
+        if (before == null || after == null) return false;
+        if (!java.util.Objects.equals(before.title, after.title)
+                || !java.util.Objects.equals(before.thumbnail, after.thumbnail)
+                || before.duration != after.duration || before.age != after.age
+                || before.season != after.season || before.episode != after.episode
+                || !java.util.Objects.equals(before.showId, after.showId)) return false;
+        return Prefs.isWatched(this, before.id) == Prefs.isWatched(this, after.id)
+                && Prefs.progressPercent(this, before.id) == Prefs.progressPercent(this, after.id)
+                && Favorites.isGrown(this, before.id) == Favorites.isGrown(this, after.id);
     }
 
     private void bindHero() {

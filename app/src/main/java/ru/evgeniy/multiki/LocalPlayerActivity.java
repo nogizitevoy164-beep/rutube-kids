@@ -78,7 +78,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         if (episodes == null) episodes = new ArrayList<>();
         Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
         String reviewedId = getIntent().getStringExtra("age_reviewed_id");
-        if (EpisodeSafety.requiresParentReview(currentEpisode)
+        if (EpisodeSafety.requiresParentReview(this, currentEpisode)
                 && (reviewedId == null || !reviewedId.equals(currentEpisode.id))) {
             EpisodeSafety.askIfNeeded(this, currentEpisode, () -> {
                 getIntent().putExtra("age_reviewed_id", currentEpisode.id);

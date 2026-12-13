@@ -29,10 +29,16 @@ public final class Connectivity {
         return info != null && info.isConnected();
     }
 
-    private static boolean hasUsableInternet(NetworkCapabilities cap) {
+    static boolean hasUsableInternet(NetworkCapabilities cap) {
         if (cap == null) return false;
-        if (!cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false;
-        return Build.VERSION.SDK_INT < 23
-                || cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED);
+        boolean modernPlatform = Build.VERSION.SDK_INT >= 23;
+        return isUsableNetwork(
+                cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                !modernPlatform || cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED),
+                !modernPlatform || cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
+    }
+
+    static boolean isUsableNetwork(boolean internet, boolean notRestricted, boolean validated) {
+        return internet && notRestricted && validated;
     }
 }

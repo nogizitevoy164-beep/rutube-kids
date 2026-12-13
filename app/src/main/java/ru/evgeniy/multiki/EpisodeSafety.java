@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import android.app.Activity;
+import android.content.Context;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -14,13 +15,32 @@ public final class EpisodeSafety {
         return episode != null && (episode.age < 0 || episode.age >= 12);
     }
 
+    /**
+     * Applies the saved child age band to known ratings while preserving the
+     * existing review for unknown ratings and every 12+ episode.
+     */
+    public static boolean requiresParentReview(Context context, Episode episode) {
+        if (requiresParentReview(episode)) return true;
+        if (context == null || episode == null || episode.age <= 0) return false;
+        return episode.age > maximumRatingForBand(Prefs.childAgeBand(context));
+    }
+
+    private static int maximumRatingForBand(String band) {
+        if (AgeBand.A02.equals(band)) return 2;
+        if (AgeBand.A34.equals(band)) return 4;
+        if (AgeBand.A56.equals(band)) return 6;
+        if (AgeBand.A712.equals(band)) return 12;
+        // Prefs normalizes missing/invalid values to the 3–4 profile.
+        return 4;
+    }
+
     public static void askIfNeeded(Activity activity, Episode episode, Runnable approved) {
         askIfNeeded(activity, episode, approved, null);
     }
 
     public static void askIfNeeded(Activity activity, Episode episode, Runnable approved, Runnable cancelled) {
         if (activity == null || approved == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!requiresParentReview(episode)) {
+        if (!requiresParentReview(activity, episode)) {
             approved.run();
             return;
         }
@@ -45,15 +65,15 @@ public final class EpisodeSafety {
     }
 
     static String reviewTitle(Episode episode) {
-        return episode != null && episode.age >= 12
-                ? "Возрастная отметка 12+" : "Возраст не указан";
+        return episode != null && episode.age >= 0
+                ? "Возрастная отметка " + episode.age + "+" : "Возраст не указан";
     }
 
     static String reviewMessage(Episode episode) {
         boolean unknown = episode == null || episode.age < 0;
         String message = unknown
                 ? "Для этого видео не удалось подтвердить возрастную маркировку. Родитель, проверьте выпуск перед просмотром."
-                : "Этот выпуск отмечен как 12+. Родитель, пожалуйста, проверьте, подходит ли он ребёнку.";
+                : "Этот выпуск отмечен как " + episode.age + "+. Родитель, пожалуйста, проверьте, подходит ли он ребёнку.";
         if (episode != null && episode.parentNotice != null && !episode.parentNotice.trim().isEmpty()) {
             message += "\n\n" + episode.parentNotice.trim();
         }

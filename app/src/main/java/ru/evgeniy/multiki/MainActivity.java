@@ -2,6 +2,9 @@ package ru.evgeniy.multiki;
 
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,12 +27,14 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Главный экран ребёнка: одна кнопка Play, до 4 героев и «Ещё мультики». */
 public class MainActivity extends AppCompatActivity {
     private Catalog catalog;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final AtomicBoolean probeRunning = new AtomicBoolean(false);
     private final Set<String> hidden = new HashSet<>();
     private final List<ShowItem> tiles = new ArrayList<>();
     private TilesAdapter adapter;
@@ -38,6 +43,24 @@ public class MainActivity extends AppCompatActivity {
     private Boolean lastNightPalette;
     private Boolean lastAdsFree;
     private Set<String> lastAllowedShows = new HashSet<>();
+    private ConnectivityManager connectivityManager;
+    private boolean networkCallbackRegistered;
+    private final Runnable networkRefresh = () -> {
+        boolean wasOffline = Boolean.TRUE.equals(lastOffline);
+        boolean online = Connectivity.online(this);
+        showOffline(!online);
+        if (online && wasOffline) {
+            probeEmpty(true);
+            Warmup.start(this);
+        }
+    };
+    private final ConnectivityManager.NetworkCallback networkCallback =
+            new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(@NonNull Network network) { postNetworkRefresh(); }
+                @Override public void onLost(@NonNull Network network) { postNetworkRefresh(); }
+                @Override public void onCapabilitiesChanged(@NonNull Network network,
+                        @NonNull NetworkCapabilities capabilities) { postNetworkRefresh(); }
+            };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,7 +83,16 @@ public class MainActivity extends AppCompatActivity {
         hidden.addAll(Prefs.knownEmptyShows(this));
         ChildChrome.bind(this, ChildChrome.HOME);
         View retry = findViewById(R.id.btn_offline_retry);
-        if (retry != null) retry.setOnClickListener(v -> { TapFeedback.bounce(v); showOffline(!Connectivity.online(this)); refresh(); });
+        if (retry != null) retry.setOnClickListener(v -> {
+            TapFeedback.bounce(v);
+            if (!Connectivity.online(this)) {
+                showOffline(true);
+                return;
+            }
+            showOffline(false);
+            probeEmpty(true);
+            Warmup.start(this);
+        });
         RecyclerView grid = findViewById(R.id.tiles);
         int screenWidthDp = getResources().getConfiguration().screenWidthDp;
         int spans = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -98,7 +130,7 @@ public class MainActivity extends AppCompatActivity {
         }
         lastNightPalette = night;
         SunTheme.apply(this);
-        showOffline(!Connectivity.online(this));
+        updateOfflineState(true);
         // Возврат из плеера/настроек не должен заново собирать и перерисовывать
         // главную. Синхронизируем скрытые карточки только если набор реально изменился.
         Set<String> latestHidden = Prefs.knownEmptyShows(this);
@@ -112,6 +144,28 @@ public class MainActivity extends AppCompatActivity {
             lastAllowedShows = latestAllowed;
             refresh();
         }
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (connectivityManager == null || networkCallbackRegistered) return;
+        try {
+            connectivityManager.registerDefaultNetworkCallback(networkCallback);
+            networkCallbackRegistered = true;
+        } catch (RuntimeException ignored) {
+            // Manual retry and onResume remain available on older system WebViews.
+        }
+    }
+
+    @Override protected void onStop() {
+        main.removeCallbacks(networkRefresh);
+        if (networkCallbackRegistered && connectivityManager != null) {
+            try { connectivityManager.unregisterNetworkCallback(networkCallback); }
+            catch (RuntimeException ignored) {}
+            networkCallbackRegistered = false;
+        }
+        super.onStop();
     }
 
     @Override protected void onDestroy() {
@@ -128,6 +182,21 @@ public class MainActivity extends AppCompatActivity {
         // Офлайн не должен превращать главный экран в пустой экран: каталог
         // остаётся видимым из локального кэша, а сообщение становится подсказкой.
         if (tiles != null) tiles.setVisibility(View.VISIBLE);
+    }
+
+    private void updateOfflineState(boolean retryOnReconnect) {
+        boolean wasOffline = Boolean.TRUE.equals(lastOffline);
+        boolean online = Connectivity.online(this);
+        showOffline(!online);
+        if (retryOnReconnect && online && wasOffline) {
+            probeEmpty(true);
+            Warmup.start(this);
+        }
+    }
+
+    private void postNetworkRefresh() {
+        main.removeCallbacks(networkRefresh);
+        main.postDelayed(networkRefresh, 350L);
     }
 
     private Episode hero;
@@ -290,16 +359,18 @@ public class MainActivity extends AppCompatActivity {
         startActivity(i);
     }
 
-    private void probeEmpty() {
+    private void probeEmpty() { probeEmpty(false); }
+
+    private void probeEmpty(boolean force) {
         // В офлайне не заменяем рабочий кэш пустыми результатами и не создаём
         // лишних сетевых задач при каждом входе на главный экран.
         if (!Connectivity.online(this)) return;
         // Проверка каналов имеет TTL в Prefs. Пока все записи свежие, повторный
         // вход не должен запускать фоновые запросы и менять раскладку карточек.
-        if (Prefs.catalogProbeFresh(this, catalog.shows)) return;
+        if (!force && Prefs.catalogProbeFresh(this, catalog.shows)) return;
+        if (catalog.shows.isEmpty() || !probeRunning.compareAndSet(false, true)) return;
         final Set<String> official = catalog.officialChannelIds();
         final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
-        if (catalog.shows.isEmpty()) return;
         for (final ShowItem s : catalog.shows) {
             pool.execute(() -> {
                 try {
@@ -317,6 +388,7 @@ public class MainActivity extends AppCompatActivity {
                     // Не обновляем RecyclerView после каждого канала: это
                     // вызывало каскадные перерисовки и визуальные скачки.
                     if (remaining.decrementAndGet() == 0) {
+                        probeRunning.set(false);
                         main.post(() -> {
                             Set<String> latest = Prefs.knownEmptyShows(MainActivity.this);
                             if (!hidden.equals(latest)) {

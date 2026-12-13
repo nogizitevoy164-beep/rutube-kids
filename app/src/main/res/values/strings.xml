@@ -287,6 +287,7 @@
     <string name="adlog_empty">Пока нет записей — они появляются, когда ребёнок смотрит серию и плеер показывает рекламу.</string>
     <string name="adlog_done">Готово: JSON, CSV, ZIP с VAST и черновик жалобы. Выберите, куда сохранить. В ФАС ничего не отправлено.</string>
     <string name="adlog_fail">Не получилось собрать журнал.</string>
+    <string name="player_bridge_webview_update">Обновите Android System WebView для безопасного управления плеером.</string>
 </resources>
 
 

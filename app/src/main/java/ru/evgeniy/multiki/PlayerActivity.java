@@ -13,7 +13,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
-import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -30,6 +29,8 @@ import android.widget.Toast;
 import android.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import org.json.JSONObject;
 
@@ -38,6 +39,7 @@ import ru.evgeniy.multiki.adlog.AndroidAdLog;
 import ru.evgeniy.multiki.adlog.ShowContext;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class PlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
@@ -45,6 +47,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private static final String TAG = "MultikiPlayer";
     private static final long PANEL_HIDE_MS = 5000L;
     private WebView web;
+    private boolean secureBridgeAvailable;
     private View rest;
     private View panel;
     private View edge;
@@ -114,7 +117,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         return reaction != (up ? 1 : 2);
     }
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface", "ClickableViewAccessibility"})
+    @SuppressLint({"SetJavaScriptEnabled", "ClickableViewAccessibility"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -132,7 +135,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         Button openHls = findViewById(R.id.btn_open_hls);
         Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
         String reviewedId = getIntent().getStringExtra("age_reviewed_id");
-        if (EpisodeSafety.requiresParentReview(currentEpisode)
+        if (EpisodeSafety.requiresParentReview(this, currentEpisode)
                 && (reviewedId == null || !reviewedId.equals(currentEpisode.id))) {
             EpisodeSafety.askIfNeeded(this, currentEpisode, () -> {
                 getIntent().putExtra("age_reviewed_id", currentEpisode.id);
@@ -222,7 +225,8 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 }));
         timer.addListener(this);
         if (timer.isExpired()) showRest();
-        else loadCurrent();
+        else if (secureBridgeAvailable) loadCurrent();
+        else setPlayerStatus(getString(R.string.player_bridge_webview_update), true);
     }
 
     private void openCurrentInHls() {
@@ -296,7 +300,25 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             }
         });
         web.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {});
-        web.addJavascriptInterface(new JsBridge(), "Android");
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                WebViewCompat.addWebMessageListener(web, "RutubeNative",
+                        Collections.singleton("https://rutube.ru"),
+                        (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                            if (message == null || !PlayerBridgePolicy.isTrustedSource(
+                                    sourceOrigin == null ? null : sourceOrigin.toString(), isMainFrame)) {
+                                return;
+                            }
+                            dispatchPlayerMessage(message.getData());
+                        });
+                secureBridgeAvailable = true;
+            }
+        } catch (RuntimeException unsupported) {
+            Log.e(TAG, "Unable to install origin-checked player bridge", unsupported);
+            secureBridgeAvailable = false;
+        }
+        if (!secureBridgeAvailable)
+            Log.e(TAG, "Origin-checked WebMessageListener is not supported by this WebView");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (request == null || request.getUrl() == null) return true;
@@ -389,6 +411,10 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     }
 
     private void loadCurrent() {
+        if (!secureBridgeAvailable) {
+            setPlayerStatus(getString(R.string.player_bridge_webview_update), true);
+            return;
+        }
         if (index < 0 || index >= episodes.size()) {
             finish();
             return;
@@ -438,9 +464,11 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 + "function send(type,data){try{var f=document.getElementById('p');"
                 + "f.contentWindow.postMessage(JSON.stringify({type:type,data:data||{}}),'https://rutube.ru');}catch(e){}}"
                 + "window.addEventListener('message',function(ev){"
-                + "try{if(ev.origin&&ev.origin.indexOf('rutube.ru')===-1)return;"
+                + "try{var f=document.getElementById('p');"
+                + "if(ev.origin!=='https://rutube.ru'||!f||ev.source!==f.contentWindow)return;"
                 + "var m=typeof ev.data==='string'?JSON.parse(ev.data):ev.data;"
-                + "if(m&&m.type){Android.onPlayerEvent(m.type, JSON.stringify(m.data||{}));}"
+                + "if(m&&typeof m.type==='string'&&window.RutubeNative){"
+                + "RutubeNative.postMessage(JSON.stringify({type:m.type,data:m.data||{}}));}"
                 + "}catch(e){}});"
                 + "window.pausePlayer=function(){send('player:pause',{});};"
                 + "window.playPlayer=function(){send('player:play',{});};"
@@ -1129,10 +1157,17 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         super.onDestroy();
     }
 
-    public class JsBridge {
-        @JavascriptInterface
-        public void onPlayerEvent(String type, String data) {
-            runOnUiThread(() -> handleEvent(type, data));
+    private void dispatchPlayerMessage(String payload) {
+        if (payload == null || payload.length() > 32768) return;
+        try {
+            JSONObject message = new JSONObject(payload);
+            String type = message.optString("type", "");
+            if (!PlayerBridgePolicy.isAllowedEvent(type)) return;
+            JSONObject data = message.optJSONObject("data");
+            String serialized = data == null ? "{}" : data.toString();
+            runOnUiThread(() -> handleEvent(type, serialized));
+        } catch (Exception invalidMessage) {
+            Log.w(TAG, "Ignored invalid player message", invalidMessage);
         }
     }
 

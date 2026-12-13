@@ -253,26 +253,42 @@ public class Prefs {
         try {
             JSONObject cache = new JSONObject(prefs.getString("ep_cache", "{}"));
             if (prefs.getInt("ep_cache_schema", 0) < EPISODE_CACHE_SCHEMA) {
-                // Old cache entries used age 0 both for an explicit 0+ label and for
-                // missing API metadata. Treat old zeros as unverified, retaining offline
-                // episodes while requiring an adult check on the next launch.
-                java.util.Iterator<String> shows = cache.keys();
-                while (shows.hasNext()) {
-                    org.json.JSONArray episodes = cache.optJSONArray(shows.next());
-                    if (episodes == null) continue;
-                    for (int i = 0; i < episodes.length(); i++) {
-                        JSONObject episode = episodes.optJSONObject(i);
-                        if (episode != null && (!episode.has("age") || episode.optInt("age", -1) == 0)) {
-                            episode.put("age", -1);
-                        }
-                    }
-                }
+                normalizeLegacyEpisodeAges(cache);
                 prefs.edit().putString("ep_cache", cache.toString())
                         .putInt("ep_cache_schema", EPISODE_CACHE_SCHEMA).commit();
             }
             return cache;
         } catch (Exception e) {
             return new JSONObject();
+        }
+    }
+
+    /** Read and normalize the legacy episode cache without rewriting its monolithic preference. */
+    static JSONObject episodeCacheForMigration(Context c) {
+        try {
+            JSONObject cache = new JSONObject(get(c).getString("ep_cache", "{}"));
+            if (get(c).getInt("ep_cache_schema", 0) < EPISODE_CACHE_SCHEMA) {
+                normalizeLegacyEpisodeAges(cache);
+            }
+            return cache;
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    private static void normalizeLegacyEpisodeAges(JSONObject cache) throws org.json.JSONException {
+        // Old cache entries used age 0 both for an explicit 0+ label and for
+        // missing API metadata. Keep the existing safety rule during migration.
+        java.util.Iterator<String> shows = cache.keys();
+        while (shows.hasNext()) {
+            org.json.JSONArray episodes = cache.optJSONArray(shows.next());
+            if (episodes == null) continue;
+            for (int i = 0; i < episodes.length(); i++) {
+                JSONObject episode = episodes.optJSONObject(i);
+                if (episode != null && (!episode.has("age") || episode.optInt("age", -1) == 0)) {
+                    episode.put("age", -1);
+                }
+            }
         }
     }
 
