@@ -20,4 +20,10 @@ public class FiveTapDetectorTest {
         for (int i = 1; i < 4; i++) assertFalse(detector.tap(6000L + i * 500L));
         assertTrue(detector.tap(8000L));
     }
+
+    @Test public void countsTapsWhenMonotonicClockStartsAtZero() {
+        FiveTapDetector detector = new FiveTapDetector(2500L);
+        for (int i = 0; i < 4; i++) assertFalse(detector.tap(0L));
+        assertTrue(detector.tap(0L));
+    }
 }

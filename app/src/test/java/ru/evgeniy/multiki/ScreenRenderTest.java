@@ -93,6 +93,7 @@ public class ScreenRenderTest {
         renderGardenAt(false, "07_empty_garden_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderOffline("09_offline");
         renderAllShows("11_all_shows");
+        renderAllShowsAt("11_all_shows_phone", 720, 1600, "w360dp-h800dp-xhdpi");
         renderSessionEnd("12_session_end");
         renderDistance("13_distance");
         renderPlayerEnd("14_player_end");
@@ -119,7 +120,7 @@ public class ScreenRenderTest {
             RecyclerView rv = a.findViewById(R.id.tiles);
             GridLayoutManager glm = new GridLayoutManager(a, 2);
             glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-                @Override public int getSpanSize(int p) { return p < 2 || p == 6 ? 2 : 1; }
+                @Override public int getSpanSize(int p) { return p < 2 ? 2 : 1; }
             });
             rv.setLayoutManager(glm);
             rv.setAdapter(new HomeAdapter(a, Arrays.asList(
@@ -128,8 +129,7 @@ public class ScreenRenderTest {
                     new Row(2, "fiksiki.jpg", "Фиксики", ""),
                     new Row(2, "malyshariki.jpg", "Малышарики", ""),
                     new Row(2, "smeshariki2d.jpg", "Смешарики", ""),
-                    new Row(2, "masha.jpg", "Маша и Медведь", ""),
-                    new Row(3, "", "Ещё мультики", "")
+                    new Row(2, "masha.jpg", "Маша и Медведь", "")
             )));
         };
         snap(name);
@@ -274,6 +274,31 @@ public class ScreenRenderTest {
             )));
         };
         snap(name);
+    }
+
+    private void renderAllShowsAt(String name, int w, int h, String qualifiers) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        try {
+            Host.themeRes = R.style.Theme_Multiki;
+            Host.binder = a -> {
+                a.setContentView(R.layout.activity_all_shows);
+                TextView title = a.findViewById(R.id.title);
+                if (title != null) title.setText(R.string.more_shows);
+                RecyclerView grid = a.findViewById(R.id.grid);
+                grid.setLayoutManager(new GridLayoutManager(a, 2));
+                grid.setAdapter(new HomeAdapter(a, Arrays.asList(
+                        new Row(2, "fiksiki.jpg", "Фиксики", ""),
+                        new Row(2, "malyshariki.jpg", "Малышарики", ""),
+                        new Row(2, "smeshariki2d.jpg", "Смешарики", ""),
+                        new Row(2, "masha.jpg", "Маша и Медведь", ""),
+                        new Row(2, "luntik.jpg", "Лунтик", ""),
+                        new Row(2, "blue_tractor.jpg", "Синий трактор", "")
+                )));
+            };
+            snap(name, w, h);
+        } finally {
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+        }
     }
 
     private void renderSessionEnd(String name) throws Exception {
