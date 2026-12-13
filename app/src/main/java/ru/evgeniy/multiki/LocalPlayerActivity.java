@@ -56,6 +56,9 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private int autoplayed;
     private int loadGeneration;
     private boolean foreground;
+    /** True only when playback was active before onPause paused the player. */
+    private boolean resumePlaybackAfterBackground;
+    private boolean pausedForBackground;
     private final java.util.concurrent.ExecutorService resolver = java.util.concurrent.Executors.newSingleThreadExecutor();
     private WatchTimer timer;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -508,6 +511,8 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
 
     @Override protected void onPause() {
         foreground = false;
+        pausedForBackground = true;
+        resumePlaybackAfterBackground = playing;
         super.onPause();
         timer.setPlaying(false);
         try { if (player != null) player.pause(); } catch (Exception ignored) {}
@@ -518,6 +523,11 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         super.onResume();
         foreground = true;
         if (player == null || rest == null) return;
+        boolean restoreAfterBackground = pausedForBackground;
+        pausedForBackground = false;
+        boolean shouldResumePlayback = PlaybackLifecyclePolicy.shouldResume(
+                restoreAfterBackground, resumePlaybackAfterBackground);
+        resumePlaybackAfterBackground = false;
         if (launchedEye) {
             launchedEye = false;
             timer.resetEyeBreak();
@@ -528,8 +538,10 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             updateNext();
             return;
         }
-        if (!timer.isExpired() && rest.getVisibility() != View.VISIBLE) {
+        if (shouldResumePlayback && !timer.isExpired() && rest.getVisibility() != View.VISIBLE) {
             try { if (player != null) player.play(); timer.setPlaying(true); } catch (Exception ignored) {}
+        } else if (restoreAfterBackground) {
+            timer.setPlaying(false);
         }
     }
 

@@ -86,6 +86,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     /** True only when the activity really left the foreground. Configuration changes
      * must not trigger a resume seek: the WebView keeps its current playback clock. */
     private boolean resumeFromBackground;
+    /** Playback state captured before pausing the WebView for a real background transition. */
+    private boolean resumePlaybackAfterBackground;
+    private boolean resumeAfterConfiguration;
     private boolean waitingPauseEye;
     private int eyePauseTries;
     private View endActions;
@@ -1018,6 +1021,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         super.onPause();
         stopDistance();
         timer.setPlaying(false);
+        resumePlaybackAfterBackground = playing && !advertising;
         // Не ставим плеер на паузу при смене конфигурации: иначе автозапуск зависает на постере.
         if (!isChangingConfigurations()) {
             resumeFromBackground = true;
@@ -1025,7 +1029,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
                 web.onPause();
             }
-        }
+        } else resumeAfterConfiguration = true;
         // commit(), не apply(): иначе при убийстве процесса позиция не успевает записаться.
         savePos(true);
     }
@@ -1038,6 +1042,12 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         // stored checkpoint here caused the visible jump back to an old frame.
         boolean restoreAfterBackground = resumeFromBackground;
         resumeFromBackground = false;
+        boolean restoreAfterConfiguration = resumeAfterConfiguration;
+        resumeAfterConfiguration = false;
+        boolean hasLifecycleSnapshot = restoreAfterBackground || restoreAfterConfiguration;
+        boolean shouldResumePlayback = PlaybackLifecyclePolicy.shouldResume(
+                hasLifecycleSnapshot, resumePlaybackAfterBackground);
+        resumePlaybackAfterBackground = false;
         if (restoreAfterBackground) armResumeSeek();
         if (launchedEye) {
             launchedEye = false;
@@ -1055,9 +1065,16 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         boolean restOn = rest != null && rest.getVisibility() == View.VISIBLE;
         if (!advertising && !restOn) {
             if (timer.isExpired()) finishAfterEpisode = true;
-            try { web.evaluateJavascript("playPlayer()", null); } catch (Exception ignored) {}
-            if (playing || finishAfterEpisode) timer.setPlaying(true);
-            startDistanceIfNeeded();
+            if (shouldResumePlayback) {
+                if (!restoreAfterConfiguration) {
+                    try { web.evaluateJavascript("playPlayer()", null); } catch (Exception ignored) {}
+                }
+                if (playing || finishAfterEpisode || restoreAfterBackground || restoreAfterConfiguration) timer.setPlaying(true);
+                startDistanceIfNeeded();
+            } else {
+                timer.setPlaying(false);
+                stopDistance();
+            }
         }
     }
 
