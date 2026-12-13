@@ -56,7 +56,7 @@ public class PianoActivity extends AppCompatActivity {
     private void configureModes() {
         pianoMode.setText("Ноты");
         pianoMode.setContentDescription("Режим музыкальных нот");
-        pianoMode.setIconResource(R.drawable.ic_piano);
+        pianoMode.setIconResource(R.drawable.ic_music_note);
         pianoMode.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
         pianoMode.setIconSize(dp(22));
         pianoMode.setIconPadding(dp(6));
@@ -64,7 +64,7 @@ public class PianoActivity extends AppCompatActivity {
 
         childMode.setText("Детские звуки");
         childMode.setContentDescription("Режим детских звуков: животные и эффекты");
-        childMode.setIconResource(R.drawable.ic_animal_paw);
+        childMode.setIconResource(R.drawable.ic_paw_print);
         childMode.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
         childMode.setIconSize(dp(22));
         childMode.setIconPadding(dp(6));

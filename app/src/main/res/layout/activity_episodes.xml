@@ -21,7 +21,8 @@
             android:background="@drawable/bg_icon_btn"
             android:contentDescription="@string/back"
             android:padding="9dp"
-            android:src="@drawable/ic_back" />
+            android:src="@drawable/ic_back_round"
+            android:tint="@color/text" />
 
         <TextView
             android:id="@+id/title"

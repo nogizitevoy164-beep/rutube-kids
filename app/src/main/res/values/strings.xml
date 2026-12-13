@@ -289,6 +289,8 @@
     <string name="adlog_done">Готово: JSON, CSV, ZIP с VAST и черновик жалобы. Выберите, куда сохранить. В ФАС ничего не отправлено.</string>
     <string name="adlog_fail">Не получилось собрать журнал.</string>
     <string name="player_bridge_webview_update">Обновите Android System WebView для безопасного управления плеером.</string>
+    <string name="ritual_open_morning">Открыть утреннюю идею</string>
+    <string name="ritual_open_evening">Открыть вечерний ритуал</string>
 </resources>
 
 

@@ -46,13 +46,13 @@
 
             <ImageButton
                 android:id="@+id/btn_fav"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_gravity="top|end"
                 android:layout_margin="6dp"
                 android:background="@drawable/bg_icon_btn"
                 android:contentDescription="@string/add_to_collection"
-                android:padding="9dp"
+                android:padding="8dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_add_collection"
                 android:visibility="gone" />

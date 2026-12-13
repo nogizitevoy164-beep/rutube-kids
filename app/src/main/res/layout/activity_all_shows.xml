@@ -17,8 +17,9 @@
             android:layout_height="44dp"
             android:background="@drawable/bg_chip"
             android:contentDescription="@string/back"
-            android:padding="8dp"
-            android:src="@drawable/ic_back_sun" />
+            android:padding="10dp"
+            android:src="@drawable/ic_back_round"
+            android:tint="@color/text" />
         <TextView
             android:id="@+id/title"
             android:layout_width="0dp"

@@ -96,10 +96,13 @@ public class ParentCatalogActivity extends AppCompatActivity {
         hidden.clear();
         hidden.addAll(Prefs.knownEmptyShows(this));
         refresh();
-        TextView ritual = findViewById(R.id.btn_ritual);
+        ImageView ritual = findViewById(R.id.btn_ritual);
         if (ritual != null) {
             int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-            ritual.setText(h >= 16 || h < 4 ? "🌙" : "☀");
+            boolean evening = h >= 16 || h < 4;
+            ritual.setImageResource(evening ? R.drawable.ic_moon : R.drawable.ic_sun);
+            ritual.setContentDescription(getString(evening
+                    ? R.string.ritual_open_evening : R.string.ritual_open_morning));
         }
     }
 

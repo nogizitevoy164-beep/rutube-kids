@@ -5,7 +5,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
         <FrameLayout android:layout_width="match_parent" android:layout_height="126dp">
             <ImageView android:id="@+id/poster" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#FFE1C2" android:contentDescription="@null" android:scaleType="centerInside" />
-            <ImageButton android:id="@+id/btn_fav" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="top|end" android:background="@drawable/bg_chip" android:contentDescription="@string/favorite" android:padding="9dp" android:src="@drawable/ic_favorite" android:tint="@color/accent_dark" />
+            <ImageButton android:id="@+id/btn_fav" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="top|end" android:layout_margin="3dp" android:background="@drawable/bg_chip" android:contentDescription="@string/favorite" android:padding="10dp" android:src="@drawable/ic_favorite" android:tint="@color/accent_dark" />
             <ImageButton android:id="@+id/btn_allow" android:layout_width="38dp" android:layout_height="38dp" android:layout_gravity="top|start" android:background="@drawable/bg_chip" android:contentDescription="Разрешение для ребёнка" android:padding="8dp" android:src="@drawable/ic_check" android:tint="@color/accent_dark" android:visibility="gone" />
             <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_gravity="bottom" android:max="100" android:progressTint="@color/accent" android:visibility="gone" />
         </FrameLayout>

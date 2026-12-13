@@ -21,7 +21,7 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Назад"
-                android:src="@drawable/ic_back"
+                android:src="@drawable/ic_back_round"
                 android:tint="@color/text" />
 
             <TextView
