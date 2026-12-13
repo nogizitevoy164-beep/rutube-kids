@@ -4,6 +4,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.text.Layout;
 import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
@@ -49,20 +51,26 @@ public class PianoActivityTest {
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-xhdpi")
-    public void compactPhoneUsesThreeColumnsAndKeepsEveryLabelAndIconVisible() {
-        verifyResponsiveLayout(360, 800, 3);
+    public void compactPhoneUsesFourColumnsAndKeepsEveryLabelAndIconVisible() {
+        verifyResponsiveLayout(360, 800, 4);
     }
 
     @Test
     @Config(qualifiers = "w340dp-h800dp-xhdpi")
-    public void extraNarrowPhoneUsesThreeColumnsWithoutClipping() {
-        verifyResponsiveLayout(340, 800, 3);
+    public void extraNarrowPhoneUsesFourColumnsWithoutClipping() {
+        verifyResponsiveLayout(340, 800, 4);
     }
 
     @Test
     @Config(qualifiers = "w411dp-h914dp-xxhdpi")
     public void standardPhoneUsesFourColumnsAndKeepsEveryLabelAndIconVisible() {
         verifyResponsiveLayout(411, 914, 4);
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi")
+    public void landscapeUsesWideGridAndKeepsKeysVisible() {
+        verifyResponsiveLayout(800, 360, 6);
     }
 
     private void verifyResponsiveLayout(int widthDp, int heightDp, int columns) {
@@ -86,12 +94,17 @@ public class PianoActivityTest {
 
         View bottomNav = activity.findViewById(R.id.bottom_nav);
         assertNotNull(bottomNav);
-        assertEquals(View.VISIBLE, bottomNav.getVisibility());
-        assertTrue("bottom navigation should remain inside the screen",
-                bottomNav.getBottom() <= heightPx && bottomNav.getBottom() > bottomNav.getTop());
-        assertNoClippedText((TextView) activity.findViewById(R.id.nav_home_label));
-        assertNoClippedText((TextView) activity.findViewById(R.id.nav_tree_label));
-        assertNoClippedText((TextView) activity.findViewById(R.id.nav_make_label));
+        if (heightDp <= 480) {
+            assertEquals("short landscape gives its space to the instrument", View.GONE,
+                    bottomNav.getVisibility());
+        } else {
+            assertEquals(View.VISIBLE, bottomNav.getVisibility());
+            assertTrue("bottom navigation should remain inside the screen",
+                    bottomNav.getBottom() <= heightPx && bottomNav.getBottom() > bottomNav.getTop());
+            assertNoClippedText((TextView) activity.findViewById(R.id.nav_home_label));
+            assertNoClippedText((TextView) activity.findViewById(R.id.nav_tree_label));
+            assertNoClippedText((TextView) activity.findViewById(R.id.nav_make_label));
+        }
         activity.finish();
     }
 
@@ -100,16 +113,36 @@ public class PianoActivityTest {
         assertEquals(View.VISIBLE, grid.getVisibility());
         assertEquals(12, grid.getChildCount());
         for (int i = 0; i < grid.getChildCount(); i++) {
-            MaterialButton key = (MaterialButton) grid.getChildAt(i);
+            LinearLayout key = (LinearLayout) grid.getChildAt(i);
             assertTrue("key has a usable measured width", key.getMeasuredWidth() > 0);
             assertTrue("key retains a comfortable tap height", key.getMeasuredHeight() >= dp(activity, 80));
             assertNotNull("key exposes a screen-reader label", key.getContentDescription());
             assertFalse(key.getContentDescription().toString().trim().isEmpty());
-            assertNoClippedText(key);
+            assertEquals("tile has icon, title and secondary label", 3, key.getChildCount());
+            assertTrue("tile icon is visible", key.getChildAt(0) instanceof ImageView);
+            assertTrue("tile title is visible", key.getChildAt(1) instanceof TextView);
+            assertTrue("tile detail is visible", key.getChildAt(2) instanceof TextView);
+            assertNoClippedText((TextView) key.getChildAt(1));
+            assertNoClippedText((TextView) key.getChildAt(2));
             if (effects) {
-                assertNotNull("animal/effect icon is present", key.getIcon());
-                assertTrue(key.getIcon().getIntrinsicWidth() > 0);
-                assertTrue(key.getIcon().getIntrinsicHeight() > 0);
+                ImageView icon = (ImageView) key.getChildAt(0);
+                assertNotNull("animal/effect icon is present", icon.getDrawable());
+                assertTrue(icon.getDrawable().getIntrinsicWidth() > 0);
+                assertTrue(icon.getDrawable().getIntrinsicHeight() > 0);
+                assertEquals(PianoModel.childDisplayLabel(i), ((TextView) key.getChildAt(1))
+                        .getText().toString());
+                int[] animalIcons = {R.drawable.ic_animal_cat, R.drawable.ic_animal_dog,
+                        R.drawable.ic_animal_frog, R.drawable.ic_animal_bird,
+                        R.drawable.ic_animal_cow, R.drawable.ic_animal_pig,
+                        R.drawable.ic_animal_lion, R.drawable.ic_animal_elephant,
+                        R.drawable.ic_sound_bell, R.drawable.ic_sound_drum,
+                        R.drawable.ic_sound_bubbles, R.drawable.ic_sound_rocket};
+                assertEquals("icon belongs to the shown animal/effect", animalIcons[i], icon.getTag());
+            } else {
+                assertEquals(PianoModel.NOTE_SHORT[i], ((TextView) key.getChildAt(1))
+                        .getText().toString());
+                assertEquals(PianoModel.NOTE_LATIN[i], ((TextView) key.getChildAt(2))
+                        .getText().toString());
             }
         }
         // The layout is measured in the requested screen bucket, not just inflated.

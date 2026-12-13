@@ -2,11 +2,14 @@ package ru.evgeniy.multiki;
 
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -15,7 +18,8 @@ import com.google.android.material.button.MaterialButton;
 
 /** Детская музыкальная комната: ноты и безопасные синтезированные эффекты. */
 public class PianoActivity extends AppCompatActivity {
-    private static final int MIN_KEY_CELL_DP = 88;
+    private static final int MIN_KEY_CELL_DP = 76;
+    private int keyHeightDp = 106;
     private KidSoundEngine sound;
     private TextView status;
     private GridLayout pianoKeys;
@@ -68,15 +72,23 @@ public class PianoActivity extends AppCompatActivity {
 
     private void configureKeyGrids() {
         int widthDp = getResources().getConfiguration().screenWidthDp;
+        int heightDp = getResources().getConfiguration().screenHeightDp;
         if (widthDp <= 0) {
             widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
                     / getResources().getDisplayMetrics().density);
         }
-        // Keep enough width for an icon and a readable label. The ScrollView
-        // handles the extra height on narrow phones instead of letting
-        // MaterialButton collapse its content into a coloured rectangle.
+        // Keep a useful tile width; portrait phones use four columns and
+        // wider landscape layouts gain columns instead of stretching labels.
         int contentWidthDp = Math.max(1, widthDp - 32); // 16dp screen padding on both sides
-        keyColumns = Math.max(3, Math.min(4, contentWidthDp / MIN_KEY_CELL_DP));
+        keyColumns = Math.max(3, Math.min(6, contentWidthDp / MIN_KEY_CELL_DP));
+        boolean compactHeight = heightDp > 0 && heightDp <= 480;
+        if (compactHeight) {
+            findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
+            findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
+            View bottomNav = findViewById(R.id.bottom_nav);
+            if (bottomNav != null) bottomNav.setVisibility(View.GONE);
+        }
+        keyHeightDp = compactHeight ? 84 : 106;
         for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {
             grid.setColumnCount(keyColumns);
             grid.setRowCount((PianoModel.NOTE_NAMES.length + keyColumns - 1) / keyColumns);
@@ -86,7 +98,9 @@ public class PianoActivity extends AppCompatActivity {
     private void buildPianoKeys() {
         for (int i = 0; i < PianoModel.NOTE_NAMES.length; i++) {
             final int index = i;
-            MaterialButton key = keyButton(PianoModel.NOTE_SHORT[i], i, false);
+            View key = keyTile(PianoModel.NOTE_SHORT[i], PianoModel.NOTE_LATIN[i],
+                    R.drawable.ic_music_note, noteColor(i), false,
+                    PianoModel.noteAccessibleLabel(i));
             key.setOnClickListener(v -> playNote(index, key));
             pianoKeys.addView(key, keyParams(i));
         }
@@ -95,51 +109,77 @@ public class PianoActivity extends AppCompatActivity {
     private void buildChildKeys() {
         for (int i = 0; i < PianoModel.CHILD_SOUND_NAMES.length; i++) {
             final int index = i;
-            MaterialButton key = keyButton(PianoModel.childDisplayLabel(i), i, true);
-            key.setIconResource(animalIcon(i));
-            key.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_TOP);
-            key.setIconSize(dp(24));
-            key.setIconTint(null);
+            View key = keyTile(PianoModel.childDisplayLabel(i), animalSoundHint(i),
+                    animalIcon(i), effectColor(i), true,
+                    PianoModel.soundAccessibleLabel(i));
             key.setOnClickListener(v -> playChild(index, key));
             childKeys.addView(key, keyParams(i));
         }
     }
 
-    private MaterialButton keyButton(String label, int index, boolean effects) {
-        MaterialButton key = new MaterialButton(this);
-        key.setText(label);
-        key.setTextSize(effects ? 11 : 13);
-        key.setGravity(Gravity.CENTER);
-        key.setPadding(dp(4), dp(5), dp(4), dp(5));
-        key.setMinLines(1);
-        key.setMaxLines(2);
-        key.setEllipsize(null);
-        key.setAllCaps(false);
-        key.setMinHeight(0);
-        key.setMinWidth(0);
-        key.setInsetTop(0);
-        key.setInsetBottom(0);
-        key.setCornerRadius(dp(14));
-        key.setStrokeWidth(dp(1));
-        int base = effects ? effectColor(index) : noteColor(index);
-        int pressed = darken(base);
-        key.setBackgroundTintList(new ColorStateList(
-                new int[][]{new int[]{android.R.attr.state_pressed}, new int[]{}},
-                new int[]{pressed, base}));
-        key.setStrokeColor(ColorStateList.valueOf(darken(base)));
-        key.setTextColor(Color.WHITE);
-        key.setContentDescription(effects
-                ? PianoModel.soundAccessibleLabel(index)
-                : PianoModel.noteAccessibleLabel(index));
-        return key;
+    private View keyTile(String label, String subtitle, int iconRes, int color,
+                         boolean effects, String description) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(dp(4), dp(7), dp(4), dp(6));
+        tile.setBackground(tileBackground(color));
+        tile.setClickable(true);
+        tile.setFocusable(true);
+        tile.setContentDescription(description);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setTag(iconRes);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(34), dp(34));
+        iconParams.bottomMargin = dp(3);
+        tile.addView(icon, iconParams);
+
+        TextView title = new TextView(this);
+        title.setText(label);
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(effects ? 12 : 14);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        title.setMaxLines(2);
+        title.setIncludeFontPadding(false);
+        tile.addView(title, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView detail = new TextView(this);
+        detail.setText(subtitle);
+        detail.setTextColor(0xFFF9F7F1);
+        detail.setTextSize(10);
+        detail.setGravity(Gravity.CENTER);
+        detail.setMaxLines(1);
+        detail.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        detailParams.topMargin = dp(2);
+        tile.addView(detail, detailParams);
+        return tile;
     }
 
+    private GradientDrawable tileBackground(int color) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(16));
+        background.setStroke(dp(1), darken(color));
+        return background;
+    }
+
+    private String animalSoundHint(int index) {
+        String[] hints = {"Мяу", "Гав", "Ква", "Чик-чирик", "Му", "Хрю", "Р-р-р", "Тру",
+                "Звон", "Удар", "Буль", "Вжух"};
+        return hints[index];
+    }
     private GridLayout.LayoutParams keyParams(int index) {
         int gap = dp(4);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                 GridLayout.spec(index / keyColumns), GridLayout.spec(index % keyColumns, 1f));
         lp.width = 0;
-        lp.height = dp(96);
+        lp.height = dp(keyHeightDp);
         lp.setMargins(gap, gap, gap, gap);
         return lp;
     }
