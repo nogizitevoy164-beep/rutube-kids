@@ -142,6 +142,29 @@
       "poster": "https://video.blender.org/lazy-static/thumbnails/4efa0a16-83b0-4c62-a4bc-4dcd30c05749.jpg",
       "attribution": "(CC) Blender Foundation | studio.blender.org. Лицензия CC BY 4.0.",
       "note": "Полный фильм, не трейлер. Диалоги на английском; русская дорожка не заявлена. Есть комическая опасность с неуправляемым шаттлом. Возраст 7–12 лет — рекомендация приложения, не официальный рейтинг."
+    },
+    {
+      "id": "singularity",
+      "title": "Сингулярность — космическое приключение",
+      "year": 2026,
+      "age_band": "7-12",
+      "language": "без слов",
+      "duration_sec": 391,
+      "license": "CC BY-SA",
+      "license_url": "https://studio.blender.org/projects/singularity/pages/licensing/",
+      "license_note": "Страница Blender Studio указывает CC BY 4.0, видеосервер Blender Video для этой публикации — CC BY-SA. В каталоге отображается более строгая отметка видеосервера; оригинальный файл используется с атрибуцией.",
+      "licensor": "Blender Foundation / Blender Studio",
+      "source_name": "Blender Video",
+      "source_page": "https://video.blender.org/videos/watch/1ba07bbb-1456-4293-99a6-833fa450eda0",
+      "official_page": "https://studio.blender.org/projects/singularity/",
+      "stream_url": "https://video.blender.org/object-storage/web_videos/f91fd74e-a81f-48ec-b92b-c9504ac46e31-1080.mp4",
+      "download_url": "https://video.blender.org/object-storage/web_videos/f91fd74e-a81f-48ec-b92b-c9504ac46e31-1080.mp4",
+      "filename": "Singularity_2026_1080p.mp4",
+      "bytes": 236934618,
+      "poster": "https://video.blender.org/lazy-static/thumbnails/54d3fc9c-96ba-4108-bb2f-ba27f5c71ae9.jpg",
+      "attribution": "(CC) Blender Foundation | studio.blender.org. На видеосервере указана отметка CC BY-SA.",
+      "note": "Полный короткометражный фильм, не трейлер. Без диалогов; есть напряжённая сцена с космической чёрной дырой. Возраст 7–12 лет — рекомендация приложения.",
+      "parent_notice": "В сюжете есть напряжённая сцена: космическая чёрная дыра поглощает дом героя. Официальной возрастной маркировки нет; 7–12 лет — рекомендация приложения."
     }
   ]
 }

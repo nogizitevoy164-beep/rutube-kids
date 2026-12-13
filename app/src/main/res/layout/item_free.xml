@@ -106,6 +106,22 @@
                 android:visibility="gone" />
 
             <Button
+                android:id="@+id/btn_watch_online"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="4dp"
+                android:backgroundTint="@color/tree"
+                android:minHeight="40dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:stateListAnimator="@null"
+                android:text="@string/watch_online"
+                android:textColor="@color/text_light"
+                android:visibility="gone" />
+
+            <Button
                 android:id="@+id/btn_download"
                 android:layout_width="match_parent"
                 android:layout_height="40dp"

@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import android.content.Context;
+import android.net.Uri;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -28,11 +29,14 @@ public class FreeFilm {
     public final String sourcePage;
     public final String officialPage;
     public final String downloadUrl;
+    public final String streamUrl;
     public final String filename;
     public final long bytes;
     public final String poster;
     public final String attribution;
+    public final String licenseNote;
     public final String note;
+    public final String parentNotice;
 
     public FreeFilm(JSONObject o) {
         id = o.optString("id");
@@ -50,23 +54,35 @@ public class FreeFilm {
         sourcePage = o.optString("source_page");
         officialPage = o.optString("official_page");
         downloadUrl = o.optString("download_url");
+        streamUrl = o.optString("stream_url").trim();
         filename = o.optString("filename");
         bytes = o.optLong("bytes");
         poster = o.optString("poster");
         attribution = o.optString("attribution");
+        licenseNote = o.optString("license_note");
         note = o.optString("note");
+        parentNotice = o.optString("parent_notice");
     }
 
     /** Creates the episode metadata used by the shared parent-review gate. */
     public Episode toEpisode() {
         return new Episode("free:" + id, title, poster, durationSec, ageRating,
-                0, 0, "local");
+                0, 0, "local", parentNotice);
     }
 
     /** Keeps the source age mark when a downloaded copy is opened from its local file. */
     public Episode toPlaybackEpisode(String localUri) {
         return new Episode(localUri, title, poster, durationSec, ageRating,
-                0, 0, "local");
+                0, 0, "local", parentNotice);
+    }
+
+    /** Online playback is restricted to the official PeerTube video-object path. */
+    public boolean hasOfficialOnlineStream() {
+        Uri uri = Uri.parse(streamUrl);
+        return "https".equalsIgnoreCase(uri.getScheme())
+                && "video.blender.org".equalsIgnoreCase(uri.getHost())
+                && uri.getPath() != null
+                && uri.getPath().startsWith("/object-storage/web_videos/");
     }
 
     private static int parseAgeRating(JSONObject o) {
@@ -141,7 +157,7 @@ public class FreeFilm {
             boolean sourceOk = source.isEmpty() || contains(film.sourceName, source);
             boolean titleOk = title.isEmpty() || contains(film.title, title);
             boolean formatOk = format.isEmpty()
-                    || ("short".equals(format) && film.durationSec > 0 && film.durationSec < 360)
+                    || ("short".equals(format) && film.durationSec > 0 && film.durationSec < 2400)
                     || ("classic".equals(format) && film.year > 0 && film.year < 1950)
                     || ("silent".equals(format) && contains(film.language, "без"));
             if (sourceOk && titleOk && formatOk) out.add(film);

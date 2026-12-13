@@ -44,7 +44,7 @@ public class CreationsActivity extends AppCompatActivity {
         grid = findViewById(R.id.grid);
         empty = findViewById(R.id.empty);
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        int contentWidth = getResources().getConfiguration().screenWidthDp - (landscape ? 220 : 0);
+        int contentWidth = getResources().getConfiguration().screenWidthDp - (landscape ? 292 : 0);
         int cols = landscape ? Math.max(2, Math.min(5, contentWidth / 170)) : (Device.isTabletOrTv(this) ? 3 : 2);
         grid.setLayoutManager(new GridLayoutManager(this, cols));
         grid.setItemAnimator(null);

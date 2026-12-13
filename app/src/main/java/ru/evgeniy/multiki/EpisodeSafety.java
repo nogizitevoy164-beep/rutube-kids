@@ -26,18 +26,13 @@ public final class EpisodeSafety {
         }
         ParentGate.ask(activity, () -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
-            boolean unknown = episode.age < 0;
-            String title = unknown ? "Возраст не указан" : "Возрастная отметка 12+";
-            String message = unknown
-                    ? "Для этого видео не удалось подтвердить возрастную маркировку. Родитель, проверьте выпуск перед просмотром."
-                    : "Этот выпуск отмечен как 12+. Родитель, пожалуйста, проверьте, подходит ли он ребёнку.";
             AtomicBoolean resolved = new AtomicBoolean(false);
             Runnable cancel = () -> {
                 if (resolved.compareAndSet(false, true) && cancelled != null) cancelled.run();
             };
             AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle(title)
-                    .setMessage(message)
+                    .setTitle(reviewTitle(episode))
+                    .setMessage(reviewMessage(episode))
                     .setNegativeButton("Отмена", (prompt, which) -> cancel.run())
                     .setPositiveButton("Продолжить", (prompt, which) -> {
                         if (resolved.compareAndSet(false, true)) approved.run();
@@ -47,5 +42,21 @@ public final class EpisodeSafety {
             dialog.setOnDismissListener(ignored -> cancel.run());
             dialog.show();
         }, cancelled);
+    }
+
+    static String reviewTitle(Episode episode) {
+        return episode != null && episode.age >= 12
+                ? "Возрастная отметка 12+" : "Возраст не указан";
+    }
+
+    static String reviewMessage(Episode episode) {
+        boolean unknown = episode == null || episode.age < 0;
+        String message = unknown
+                ? "Для этого видео не удалось подтвердить возрастную маркировку. Родитель, проверьте выпуск перед просмотром."
+                : "Этот выпуск отмечен как 12+. Родитель, пожалуйста, проверьте, подходит ли он ребёнку.";
+        if (episode != null && episode.parentNotice != null && !episode.parentNotice.trim().isEmpty()) {
+            message += "\n\n" + episode.parentNotice.trim();
+        }
+        return message;
     }
 }

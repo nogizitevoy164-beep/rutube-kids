@@ -52,6 +52,7 @@
     <string name="free_movies_child">Бесплатные легальные фильмы</string>
     <string name="download">Скачать</string>
     <string name="watch">Смотреть</string>
+    <string name="watch_online">Смотреть онлайн</string>
     <string name="download_started">Скачивание началось. Файл появится в разделе «На телефоне».</string>
     <string name="download_failed">Не получилось начать скачивание. Проверьте интернет и место на телефоне.</string>
     <string name="download_unavailable">Для этого материала нет подтверждённой ссылки на скачивание.</string>

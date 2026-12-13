@@ -219,9 +219,13 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
     private void play(FreeFilm film) {
         if (!LegalDownloads.isDownloaded(this, film)) return;
-        Episode episode = new Episode(Uri.fromFile(LegalDownloads.targetFile(film)).toString(),
-                film.title, film.poster, film.durationSec, film.ageRating, 0, 0, "local");
+        Episode episode = film.toPlaybackEpisode(Uri.fromFile(LegalDownloads.targetFile(film)).toString());
         EpisodeSafety.askIfNeeded(this, episode, () -> playApproved(film));
+    }
+
+    private void playOnline(FreeFilm film) {
+        if (film == null || !film.hasOfficialOnlineStream()) return;
+        EpisodeSafety.askIfNeeded(this, film.toEpisode(), () -> openOnlineFilm(film));
     }
 
     private void playApproved(FreeFilm film) {
@@ -264,8 +268,14 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
     private void openDownloadedFilm(FreeFilm film) {
         File f = LegalDownloads.targetFile(film);
-        String localUri = Uri.fromFile(f).toString();
-        Episode e = film.toPlaybackEpisode(localUri);
+        openFilmInPlayer(film.toPlaybackEpisode(Uri.fromFile(f).toString()));
+    }
+
+    private void openOnlineFilm(FreeFilm film) {
+        openFilmInPlayer(film.toPlaybackEpisode(film.streamUrl));
+    }
+
+    private void openFilmInPlayer(Episode e) {
         ArrayList<Episode> one = new ArrayList<>();
         one.add(e);
         Intent i = new Intent(this, LocalPlayerActivity.class);
@@ -302,6 +312,16 @@ public class FreeCatalogActivity extends AppCompatActivity {
             h.progress.setVisibility(View.GONE);
             h.status.setVisibility(View.GONE);
             h.status.setText("");
+            h.watchOnline.setVisibility(f.hasOfficialOnlineStream() ? View.VISIBLE : View.GONE);
+            if (f.hasOfficialOnlineStream()) {
+                h.watchOnline.setText(R.string.watch_online);
+                h.watchOnline.setOnClickListener(v -> {
+                    if (have) play(f);
+                    else playOnline(f);
+                });
+            } else {
+                h.watchOnline.setOnClickListener(null);
+            }
             if (have) {
                 h.btn.setText(R.string.watch);
                 h.status.setText("Файл сохранён на телефоне · можно смотреть без интернета");
@@ -345,7 +365,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
             final ImageView poster;
             final TextView name, ageRating, meta, license, note, status;
             final android.widget.ProgressBar progress;
-            final Button btn;
+            final Button btn, watchOnline;
             H(View v) {
                 super(v);
                 poster = v.findViewById(R.id.poster);
@@ -357,6 +377,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
                 status = v.findViewById(R.id.download_status);
                 progress = v.findViewById(R.id.download_progress);
                 btn = v.findViewById(R.id.btn_download);
+                watchOnline = v.findViewById(R.id.btn_watch_online);
             }
         }
     }
@@ -371,8 +392,10 @@ public class FreeCatalogActivity extends AppCompatActivity {
     private void showFilmDetails(FreeFilm film) {
         TextView details = new TextView(this);
         details.setText("Лицензия: " + film.license + "\n" + film.licenseUrl
+                + (film.licenseNote.isEmpty() ? "" : "\n\nУточнение источника:\n" + film.licenseNote)
                 + "\n\nПравообладатель: " + film.licensor
                 + "\n" + film.attribution
+                + (film.note.isEmpty() ? "" : "\n\nО видео:\n" + film.note)
                 + "\n\nСтраница фильма:\n" + film.officialPage
                 + "\n\nИсточник загрузки:\n" + film.sourcePage);
         details.setAutoLinkMask(Linkify.WEB_URLS);

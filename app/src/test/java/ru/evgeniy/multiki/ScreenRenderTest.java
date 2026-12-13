@@ -152,9 +152,10 @@ public class ScreenRenderTest {
             View offline = a.findViewById(R.id.offline);
             if (offline != null) offline.setVisibility(View.GONE);
             RecyclerView rv = a.findViewById(R.id.tiles);
-            GridLayoutManager glm = new GridLayoutManager(a, 2);
+            int spans = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 4 : 2;
+            GridLayoutManager glm = new GridLayoutManager(a, spans);
             glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-                @Override public int getSpanSize(int p) { return p < 2 ? 2 : 1; }
+                @Override public int getSpanSize(int p) { return p < 2 ? spans : 1; }
             });
             rv.setLayoutManager(glm);
             rv.setAdapter(new HomeAdapter(a, Arrays.asList(
@@ -166,7 +167,9 @@ public class ScreenRenderTest {
                     new Row(2, "mimimishki.jpg", "Ми-ми-мишки", "")
             )));
         };
-        snap(name);
+        boolean landscape = RuntimeEnvironment.getApplication().getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        snap(name, landscape ? 1600 : W, landscape ? 720 : H);
     }
 
     private void renderOffline(String name) throws Exception {
@@ -181,9 +184,10 @@ public class ScreenRenderTest {
             // продолжает видеть уже сохранённые карточки и может открыть их.
             if (tiles != null) tiles.setVisibility(View.VISIBLE);
             RecyclerView rv = a.findViewById(R.id.tiles);
-            GridLayoutManager glm = new GridLayoutManager(a, 2);
+            int spans = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 4 : 2;
+            GridLayoutManager glm = new GridLayoutManager(a, spans);
             glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-                @Override public int getSpanSize(int position) { return position < 2 ? 2 : 1; }
+                @Override public int getSpanSize(int position) { return position < 2 ? spans : 1; }
             });
             rv.setLayoutManager(glm);
             rv.setAdapter(new HomeAdapter(a, Arrays.asList(

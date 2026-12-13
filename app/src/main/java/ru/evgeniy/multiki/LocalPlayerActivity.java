@@ -235,6 +235,10 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
                         .setDefaultRequestProperties(java.util.Collections.singletonMap("Referer", "https://rutube.ru/"));
                 player.setMediaSource(new androidx.media3.exoplayer.hls.HlsMediaSource.Factory(http)
                         .createMediaSource(MediaItem.fromUri(uri)));
+            } else if (FreeMovieMediaCache.shouldCache(uri)) {
+                player.setMediaSource(new androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(
+                        FreeMovieMediaCache.dataSource(this))
+                        .createMediaSource(MediaItem.fromUri(uri)));
             } else player.setMediaItem(MediaItem.fromUri(uri));
             int resume = Prefs.resumeSeconds(this, e.id);
             player.prepare();

@@ -64,7 +64,7 @@ public class MainActivity extends AppCompatActivity {
         RecyclerView grid = findViewById(R.id.tiles);
         int screenWidthDp = getResources().getConfiguration().screenWidthDp;
         int spans = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                ? Math.max(2, Math.min(3, (screenWidthDp - 240) / 220)) : 2;
+                ? Math.max(2, Math.min(4, (screenWidthDp - 100) / 170)) : 2;
         GridLayoutManager glm = new GridLayoutManager(this, spans);
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override public int getSpanSize(int position) { return position < 2 ? spans : 1; }

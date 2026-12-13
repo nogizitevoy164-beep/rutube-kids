@@ -132,6 +132,8 @@ public class PianoActivity extends AppCompatActivity {
         icon.setImageResource(iconRes);
         icon.setTag(iconRes);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setBackgroundResource(R.drawable.bg_music_icon);
+        icon.setPadding(dp(4), dp(4), dp(4), dp(4));
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(34), dp(34));
         iconParams.bottomMargin = dp(3);
         tile.addView(icon, iconParams);

@@ -200,7 +200,7 @@ public class GardenActivity extends AppCompatActivity {
                 ((TextView) group.getChildAt(2)).setTextSize(landscape ? 12 : 14);
         }
         if (landscape) {
-            int contentWidth = Math.max(0, widthDp - 250);
+            int contentWidth = Math.max(0, widthDp - 72 - 250);
             list.setLayoutManager(new GridLayoutManager(activity,
                     LayoutPolicy.columns(contentWidth, configuration.orientation)));
         } else {
