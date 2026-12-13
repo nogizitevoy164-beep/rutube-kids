@@ -55,6 +55,16 @@ public class GardenActivity extends AppCompatActivity {
             return orientation != Configuration.ORIENTATION_LANDSCAPE;
         }
 
+        /**
+         * The empty state is centered inside the content viewport. Keeping a
+         * small vertical inset on compact screens prevents the illustration
+         * and copy from being clipped when the header and navigation consume
+         * most of the height.
+         */
+        static int emptyInsetDp(int heightDp) {
+            return heightDp > 0 && heightDp < 600 ? 4 : 10;
+        }
+
         static int compareItems(Favorites.Item a, Favorites.Item b) {
             boolean ag = a != null && Favorites.GROWN.equals(a.status);
             boolean bg = b != null && Favorites.GROWN.equals(b.status);
@@ -123,6 +133,12 @@ public class GardenActivity extends AppCompatActivity {
         reload();
     }
 
+    @Override public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        adaptLayout(this);
+        reload();
+    }
+
     static void adaptLayout(AppCompatActivity activity) {
         RecyclerView list = activity.findViewById(R.id.garden);
         if (list == null) return;
@@ -161,6 +177,8 @@ public class GardenActivity extends AppCompatActivity {
         View empty = activity.findViewById(R.id.garden_empty);
         if (empty instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) empty;
+            int inset = dp(activity, LayoutPolicy.emptyInsetDp(configuration.screenHeightDp));
+            group.setPadding(group.getPaddingLeft(), inset, group.getPaddingRight(), inset);
             if (group.getChildCount() > 0 && group.getChildAt(0) instanceof ImageView) {
                 View icon = group.getChildAt(0);
                 ViewGroup.LayoutParams lp = icon.getLayoutParams();
@@ -169,7 +187,7 @@ public class GardenActivity extends AppCompatActivity {
                         : dp(activity, 112);
                 lp.height = landscape
                         ? activity.getResources().getDimensionPixelSize(R.dimen.garden_land_empty_icon_height)
-                        : dp(activity, 96);
+                        : dp(activity, configuration.screenHeightDp > 0 && configuration.screenHeightDp < 600 ? 80 : 88);
                 icon.setLayoutParams(lp);
             }
             if (group.getChildCount() > 1 && group.getChildAt(1) instanceof TextView)

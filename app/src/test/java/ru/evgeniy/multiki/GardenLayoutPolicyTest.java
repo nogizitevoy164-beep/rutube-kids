@@ -25,6 +25,12 @@ public class GardenLayoutPolicyTest {
         assertFalse(GardenActivity.LayoutPolicy.storyVisible(2));
     }
 
+    @Test public void emptyStateUsesCompactInsetsOnShortScreens() {
+        assertEquals(4, GardenActivity.LayoutPolicy.emptyInsetDp(480));
+        assertEquals(10, GardenActivity.LayoutPolicy.emptyInsetDp(800));
+        assertEquals(10, GardenActivity.LayoutPolicy.emptyInsetDp(0));
+    }
+
     @Test public void orderingIsDeterministicWhenDatesMatch() {
         Favorites.Item grownB = item("b", "  Бета ", Favorites.GROWN, 10);
         Favorites.Item grownA = item("a", "Альфа", Favorites.GROWN, 10);
