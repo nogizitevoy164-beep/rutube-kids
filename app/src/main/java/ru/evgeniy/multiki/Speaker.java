@@ -72,7 +72,7 @@ public class Speaker {
         // Раньше WAV-подсказка проверялась первой и выбранный голос
         // незаметно обходился для части интерфейса.
         if (route(Prefs.xttsEnabled(app), matchWav(text) != null) == Route.XTTS) {
-            xtts.synthesize(Prefs.xttsEndpoint(app), text, new XttsClient.Callback() {
+            xtts.synthesize(Prefs.xttsEndpoint(app), Prefs.xttsSpeaker(app), text, new XttsClient.Callback() {
                 @Override public void onAudio(byte[] audio, String contentType) {
                     if (request == requestSerial) playAudio(audio, contentType);
                 }

@@ -256,14 +256,38 @@
             android:text="@string/xtts_title"
             android:textSize="16sp" />
 
+        <TextView
+            android:id="@+id/xtts_explain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/xtts_explain"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
+
         <EditText
             android:id="@+id/xtts_endpoint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="http://127.0.0.1:8020/tts"
+            android:hint="@string/xtts_endpoint_hint"
             android:inputType="textUri"
             android:singleLine="true"
             android:textSize="15sp" />
+
+        <EditText
+            android:id="@+id/xtts_speaker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xtts_speaker_hint"
+            android:inputType="textCapWords"
+            android:singleLine="true"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btn_xtts_speakers"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/xtts_choose_voice" />
 
         <LinearLayout
             android:layout_width="match_parent"

@@ -81,6 +81,12 @@
     <string name="xtts_title">Локальная озвучка XTTS</string>
     <string name="xtts_test">Проверить голос</string>
     <string name="xtts_status_unknown">Сервис не проверен</string>
+    <string name="xtts_explain">Приложение подключается к уже запущенному XTTS-сервису, модель в APK не встроена. 127.0.0.1 означает этот телефон; для сервера на компьютере укажите его IP в домашней Wi-Fi сети.</string>
+    <string name="xtts_endpoint_hint">http://127.0.0.1:8020/tts_to_audio/</string>
+    <string name="xtts_speaker_hint">Имя голоса из папки speakers</string>
+    <string name="xtts_choose_voice">Загрузить голоса с сервера</string>
+    <string name="xtts_voice_title">Голос XTTS</string>
+    <string name="xtts_voice_loading">Загружаем голоса…</string>
     <string name="profiles_title">Профили детей</string>
     <string name="profile_add">Добавить профиль</string>
     <string name="favorite">В любимые</string>
@@ -191,7 +197,7 @@
     <string name="piano_open">🎹 Играть и слушать звуки</string>
     <string name="piano_title">Музыкальная комната</string>
     <string name="piano_intro_title">Нажимай и сочиняй</string>
-    <string name="piano_intro_text">Локальные звуки без микрофона и рекламы. Можно играть пальцами или клавишами A–S–D–F–G–H–J–K.</string>
+    <string name="piano_intro_text">Записи животных и музыкальные эффекты уже в приложении — микрофон и интернет не нужны. Ноты можно играть пальцами или клавишами A–S–D–F–G–H–J–K.</string>
     <string name="piano_mode">🎹 Ноты</string>
     <string name="piano_children_mode">🐾 Звуки животных</string>
     <string name="piano_note_hint">Выбери ноту</string>

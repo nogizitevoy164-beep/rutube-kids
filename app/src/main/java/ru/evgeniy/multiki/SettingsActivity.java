@@ -83,19 +83,45 @@ public class SettingsActivity extends AppCompatActivity {
         tts.setOnCheckedChangeListener((v, on) -> Prefs.setTtsEnabled(this, on));
         SwitchCompat xtts = findViewById(R.id.xtts_enabled);
         EditText xttsEndpoint = findViewById(R.id.xtts_endpoint);
+        EditText xttsSpeaker = findViewById(R.id.xtts_speaker);
         TextView xttsStatus = findViewById(R.id.xtts_status);
         xtts.setChecked(Prefs.xttsEnabled(this));
         xttsEndpoint.setText(Prefs.xttsEndpoint(this));
+        xttsSpeaker.setText(Prefs.xttsSpeaker(this));
         xtts.setOnCheckedChangeListener((v, on) -> Prefs.setXttsEnabled(this, on));
         xttsEndpoint.setOnFocusChangeListener((v, focused) -> {
             if (!focused) Prefs.setXttsEndpoint(this, xttsEndpoint.getText().toString());
         });
+        xttsSpeaker.setOnFocusChangeListener((v, focused) -> {
+            if (!focused) Prefs.setXttsSpeaker(this, xttsSpeaker.getText().toString());
+        });
+        findViewById(R.id.btn_xtts_speakers).setOnClickListener(v -> {
+            Prefs.setXttsEndpoint(this, xttsEndpoint.getText().toString());
+            xttsStatus.setText(R.string.xtts_voice_loading);
+            xttsClient.loadSpeakers(Prefs.xttsEndpoint(this), (ok, speakers, message) -> {
+                if (destroyed || isFinishing()) return;
+                xttsStatus.setText(message);
+                xttsStatus.setTextColor(getColor(ok ? R.color.accent : R.color.muted));
+                if (!ok) return;
+                String[] choices = speakers.toArray(new String[0]);
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle(R.string.xtts_voice_title)
+                        .setItems(choices, (dialog, which) -> {
+                            String speaker = choices[which];
+                            xttsSpeaker.setText(speaker);
+                            Prefs.setXttsSpeaker(this, speaker);
+                        })
+                        .setNegativeButton(R.string.parent_gate_cancel, null)
+                        .show();
+            });
+        });
         findViewById(R.id.btn_test_xtts).setOnClickListener(v -> {
             Prefs.setXttsEndpoint(this, xttsEndpoint.getText().toString());
+            Prefs.setXttsSpeaker(this, xttsSpeaker.getText().toString());
             xtts.setChecked(true);
             Prefs.setXttsEnabled(this, true);
             xttsStatus.setText("Проверяем…");
-            xttsClient.diagnose(Prefs.xttsEndpoint(this), (ok, message) -> {
+            xttsClient.diagnose(Prefs.xttsEndpoint(this), Prefs.xttsSpeaker(this), (ok, message) -> {
                 if (destroyed || isFinishing()) return;
                 xttsStatus.setText(message);
                 xttsStatus.setTextColor(getColor(ok ? R.color.accent : R.color.muted));

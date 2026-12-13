@@ -22,6 +22,8 @@ public class SettingsLayoutTest {
         assertNotNull(a.findViewById(R.id.tts_enabled));
         assertNotNull(a.findViewById(R.id.xtts_enabled));
         assertNotNull(a.findViewById(R.id.xtts_endpoint));
+        assertNotNull(a.findViewById(R.id.xtts_speaker));
+        assertNotNull(a.findViewById(R.id.btn_xtts_speakers));
         assertNotNull(a.findViewById(R.id.btn_test_xtts));
         a.finish();
     }

@@ -356,12 +356,24 @@ public class Prefs {
     }
 
     public static String xttsEndpoint(Context c) {
-        return get(c).getString("xtts_endpoint", XttsConfig.DEFAULT_ENDPOINT);
+        String old = get(c).getString("xtts_endpoint", XttsConfig.DEFAULT_ENDPOINT);
+        String endpoint = XttsConfig.migrateLegacyEndpoint(old);
+        if (!endpoint.equals(old)) get(c).edit().putString("xtts_endpoint", endpoint).apply();
+        return endpoint;
     }
 
     public static void setXttsEndpoint(Context c, String endpoint) {
         String normalized = XttsConfig.normalize(endpoint);
-        get(c).edit().putString("xtts_endpoint", normalized.isEmpty() ? XttsConfig.DEFAULT_ENDPOINT : normalized).apply();
+        if (normalized.isEmpty()) normalized = XttsConfig.DEFAULT_ENDPOINT;
+        get(c).edit().putString("xtts_endpoint", XttsConfig.migrateLegacyEndpoint(normalized)).apply();
+    }
+
+    public static String xttsSpeaker(Context c) {
+        return get(c).getString("xtts_speaker", "");
+    }
+
+    public static void setXttsSpeaker(Context c, String speaker) {
+        get(c).edit().putString("xtts_speaker", speaker == null ? "" : speaker.trim()).apply();
     }
 
     public static boolean nightMode(Context c) {

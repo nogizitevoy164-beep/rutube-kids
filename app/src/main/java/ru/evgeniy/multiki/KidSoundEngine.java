@@ -1,20 +1,45 @@
 package ru.evgeniy.multiki;
 
+import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.media.SoundPool;
 import android.os.Build;
 
-/** Постоянный низколатентный аудиопоток для детского инструмента. */
+/** Низколатентный синтез нот и предварительно загруженные реальные записи животных. */
 public final class KidSoundEngine implements AutoCloseable {
     private static final int SAMPLE_RATE = 44100;
+    private static final int ANIMAL_SAMPLE_COUNT = 8;
+    private static final float ANIMAL_VOLUME = 0.78f;
     private final Object lock = new Object();
+    private final SoundPool animalPool;
+    private final int[] animalSampleIds = new int[ANIMAL_SAMPLE_COUNT];
+    private final boolean[] animalSampleLoaded = new boolean[ANIMAL_SAMPLE_COUNT];
     private Thread worker;
     private AudioTrack track;
     private Request pending;
+    private int pendingAnimalIndex = -1;
+    private int animalStreamId;
     private boolean closed;
 
-    public KidSoundEngine() {
+    public KidSoundEngine(Context context) {
+        AudioAttributes animalAttributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+        animalPool = new SoundPool.Builder()
+                .setMaxStreams(1)
+                .setAudioAttributes(animalAttributes)
+                .build();
+        animalPool.setOnLoadCompleteListener(this::onAnimalSampleLoaded);
+        int[] resources = {
+                R.raw.piano_cat, R.raw.piano_dog, R.raw.piano_frog, R.raw.piano_bird,
+                R.raw.piano_cow, R.raw.piano_pig, R.raw.piano_lion, R.raw.piano_elephant
+        };
+        for (int i = 0; i < resources.length; i++) {
+            animalSampleIds[i] = animalPool.load(context.getApplicationContext(), resources[i], 1);
+        }
         worker = new Thread(this::run, "kid-sounds");
         worker.setDaemon(true);
         worker.start();
@@ -22,23 +47,91 @@ public final class KidSoundEngine implements AutoCloseable {
 
     public void playNote(int index) {
         if (index < 0 || index >= PianoModel.NOTE_FREQUENCIES.length) return;
+        stopAnimalPlayback();
         enqueue(new Request(PianoModel.noteFrequency(index), 760, 0, index));
     }
 
     public void playChildSound(int index) {
         if (index < 0 || index >= PianoModel.CHILD_SOUND_NAMES.length) return;
+        if (index < ANIMAL_SAMPLE_COUNT) {
+            playAnimal(index);
+            return;
+        }
         enqueue(new Request(190 + index * 36, 620, index + 1, index));
     }
 
     private void enqueue(Request request) {
         synchronized (lock) {
+            enqueueLocked(request);
+        }
+    }
+
+    private void enqueueLocked(Request request) {
+        if (closed) return;
+        pendingAnimalIndex = -1;
+        stopAnimalStreamLocked();
+        pending = request; // последний тап заменяет устаревший, откликаемся сразу.
+        if (track != null) {
+            try { track.pause(); track.flush(); track.play(); } catch (Exception ignored) {}
+        }
+        lock.notifyAll();
+    }
+
+    private void playAnimal(int index) {
+        synchronized (lock) {
             if (closed) return;
-            pending = request; // последний тап заменяет устаревший, откликаемся сразу.
+            pendingAnimalIndex = index;
+            // Interrupt an in-flight note/effect without leaving queued PCM behind.
+            pending = Request.stop();
             if (track != null) {
-                try { track.pause(); track.flush(); track.play(); } catch (Exception ignored) {}
+                try { track.pause(); track.flush(); } catch (Exception ignored) {}
+            }
+            stopAnimalStreamLocked();
+            if (animalSampleIds[index] == 0) {
+                enqueueLocked(fallbackAnimalRequest(index));
+            } else if (animalSampleLoaded[index]) {
+                startAnimalStreamLocked(index);
             }
             lock.notifyAll();
         }
+    }
+
+    private void onAnimalSampleLoaded(SoundPool pool, int sampleId, int status) {
+        synchronized (lock) {
+            for (int i = 0; i < animalSampleIds.length; i++) {
+                if (animalSampleIds[i] != sampleId) continue;
+                animalSampleLoaded[i] = status == 0;
+                if (status == 0 && pendingAnimalIndex == i && !closed) startAnimalStreamLocked(i);
+                else if (status != 0 && pendingAnimalIndex == i && !closed) {
+                    enqueueLocked(fallbackAnimalRequest(i));
+                }
+                break;
+            }
+        }
+    }
+
+    private Request fallbackAnimalRequest(int index) {
+        return new Request(190 + index * 36, 620, index + 1, index);
+    }
+
+    private void startAnimalStreamLocked(int index) {
+        pendingAnimalIndex = -1;
+        stopAnimalStreamLocked();
+        animalStreamId = animalPool.play(animalSampleIds[index], ANIMAL_VOLUME, ANIMAL_VOLUME,
+                1, 0, 1.0f);
+    }
+
+    private void stopAnimalPlayback() {
+        synchronized (lock) {
+            pendingAnimalIndex = -1;
+            stopAnimalStreamLocked();
+        }
+    }
+
+    private void stopAnimalStreamLocked() {
+        if (animalStreamId == 0) return;
+        try { animalPool.stop(animalStreamId); } catch (Exception ignored) {}
+        animalStreamId = 0;
     }
 
     private void run() {
@@ -75,9 +168,9 @@ public final class KidSoundEngine implements AutoCloseable {
             for (int i = 0; i < noteCache.length; i++) {
                 noteCache[i] = synthesizeNote(PianoModel.NOTE_FREQUENCIES[i], 760);
             }
-            short[][] childCache = new short[PianoModel.CHILD_SOUND_NAMES.length][];
-            for (int i = 0; i < childCache.length; i++) {
-                childCache[i] = synthesizeChild(i, 620);
+            short[][] effectCache = new short[PianoModel.CHILD_SOUND_NAMES.length - ANIMAL_SAMPLE_COUNT][];
+            for (int i = 0; i < effectCache.length; i++) {
+                effectCache[i] = synthesizeChild(i + ANIMAL_SAMPLE_COUNT, 620);
             }
             track.play();
             while (true) {
@@ -88,11 +181,13 @@ public final class KidSoundEngine implements AutoCloseable {
                     request = pending;
                     pending = null;
                 }
+                if (request.effect < 0) continue;
                 short[] pcm;
                 if (request.effect == 0 && request.index >= 0 && request.index < noteCache.length) {
                     pcm = noteCache[request.index];
-                } else if (request.effect > 0 && request.index >= 0 && request.index < childCache.length) {
-                    pcm = childCache[request.index];
+                } else if (request.effect > 0 && request.index >= ANIMAL_SAMPLE_COUNT
+                        && request.index < PianoModel.CHILD_SOUND_NAMES.length) {
+                    pcm = effectCache[request.index - ANIMAL_SAMPLE_COUNT];
                 } else {
                     pcm = request.effect == 0
                             ? synthesizeNote(request.frequency, request.durationMs)
@@ -220,6 +315,8 @@ public final class KidSoundEngine implements AutoCloseable {
     public void stop() {
         synchronized (lock) {
             pending = null;
+            pendingAnimalIndex = -1;
+            stopAnimalStreamLocked();
             if (track != null) {
                 try { track.pause(); track.flush(); } catch (Exception ignored) {}
             }
@@ -231,9 +328,12 @@ public final class KidSoundEngine implements AutoCloseable {
             if (closed) return;
             closed = true;
             pending = null;
+            pendingAnimalIndex = -1;
+            stopAnimalStreamLocked();
             lock.notifyAll();
         }
         try { worker.join(300); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+        try { animalPool.release(); } catch (Exception ignored) {}
     }
 
     private static final class Request {
@@ -245,5 +345,7 @@ public final class KidSoundEngine implements AutoCloseable {
             this.frequency = frequency; this.durationMs = durationMs;
             this.effect = effect; this.index = index;
         }
+
+        static Request stop() { return new Request(0, 0, -1, -1); }
     }
 }

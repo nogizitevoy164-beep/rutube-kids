@@ -30,7 +30,7 @@ public class PianoActivity extends AppCompatActivity {
         setContentView(R.layout.activity_piano);
         SunTheme.apply(this);
         ChildChrome.bind(this, ChildChrome.CREATE);
-        sound = new KidSoundEngine();
+        sound = new KidSoundEngine(this);
         status = findViewById(R.id.piano_status);
         pianoKeys = findViewById(R.id.piano_keys);
         childKeys = findViewById(R.id.child_keys);
