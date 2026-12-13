@@ -105,6 +105,12 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private final Runnable hidePanel = this::autoHideOrAdvance;
     private final Runnable retrySeek = this::retrySeekIfNeeded;
 
+    /** A reaction is a one-shot action for the currently loaded episode. */
+    static boolean acceptsReaction(boolean alreadyRated, int reaction, boolean up) {
+        if (alreadyRated) return false;
+        return reaction != (up ? 1 : 2);
+    }
+
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface", "ClickableViewAccessibility"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -694,7 +700,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if (now - lastRateAt < 500) return;
         lastRateAt = now;
         String sid = currentShowId();
-        if (ratedThis) {
+        if (!acceptsReaction(ratedThis, 0, up)) {
             bumpPanelTimer();
             return;
         }

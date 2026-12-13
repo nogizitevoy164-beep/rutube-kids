@@ -151,10 +151,16 @@
     <string name="care_breaks_title">Паузы с заданиями после серий</string>
     <string name="care_breaks_explain">Вопросы об эмоциях, зарядка и поделка после 1–2 серий. По умолчанию выключено.</string>
 
-    <string name="parent_catalog_title">Разрешённые мультики</string>
-    <string name="parent_catalog_subtitle">Галочка — можно смотреть ребёнку · пустой список — без ограничений</string>
-    <string name="parent_catalog_unrestricted">Ограничения выключены · ребёнку доступны все разрешённые мультики</string>
-    <string name="parent_catalog_restricted">Ограничения включены · разрешено мультфильмов: %d</string>
+    <string name="parent_catalog_title">Доступ к мультикам</string>
+    <string name="parent_catalog_subtitle">Настройте, что ребёнок может смотреть</string>
+    <string name="parent_catalog_unrestricted">Доступен весь каталог</string>
+    <string name="parent_catalog_restricted">Разрешено мультфильмов: %d</string>
+    <string name="parent_catalog_all_help">Сейчас доступны все мультфильмы. Нажмите галочку у карточки, чтобы скрыть одну историю; остальные останутся разрешены.</string>
+    <string name="parent_catalog_limited_help">Галочка — разрешено. Замок — скрыто. Изменения применяются сразу.</string>
+    <string name="parent_catalog_reset">Разрешить весь каталог</string>
+    <string name="parent_catalog_reset_done">Теперь ребёнку доступен весь каталог</string>
+    <string name="parent_catalog_reset_title">Снять ограничения?</string>
+    <string name="parent_catalog_reset_confirm">Ребёнку снова будут доступны все мультфильмы в каталоге.</string>
     <string name="parent_cabinet">Взрослым</string>
     <string name="parent_cabinet_sub">Кабинет родителя</string>
     <string name="night_title">Спокойной ночи</string>
@@ -175,11 +181,11 @@
     <string name="offline_retry">Попробовать</string>
     <string name="offline_cached_episodes">Сохранённые серии доступны без сети</string>
     <string name="official_movies_button">Семейные фильмы · 7–12 лет</string>
-    <string name="garden_empty_title">Здесь будут твои мультфильмы</string>
-    <string name="garden_empty_text">Добавь любимую историю — и она появится в этой коллекции.</string>
+    <string name="garden_empty_title">Начни свою коллекцию</string>
+    <string name="garden_empty_text">Добавь любимую историю — она появится здесь.</string>
     <string name="garden_section">Мои мультфильмы</string>
     <string name="garden_summary_format">Историй: %1$d · просмотрено серий: %2$d</string>
-    <string name="garden_story_action">Дальше</string>
+    <string name="garden_story_action">Выбрать историю</string>
     <string name="garden_item_options">Действия с мультфильмом</string>
     <string name="garden_add_action">Добавить</string>
     <string name="garden_open_action">Смотреть серии</string>

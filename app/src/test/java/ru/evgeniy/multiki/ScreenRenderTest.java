@@ -182,21 +182,32 @@ public class ScreenRenderTest {
             RecyclerView list = a.findViewById(R.id.garden);
             list.setLayoutManager(new LinearLayoutManager(a));
             list.setAdapter(new GardenFixtureAdapter(a, fill ? 12 : 0));
+            GardenActivity.adaptLayout(a);
             View empty = a.findViewById(R.id.garden_empty);
             if (empty != null) empty.setVisibility(fill ? View.GONE : View.VISIBLE);
             View add = a.findViewById(R.id.btn_add);
             if (add != null) add.setVisibility(View.VISIBLE);
             View story = a.findViewById(R.id.story_card);
-            if (story != null) story.setVisibility(fill ? View.VISIBLE : View.GONE);
+            if (story != null) story.setVisibility(GardenActivity.LayoutPolicy.storyVisible(
+                    a.getResources().getConfiguration().orientation) ? View.VISIBLE : View.GONE);
             View section = a.findViewById(R.id.garden_section_title);
             if (section != null) section.setVisibility(fill ? View.VISIBLE : View.GONE);
             TextView summary = a.findViewById(R.id.garden_summary);
-            if (summary != null) summary.setText(fill ? "12 историй · 34 серии просмотрено" : "Твои любимые мультфильмы");
+            if (summary != null) summary.setText(fill
+                    ? "12 историй · просмотрено серий: 34"
+                    : "Историй: 0 · просмотрено серий: 0");
             TextView storyTitle = a.findViewById(R.id.story_title);
-            if (storyTitle != null) storyTitle.setText("Глава 2 · Тёплая история");
+            if (storyTitle != null) storyTitle.setText(fill
+                    ? "Глава 2 · Тёплая история" : "Глава 1 · Первое открытие");
             TextView storyText = a.findViewById(R.id.story_next);
-            if (storyText != null) storyText.setText("Посмотри любимое или выбери новое занятие.");
-            GardenActivity.adaptLayout(a);
+            if (storyText != null) storyText.setText(fill
+                    ? "Можно посмотреть мультфильм, творить или отдохнуть."
+                    : "Выбери мультфильм и добавь его в коллекцию.");
+            View storyAction = a.findViewById(R.id.btn_story_next);
+            if (storyAction instanceof com.google.android.material.button.MaterialButton) {
+                ((com.google.android.material.button.MaterialButton) storyAction)
+                        .setText(fill ? "Продолжить" : "Выбрать историю");
+            }
         };
         try {
             snap(name, w, h);

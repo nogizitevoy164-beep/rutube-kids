@@ -33,6 +33,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
     private RowsAdapter rowsAdapter;
     private TextView title;
     private TextView status;
+    private TextView accessSummary;
     private EditText search;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -48,6 +49,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
         hidden.addAll(Prefs.knownEmptyShows(this));
         title = findViewById(R.id.title);
         status = findViewById(R.id.status);
+        accessSummary = findViewById(R.id.access_summary_body);
         RecyclerView rows = findViewById(R.id.grid);
         rows.setLayoutManager(new LinearLayoutManager(this));
         rows.setItemAnimator(null);
@@ -63,11 +65,26 @@ public class ParentCatalogActivity extends AppCompatActivity {
         });
         findViewById(R.id.btn_settings).setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.btn_whitelist_reset).setOnClickListener(v -> {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.parent_catalog_reset_title)
+                    .setMessage(R.string.parent_catalog_reset_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.parent_catalog_reset, (dialog, which) -> {
+                        Prefs.setAllowedShows(this, new HashSet<>());
+                        refresh();
+                        android.widget.Toast.makeText(this, R.string.parent_catalog_reset_done,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    })
+                    .show();
+        });
         findViewById(R.id.btn_garden).setOnClickListener(v ->
                 startActivity(new Intent(this, GardenActivity.class)));
         refresh();
         probeEmpty();
-        rows.post(() -> Warmup.start(this));
+        rows.post(() -> {
+            if (!isFinishing() && Connectivity.online(this)) Warmup.start(this);
+        });
         View ritual = findViewById(R.id.btn_ritual);
         if (ritual != null) ritual.setOnClickListener(v -> startActivity(new Intent(this, RitualActivity.class)));
         View gal = findViewById(R.id.btn_creations);
@@ -110,14 +127,20 @@ public class ParentCatalogActivity extends AppCompatActivity {
         // главную при каждом обновлении каталога.
         title.setText(searching ? R.string.search_results : R.string.parent_catalog_title);
         TextView subtitle = findViewById(R.id.subtitle);
-        if (subtitle != null) {
-            if (Prefs.whitelistConfigured(this)) {
-                subtitle.setText(getString(R.string.parent_catalog_restricted,
-                        Prefs.allowedShows(this).size()));
-            } else {
-                subtitle.setText(R.string.parent_catalog_unrestricted);
-            }
+        boolean restricted = Prefs.whitelistConfigured(this);
+        List<ShowItem> available = visibleShows("");
+        int allowedCount = 0;
+        for (ShowItem item : available) {
+            if (Prefs.isShowAllowed(this, item.id)) allowedCount++;
         }
+        if (subtitle != null) {
+            if (restricted) subtitle.setText(getString(R.string.parent_catalog_restricted, allowedCount));
+            else subtitle.setText(R.string.parent_catalog_unrestricted);
+        }
+        if (accessSummary != null) accessSummary.setText(restricted
+                ? R.string.parent_catalog_limited_help : R.string.parent_catalog_all_help);
+        View resetWhitelist = findViewById(R.id.btn_whitelist_reset);
+        if (resetWhitelist != null) resetWhitelist.setVisibility(restricted ? View.VISIBLE : View.GONE);
 
         List<Row> rows = new ArrayList<>();
         if (searching) {

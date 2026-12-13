@@ -46,6 +46,8 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private boolean directHlsPlayback;
     /** 0 — нет реакции, 1 — лайк, 2 — дизлайк. Защищает от повторного начисления. */
     private int reaction;
+    /** All reaction entry points share one one-shot state for the current episode. */
+    private boolean ratedThis;
     private boolean completeLogged;
     private boolean launchedEye;
     private boolean eyeThenNext;
@@ -189,6 +191,8 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         directHlsPlayback = false;
         completeLogged = false;
         reaction = 0;
+        ratedThis = false;
+        setRatingButtonsEnabled(true);
         playing = false;
         hideChrome();
         Episode e = episodes.get(index);
@@ -305,7 +309,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         lastRateAt = now;
         if (index < 0 || index >= episodes.size()) return;
         int next = up ? 1 : 2;
-        if (reaction == next) {
+        if (!PlayerActivity.acceptsReaction(ratedThis, reaction, up)) {
             TextView sameHint = findViewById(R.id.rate_hint);
             if (sameHint != null) sameHint.setText(up ? R.string.liked : R.string.disliked);
             bumpPanelTimer();
@@ -315,9 +319,22 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         if (up) Recommend.like(this, sid);
         else Recommend.dislike(this, sid);
         reaction = next;
+        ratedThis = true;
+        setRatingButtonsEnabled(false);
         TextView hint = findViewById(R.id.rate_hint);
         if (hint != null) hint.setText(up ? R.string.liked : R.string.disliked);
         bumpPanelTimer();
+    }
+
+    private void setRatingButtonsEnabled(boolean enabled) {
+        int[] ids = {R.id.btn_like, R.id.btn_like_bar, R.id.btn_dislike, R.id.btn_dislike_bar};
+        for (int id : ids) {
+            View button = findViewById(id);
+            if (button != null) {
+                button.setEnabled(enabled);
+                button.setAlpha(enabled ? 1f : 0.55f);
+            }
+        }
     }
 
     private void showPanel(boolean atEnd) {

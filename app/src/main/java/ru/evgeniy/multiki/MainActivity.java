@@ -76,7 +76,9 @@ public class MainActivity extends AppCompatActivity {
         handleDebugIntent(getIntent());
         refresh();
         probeEmpty();
-        grid.post(() -> Warmup.start(this));
+        grid.post(() -> {
+            if (!isFinishing() && Connectivity.online(this)) Warmup.start(this);
+        });
     }
 
     @Override protected void onResume() {
