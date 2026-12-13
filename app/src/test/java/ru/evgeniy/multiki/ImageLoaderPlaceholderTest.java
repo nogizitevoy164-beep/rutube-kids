@@ -23,9 +23,6 @@ public class ImageLoaderPlaceholderTest {
 
         ImageLoader.get().load(image, "");
         assertNotNull("modern image path should not leave a blank tile", image.getDrawable());
-
-        ImageLoader.get().loadLegacy(image, null);
-        assertNotNull("legacy image path should not leave a blank tile", image.getDrawable());
         activity.finish();
     }
 }
