@@ -71,9 +71,9 @@ public class PianoActivity extends AppCompatActivity {
             widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
                     / getResources().getDisplayMetrics().density);
         }
-        // Four columns stay comfortable on regular phones; narrow phones get
-        // three wider keys so labels and animal icons have their own space.
-        keyColumns = widthDp <= 380 ? 3 : 4;
+        // Four columns keep all twelve choices visible in a compact grid.
+        // Only extra-narrow screens need three columns for the longest label.
+        keyColumns = widthDp < 360 ? 3 : 4;
         for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {
             grid.setColumnCount(keyColumns);
             grid.setRowCount((PianoModel.NOTE_NAMES.length + keyColumns - 1) / keyColumns);
@@ -95,7 +95,7 @@ public class PianoActivity extends AppCompatActivity {
             MaterialButton key = keyButton(PianoModel.childDisplayLabel(i), i, true);
             key.setIconResource(animalIcon(i));
             key.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_TOP);
-            key.setIconSize(dp(28));
+            key.setIconSize(dp(24));
             key.setIconTint(null);
             key.setOnClickListener(v -> playChild(index, key));
             childKeys.addView(key, keyParams(i));
@@ -107,10 +107,11 @@ public class PianoActivity extends AppCompatActivity {
         key.setText(label);
         key.setTextSize(effects ? 12 : 14);
         key.setGravity(Gravity.CENTER);
-        key.setPadding(dp(2), dp(4), dp(2), dp(4));
+        key.setPadding(dp(4), dp(3), dp(4), dp(3));
         key.setMaxLines(1);
+        key.setEllipsize(null);
         key.setAllCaps(false);
-        key.setMinHeight(dp(92));
+        key.setMinHeight(0);
         key.setMinWidth(0);
         key.setInsetTop(0);
         key.setInsetBottom(0);
@@ -134,7 +135,7 @@ public class PianoActivity extends AppCompatActivity {
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                 GridLayout.spec(index / keyColumns), GridLayout.spec(index % keyColumns, 1f));
         lp.width = 0;
-        lp.height = dp(96);
+        lp.height = dp(84);
         lp.setMargins(gap, gap, gap, gap);
         return lp;
     }

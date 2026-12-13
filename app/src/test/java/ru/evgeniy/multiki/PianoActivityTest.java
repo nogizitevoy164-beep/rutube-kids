@@ -49,8 +49,14 @@ public class PianoActivityTest {
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-xhdpi")
-    public void compactPhoneUsesThreeColumnsAndKeepsEveryLabelAndIconVisible() {
-        verifyResponsiveLayout(360, 800, 3);
+    public void compactPhoneUsesFourColumnsAndKeepsEveryLabelAndIconVisible() {
+        verifyResponsiveLayout(360, 800, 4);
+    }
+
+    @Test
+    @Config(qualifiers = "w340dp-h800dp-xhdpi")
+    public void extraNarrowPhoneUsesThreeColumnsWithoutClipping() {
+        verifyResponsiveLayout(340, 800, 3);
     }
 
     @Test
@@ -94,7 +100,7 @@ public class PianoActivityTest {
         for (int i = 0; i < grid.getChildCount(); i++) {
             MaterialButton key = (MaterialButton) grid.getChildAt(i);
             assertTrue("key has a usable measured width", key.getMeasuredWidth() > 0);
-            assertTrue("key retains a comfortable tap height", key.getMeasuredHeight() >= dp(activity, 92));
+            assertTrue("key retains a comfortable tap height", key.getMeasuredHeight() >= dp(activity, 80));
             assertNotNull("key exposes a screen-reader label", key.getContentDescription());
             assertFalse(key.getContentDescription().toString().trim().isEmpty());
             assertNoClippedText(key);

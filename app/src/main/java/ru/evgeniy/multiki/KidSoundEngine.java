@@ -90,7 +90,9 @@ public final class KidSoundEngine implements AutoCloseable {
             if (animalSampleIds[index] == 0) {
                 enqueueLocked(fallbackAnimalRequest(index));
             } else if (animalSampleLoaded[index]) {
-                startAnimalStreamLocked(index);
+                // SoundPool can still return 0 during a short audio-focus or
+                // decoder race. Keep the offline sound playable in that case.
+                if (!startAnimalStreamLocked(index)) enqueueLocked(fallbackAnimalRequest(index));
             }
             lock.notifyAll();
         }
@@ -101,7 +103,10 @@ public final class KidSoundEngine implements AutoCloseable {
             for (int i = 0; i < animalSampleIds.length; i++) {
                 if (animalSampleIds[i] != sampleId) continue;
                 animalSampleLoaded[i] = status == 0;
-                if (status == 0 && pendingAnimalIndex == i && !closed) startAnimalStreamLocked(i);
+                if (status == 0 && pendingAnimalIndex == i && !closed
+                        && !startAnimalStreamLocked(i)) {
+                    enqueueLocked(fallbackAnimalRequest(i));
+                }
                 else if (status != 0 && pendingAnimalIndex == i && !closed) {
                     enqueueLocked(fallbackAnimalRequest(i));
                 }
@@ -114,11 +119,12 @@ public final class KidSoundEngine implements AutoCloseable {
         return new Request(190 + index * 36, 620, index + 1, index);
     }
 
-    private void startAnimalStreamLocked(int index) {
+    private boolean startAnimalStreamLocked(int index) {
         pendingAnimalIndex = -1;
         stopAnimalStreamLocked();
         animalStreamId = animalPool.play(animalSampleIds[index], ANIMAL_VOLUME, ANIMAL_VOLUME,
                 1, 0, 1.0f);
+        return animalStreamId != 0;
     }
 
     private void stopAnimalPlayback() {
