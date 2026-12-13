@@ -12,6 +12,7 @@ import android.annotation.SuppressLint;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -31,8 +32,7 @@ public class MainActivity extends AppCompatActivity {
     private final Set<String> hidden = new HashSet<>();
     private final List<ShowItem> tiles = new ArrayList<>();
     private TilesAdapter adapter;
-    private ImageView playPoster;
-    private String lastRenderKey;
+    private HomeFeedRenderPolicy.Snapshot renderSnapshot;
     private Boolean lastOffline;
     private Boolean lastNightPalette;
     private Boolean lastAdsFree;
@@ -135,31 +135,44 @@ public class MainActivity extends AppCompatActivity {
             if (s != null && !"garden".equals(s.type)) nextTiles.add(s);
         }
         Episode nextHero = HomePlay.playTarget(this, catalog, childHidden);
-        StringBuilder key = new StringBuilder();
-        if (nextHero != null) {
-            key.append(nextHero.id).append('|')
-                    .append(nextHero.title).append('|')
-                    .append(nextHero.thumbnail);
-        }
-        key.append('|');
-        for (ShowItem s : nextTiles) {
-            // ID alone is insufficient: a cached catalog can keep the same
-            // show while receiving a new poster or localized title.
-            key.append(s.id).append('|')
-                    .append(s.title).append('|')
-                    .append(s.poster).append(',');
-        }
-        key.append('|').append(hidden.size()).append(':').append(hidden.hashCode());
-        boolean changed = !key.toString().equals(lastRenderKey);
+        boolean hasMore = HomePlay.hasMore(this, catalog, childHidden, nextTiles);
+        boolean canContinue = nextHero != null && Prefs.resumeSeconds(this, nextHero.id) >= 5;
+        HomeFeedRenderPolicy.Snapshot nextSnapshot = HomeFeedRenderPolicy.snapshot(
+                nextHero, nextTiles, childHidden, hasMore, canContinue);
+        HomeFeedRenderPolicy.Snapshot previousSnapshot = renderSnapshot;
+        List<ShowItem> previousTiles = new ArrayList<>(tiles);
         tiles.clear();
         tiles.addAll(nextTiles);
         hero = nextHero;
-        lastRenderKey = key.toString();
-        if (changed && adapter != null) adapter.notifyDataSetChanged();
+        renderSnapshot = nextSnapshot;
+        if (adapter != null && !nextSnapshot.equals(previousSnapshot)) {
+            if (previousSnapshot == null || !nextSnapshot.sameHero(previousSnapshot)) {
+                adapter.notifyItemChanged(0);
+            }
+            if (previousSnapshot == null) {
+                if (!nextTiles.isEmpty()) adapter.notifyItemRangeInserted(2, nextTiles.size());
+            } else {
+                DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                    @Override public int getOldListSize() { return previousTiles.size(); }
+                    @Override public int getNewListSize() { return nextTiles.size(); }
+                    @Override public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
+                        ShowItem oldItem = previousTiles.get(oldItemPosition);
+                        ShowItem newItem = nextTiles.get(newItemPosition);
+                        return oldItem == newItem || oldItem != null && newItem != null
+                                && java.util.Objects.equals(oldItem.id, newItem.id);
+                    }
+                    @Override public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
+                        return nextSnapshot.tileKeys.get(newItemPosition)
+                                .equals(previousSnapshot.tileKeys.get(oldItemPosition));
+                    }
+                }, true);
+                diff.dispatchUpdatesTo(adapter);
+            }
+        }
         View more = findViewById(R.id.btn_more_shows);
         if (more != null) {
-            boolean show = HomePlay.hasMore(this, catalog, childHidden, tiles);
-            more.setVisibility(show ? View.VISIBLE : View.GONE);
+            int visibility = hasMore ? View.VISIBLE : View.GONE;
+            if (more.getVisibility() != visibility) more.setVisibility(visibility);
             more.setOnClickListener(v -> {
                 TapFeedback.bounce(v);
                 Chime.play();
@@ -346,21 +359,23 @@ public class MainActivity extends AppCompatActivity {
                 ImageView poster = v.findViewById(R.id.play_poster);
                 TextView label = v.findViewById(R.id.hero_label);
                 TextView title = v.findViewById(R.id.hero_title);
-                playPoster = poster;
                 boolean cont = hero != null && Prefs.resumeSeconds(MainActivity.this, hero.id) >= 5;
                 label.setText(cont ? R.string.home_continue : R.string.home_start);
-                // Сбрасываем старую обложку до асинхронной загрузки новой.
-                // Иначе RecyclerView на короткий момент показывает предыдущий мультфильм.
-                poster.setImageResource(R.drawable.ic_local);
+                String posterUrl = null;
                 if (hero != null) {
                     title.setText(displayTitle(hero));
-                    if (hero.thumbnail != null && !hero.thumbnail.isEmpty()) ImageLoader.get().load(poster, hero.thumbnail);
+                    posterUrl = hero.thumbnail;
                 } else if (!tiles.isEmpty() && tiles.get(0).poster != null && !tiles.get(0).poster.isEmpty()) {
                     title.setText(tiles.get(0).title);
-                    ImageLoader.get().load(poster, tiles.get(0).poster);
+                    posterUrl = tiles.get(0).poster;
                 } else {
                     title.setText("");
-                    poster.setImageResource(R.drawable.ic_local);
+                }
+                String posterKey = posterUrl == null ? "" : posterUrl;
+                if (!posterKey.equals(poster.getTag())) {
+                    poster.setTag(posterKey);
+                    if (posterKey.isEmpty()) poster.setImageResource(R.drawable.ic_local);
+                    else ImageLoader.get().load(poster, posterKey);
                 }
                 String desc = hero != null ? getString(R.string.play_now) + ". " + displayTitle(hero) : getString(R.string.play_now);
                 v.setContentDescription(desc);
@@ -385,9 +400,12 @@ public class MainActivity extends AppCompatActivity {
                 // Показываем всю обложку: centerCrop слишком сильно увеличивал
                 // вертикальные постеры и обрезал персонажей на главной.
                 poster.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                ImageLoader.get().load(poster, s.poster);
-            } else {
-                poster.setImageResource(R.drawable.ic_local);
+            }
+            String posterUrl = s.poster == null || s.poster.isEmpty() ? "" : s.poster;
+            if (!posterUrl.equals(poster.getTag())) {
+                poster.setTag(posterUrl);
+                if (posterUrl.isEmpty()) poster.setImageResource(R.drawable.ic_local);
+                else ImageLoader.get().load(poster, posterUrl);
             }
             pressable(v, () -> { Chime.play(); onTile(s); });
         }
