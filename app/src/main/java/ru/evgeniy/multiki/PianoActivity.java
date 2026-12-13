@@ -15,6 +15,7 @@ import com.google.android.material.button.MaterialButton;
 
 /** Детская музыкальная комната: ноты и безопасные синтезированные эффекты. */
 public class PianoActivity extends AppCompatActivity {
+    private static final int MIN_KEY_CELL_DP = 88;
     private KidSoundEngine sound;
     private TextView status;
     private GridLayout pianoKeys;
@@ -56,7 +57,7 @@ public class PianoActivity extends AppCompatActivity {
         pianoMode.setIconPadding(dp(6));
         pianoMode.setIconTint(null);
 
-        childMode.setText("Звуки");
+        childMode.setText("Детские звуки");
         childMode.setContentDescription("Режим детских звуков: животные и эффекты");
         childMode.setIconResource(R.drawable.ic_animal_face);
         childMode.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
@@ -71,9 +72,11 @@ public class PianoActivity extends AppCompatActivity {
             widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
                     / getResources().getDisplayMetrics().density);
         }
-        // Four columns keep all twelve choices visible in a compact grid.
-        // Only extra-narrow screens need three columns for the longest label.
-        keyColumns = widthDp < 360 ? 3 : 4;
+        // Keep enough width for an icon and a readable label. The ScrollView
+        // handles the extra height on narrow phones instead of letting
+        // MaterialButton collapse its content into a coloured rectangle.
+        int contentWidthDp = Math.max(1, widthDp - 32); // 16dp screen padding on both sides
+        keyColumns = Math.max(3, Math.min(4, contentWidthDp / MIN_KEY_CELL_DP));
         for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {
             grid.setColumnCount(keyColumns);
             grid.setRowCount((PianoModel.NOTE_NAMES.length + keyColumns - 1) / keyColumns);
@@ -105,10 +108,11 @@ public class PianoActivity extends AppCompatActivity {
     private MaterialButton keyButton(String label, int index, boolean effects) {
         MaterialButton key = new MaterialButton(this);
         key.setText(label);
-        key.setTextSize(effects ? 12 : 14);
+        key.setTextSize(effects ? 11 : 13);
         key.setGravity(Gravity.CENTER);
-        key.setPadding(dp(4), dp(3), dp(4), dp(3));
-        key.setMaxLines(1);
+        key.setPadding(dp(4), dp(5), dp(4), dp(5));
+        key.setMinLines(1);
+        key.setMaxLines(2);
         key.setEllipsize(null);
         key.setAllCaps(false);
         key.setMinHeight(0);
@@ -135,7 +139,7 @@ public class PianoActivity extends AppCompatActivity {
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                 GridLayout.spec(index / keyColumns), GridLayout.spec(index % keyColumns, 1f));
         lp.width = 0;
-        lp.height = dp(84);
+        lp.height = dp(96);
         lp.setMargins(gap, gap, gap, gap);
         return lp;
     }

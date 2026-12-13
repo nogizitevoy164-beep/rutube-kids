@@ -49,8 +49,8 @@ public class PianoActivityTest {
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-xhdpi")
-    public void compactPhoneUsesFourColumnsAndKeepsEveryLabelAndIconVisible() {
-        verifyResponsiveLayout(360, 800, 4);
+    public void compactPhoneUsesThreeColumnsAndKeepsEveryLabelAndIconVisible() {
+        verifyResponsiveLayout(360, 800, 3);
     }
 
     @Test
@@ -77,6 +77,8 @@ public class PianoActivityTest {
         assertEquals(columns, notes.getColumnCount());
         assertEquals(columns, sounds.getColumnCount());
         assertGridKeysFit(activity, notes, false, widthPx, heightPx);
+        assertNoClippedText((TextView) activity.findViewById(R.id.mode_piano));
+        assertNoClippedText((TextView) activity.findViewById(R.id.mode_children));
 
         activity.findViewById(R.id.mode_children).performClick();
         layoutActivity(activity, widthPx, heightPx);
@@ -119,12 +121,17 @@ public class PianoActivityTest {
         assertNotNull(view);
         Layout textLayout = view.getLayout();
         assertNotNull("text must be laid out before checking clipping: " + view.getText(), textLayout);
-        assertEquals("short label stays on one line: " + view.getText(), 1, textLayout.getLineCount());
-        assertEquals("label has no ellipsis: " + view.getText(), 0, textLayout.getEllipsisCount(0));
+        assertTrue("label should use at most two lines: " + view.getText(),
+                textLayout.getLineCount() <= 2);
+        int lastLine = textLayout.getLineCount() - 1;
+        for (int line = 0; line < textLayout.getLineCount(); line++) {
+            assertEquals("label has no ellipsis: " + view.getText(), 0,
+                    textLayout.getEllipsisCount(line));
+            assertTrue("text fits its measured width: " + view.getText(),
+                    textLayout.getLineWidth(line) <= textLayout.getWidth() + 1f);
+        }
         assertEquals("whole label is visible: " + view.getText(), view.getText().length(),
-                textLayout.getLineEnd(0));
-        assertTrue("text fits its measured width: " + view.getText(),
-                textLayout.getLineWidth(0) <= textLayout.getWidth());
+                textLayout.getLineEnd(lastLine));
     }
 
     private void layoutActivity(PianoActivity activity, int widthPx, int heightPx) {
