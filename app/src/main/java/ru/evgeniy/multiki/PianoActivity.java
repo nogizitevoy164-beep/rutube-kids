@@ -86,14 +86,14 @@ public class PianoActivity extends AppCompatActivity {
                 == Configuration.ORIENTATION_LANDSCAPE;
         boolean compactHeight = heightDp > 0 && heightDp <= 480;
         if (compactHeight) {
-            // Landscape has its own compact side panel, so keep its short intro
-            // and the shared navigation rail. Portrait still prioritizes the keys.
+            // Give the instrument the short screen; the system Back gesture
+            // remains available, and the shared navigation returns in portrait.
             if (!landscape) {
                 findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
                 findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
             }
             View bottomNav = findViewById(R.id.bottom_nav);
-            if (bottomNav != null && !landscape) bottomNav.setVisibility(View.GONE);
+            if (bottomNav != null) bottomNav.setVisibility(View.GONE);
         }
         keyHeightDp = compactHeight ? 84 : 106;
         for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {

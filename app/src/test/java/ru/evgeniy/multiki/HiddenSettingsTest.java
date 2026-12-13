@@ -32,9 +32,9 @@ public class HiddenSettingsTest {
         ShadowDialog.reset();
     }
 
-    @Test public void fiveTapsOnParentVersionShowAndPersistHlsDefault() {
+    @Test public void fiveTapsOnParentVersionShowTheUsefulCatalogFilter() {
         ParentHubActivity activity = Robolectric.buildActivity(ParentHubActivity.class).setup().get();
-        Prefs.get(activity).edit().remove("hls_by_default").apply();
+        Prefs.setAdsFreeOnly(activity, false);
 
         LinearLayout rows = activity.findViewById(R.id.rows);
         assertNotNull(rows);
@@ -50,17 +50,19 @@ public class HiddenSettingsTest {
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull("five taps on the visible parent version should open the hidden menu", dialog);
         assertTrue(dialog.isShowing());
-        CheckBox hls = findCheckBox(((AlertDialog) dialog).getWindow().getDecorView(),
-                "Открывать совместимые серии через Media3 (HLS) по умолчанию");
-        assertNotNull("hidden menu should show the HLS checkbox", hls);
-        hls.performClick();
-        assertTrue("choosing HLS should persist the default", Prefs.hlsByDefault(activity));
+        View decor = ((AlertDialog) dialog).getWindow().getDecorView();
+        CheckBox filter = findCheckBox(decor, "Показывать только локальные и свободные видео");
+        assertNotNull("hidden menu should explain and expose the local/free catalog filter", filter);
+        filter.performClick();
+        assertTrue("catalog filter selection should be saved", Prefs.adsFreeOnly(activity));
+        assertNull("obsolete direct HLS playback must not be offered", findCheckBox(decor,
+                "Открывать совместимые серии через Media3 (HLS) по умолчанию"));
         activity.finish();
     }
 
-    @Test public void fiveTapsOnSettingsVersionAlsoShowHlsDefault() {
+    @Test public void fiveTapsOnSettingsVersionAlsoShowTheCatalogFilter() {
         SettingsActivity activity = Robolectric.buildActivity(SettingsActivity.class).setup().get();
-        Prefs.get(activity).edit().remove("hls_by_default").apply();
+        Prefs.setAdsFreeOnly(activity, false);
 
         TextView version = findVersionText(activity.getWindow().getDecorView());
         assertNotNull("settings should expose its version label", version);
@@ -68,11 +70,18 @@ public class HiddenSettingsTest {
 
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull("five taps on the settings version should open the hidden menu", dialog);
-        CheckBox hls = findCheckBox(((AlertDialog) dialog).getWindow().getDecorView(),
-                "Открывать совместимые серии через Media3 (HLS) по умолчанию");
-        assertNotNull("hidden menu should expose the HLS default", hls);
-        hls.performClick();
-        assertTrue("HLS default should be saved", Prefs.hlsByDefault(activity));
+        CheckBox filter = findCheckBox(((AlertDialog) dialog).getWindow().getDecorView(),
+                "Показывать только локальные и свободные видео");
+        assertNotNull("hidden menu should expose the local/free catalog filter", filter);
+        activity.finish();
+    }
+
+    @Test public void hiddenMenuHasNoHlsControl() {
+        SettingsActivity activity = Robolectric.buildActivity(SettingsActivity.class).setup().get();
+        TextView version = findVersionText(activity.getWindow().getDecorView());
+        for (int i = 0; i < 5; i++) version.performClick();
+        View decor = ((AlertDialog) ShadowDialog.getLatestDialog()).getWindow().getDecorView();
+        assertNull(findCheckBox(decor, "Открывать совместимые серии через Media3 (HLS) по умолчанию"));
         activity.finish();
     }
 

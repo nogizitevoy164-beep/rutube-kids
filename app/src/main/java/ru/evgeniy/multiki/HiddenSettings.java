@@ -32,10 +32,6 @@ final class HiddenSettings {
         content.setPadding(side, dp(activity, 8), side, dp(activity, 8));
 
         addOption(activity, content,
-                "Открывать совместимые серии через Media3 (HLS) по умолчанию",
-                "Для серий, где доступен HLS-поток. Если он не загрузится, откроется официальный плеер RUTUBE. Рекламные вставки самого потока эта настройка не отключает.",
-                Prefs.hlsByDefault(activity), enabled -> Prefs.setHlsByDefault(activity, enabled));
-        addOption(activity, content,
                 "Показывать только локальные и свободные видео",
                 "Скроет каталог RUTUBE и оставит файлы на устройстве и ролики со свободной лицензией.",
                 Prefs.adsFreeOnly(activity), enabled -> Prefs.setAdsFreeOnly(activity, enabled));

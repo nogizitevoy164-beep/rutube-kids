@@ -72,6 +72,18 @@ public final class HomePlay {
         return null;
     }
 
+    /** First visible online show the child can open while its episode cache is still empty. */
+    public static ShowItem firstBrowsableShow(List<ShowItem> tiles) {
+        if (tiles == null) return null;
+        for (ShowItem show : tiles) {
+            if (show == null || show.id == null || show.id.trim().isEmpty()) continue;
+            if (!"tv".equals(show.type) && !"channel".equals(show.type)) continue;
+            if (show.rutubeId == null || show.rutubeId.trim().isEmpty()) continue;
+            return show;
+        }
+        return null;
+    }
+
     public static Episode nextEpisodeOf(Context c, ShowItem s) {
         if (s == null) return null;
         if ("local".equals(s.type) || "free".equals(s.type) || "garden".equals(s.type) || "collection".equals(s.type)) {

@@ -218,14 +218,19 @@ public class GardenActivity extends AppCompatActivity {
         adapter.setItems(items);
 
         int watchedEpisodes = 0;
+        int chosenStories = 0;
+        int suggestedStories = 0;
         Set<String> countedShows = new HashSet<>();
         for (Favorites.Item item : items) {
+            if (Favorites.GROWN.equals(item.status)) chosenStories++;
+            else if (Favorites.BUD.equals(item.status)) suggestedStories++;
             String showId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
             if (showId != null && countedShows.add(showId)) {
                 watchedEpisodes += Math.max(0, Recommend.statsOf(this, showId).completes);
             }
         }
-        summary.setText(getString(R.string.garden_summary_format, items.size(), watchedEpisodes));
+        summary.setText(getString(R.string.garden_summary_format,
+                chosenStories, suggestedStories, watchedEpisodes));
 
         boolean hasItems = !items.isEmpty();
         collectionList.setVisibility(hasItems ? View.VISIBLE : View.GONE);

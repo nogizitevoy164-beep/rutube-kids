@@ -132,7 +132,6 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if ((showId == null || showId.isEmpty()) && index >= 0 && index < episodes.size()) {
             showId = episodes.get(index).showId;
         }
-        Button openHls = findViewById(R.id.btn_open_hls);
         Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
         String reviewedId = getIntent().getStringExtra("age_reviewed_id");
         if (EpisodeSafety.requiresParentReview(this, currentEpisode)
@@ -141,18 +140,6 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 getIntent().putExtra("age_reviewed_id", currentEpisode.id);
                 recreate();
             }, this::finish);
-            return;
-        }
-        if (openHls != null) {
-            openHls.setVisibility(HlsPlaybackPolicy.supportsDirectRutubeHls(currentEpisode)
-                    ? View.VISIBLE : View.GONE);
-            openHls.setOnClickListener(v -> openCurrentInHls());
-        }
-        if (HlsPlaybackPolicy.shouldAutoLaunch(
-                Prefs.hlsByDefault(this),
-                getIntent().getBooleanExtra("skip_hls_default", false),
-                currentEpisode)) {
-            openCurrentInHls();
             return;
         }
         web = findViewById(R.id.web);
@@ -227,21 +214,6 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if (timer.isExpired()) showRest();
         else if (secureBridgeAvailable) loadCurrent();
         else setPlayerStatus(getString(R.string.player_bridge_webview_update), true);
-    }
-
-    private void openCurrentInHls() {
-        if (index < 0 || index >= episodes.size()) return;
-        Episode current = episodes.get(index);
-        if (!HlsPlaybackPolicy.supportsDirectRutubeHls(current)) {
-            Toast.makeText(this, R.string.hls_unavailable, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Intent intent = new Intent(this, LocalPlayerActivity.class);
-        intent.putExtra("episodes", new ArrayList<>(episodes));
-        intent.putExtra("index", index);
-        intent.putExtra("age_reviewed_id", current.id);
-        startActivity(intent);
-        finish();
     }
 
     private void setupWeb() {

@@ -218,7 +218,7 @@ public class RutubeApi {
                 }
                 String id = v.optString("id", "");
                 if (id.isEmpty()) { filtered++; continue; }
-                String thumb = v.optString("thumbnail_url", v.optString("picture_url", ""));
+                String thumb = thumbnailUrl(v);
                 int duration = v.optInt("duration", 0);
                 int age = ratingAge(v);
                 items.add(new Episode(id, title, thumb, duration, age, v.optInt("season", 0), v.optInt("episode", 0)));
@@ -230,6 +230,18 @@ public class RutubeApi {
                 + (titleFilter != null ? " title_filter=" + titleFilter : ""));
         boolean valid = arr != null;
         return new Page(items, hasNext, page, raw, filtered, source, valid, valid && !hasNext);
+    }
+
+    static String thumbnailUrl(JSONObject video) {
+        if (video == null) return "";
+        String thumb = imageUrl(video.opt("thumbnail_url"));
+        return thumb.isEmpty() ? imageUrl(video.opt("picture_url")) : thumb;
+    }
+
+    private static String imageUrl(Object value) {
+        if (value == null || value == JSONObject.NULL) return "";
+        String url = String.valueOf(value).trim();
+        return "null".equalsIgnoreCase(url) ? "" : url;
     }
 
     private static String trim(String s, int n) {

@@ -281,6 +281,14 @@ public class MainActivity extends AppCompatActivity {
             openEpisode(e);
             return;
         }
+        ShowItem firstShow = HomePlay.firstBrowsableShow(tiles);
+        if (firstShow != null) {
+            // На чистой установке серии ещё могли не попасть в кэш. Вместо
+            // пустого нажатия открываем сериал и даём выбрать доступную серию.
+            startActivity(new Intent(this, EpisodesActivity.class)
+                    .putExtra("show_id", firstShow.id));
+            return;
+        }
         if (!tiles.isEmpty() && "garden".equals(tiles.get(0).type) && tiles.size() == 1) {
             startActivity(new Intent(this, GardenActivity.class));
             return;

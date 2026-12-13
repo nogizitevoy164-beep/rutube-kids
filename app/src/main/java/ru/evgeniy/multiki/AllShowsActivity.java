@@ -34,7 +34,7 @@ public class AllShowsActivity extends AppCompatActivity {
     private static final String STATE_SORT_MODE = "all_shows_sort_mode";
     private final List<ShowItem> items = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
-            new ShowItem("movie_frozen", "Холодное сердце (2013) · страница Wink", "movie",
+            new ShowItem("movie_frozen", "Холодное сердце (2013) · Кинопоиск", "movie",
                     "", "", "OFFICIAL", 0, true, "", "", "7-12")
     );
     private String selectedBand = "";
@@ -250,7 +250,7 @@ public class AllShowsActivity extends AppCompatActivity {
             ImageView poster = h.itemView.findViewById(R.id.poster);
             TextView name = h.itemView.findViewById(R.id.name);
             h.itemView.setContentDescription("movie_frozen".equals(s.id)
-                    ? "Холодное сердце (2013), 0+. Страница фильма в Wink; фильм сейчас недоступен"
+                    ? "Холодное сердце (2013), полнометражный мультфильм, 0+. Официальная страница Кинопоиска"
                     : s.title);
             // В каталоге название и возраст — отдельная полезная информация.
             // Общий шаблон главной рассчитан на две строки и обрезал 12+ у
@@ -261,7 +261,7 @@ public class AllShowsActivity extends AppCompatActivity {
             if ("movie_frozen".equals(s.id)) {
                 // Длинная служебная подпись раньше вытесняла возрастную
                 // отметку и превращалась в многоточие на карточке.
-                name.setText("Холодное сердце (2013)\n0+ · проверить Wink");
+                name.setText("Холодное сердце (2013)\n0+ · 1 ч 42 мин");
             } else {
                 name.setText(s.title + "\n" + ageLabel(s));
             }
@@ -288,13 +288,13 @@ public class AllShowsActivity extends AppCompatActivity {
                         // Карточка открывает страницу провайдера; видео в приложении не воспроизводится.
                         ParentGate.ask(AllShowsActivity.this, () -> {
                             new androidx.appcompat.app.AlertDialog.Builder(AllShowsActivity.this)
-                                    .setTitle("Холодное сердце (2013) · 0+")
-                                    .setMessage("На странице Wink сейчас указано, что фильм недоступен. В приложении фильма нет: откроется карточка полнометражного фильма, не трейлер. Проверьте там его актуальную доступность и условия просмотра.")
+                                    .setTitle(R.string.frozen_external_title)
+                                    .setMessage(R.string.frozen_external_notice)
                                     .setNegativeButton("Отмена", null)
-                                    .setPositiveButton("Проверить на Wink", (d, w) -> {
+                                    .setPositiveButton(R.string.open_kinopoisk, (d, w) -> {
                                         try {
                                             startActivity(new Intent(Intent.ACTION_VIEW,
-                                                    Uri.parse("https://wink.ru/movies/kholodnoe-serdtse-year-2013-74292626")));
+                                                    Uri.parse("https://www.kinopoisk.ru/film/493208/")));
                                         } catch (Exception ignored) {
                                             android.widget.Toast.makeText(AllShowsActivity.this,
                                                     "Не удалось открыть страницу Wink", android.widget.Toast.LENGTH_SHORT).show();

@@ -36,7 +36,6 @@ public class PlayerAgeReviewTest {
         ShadowDialog.reset();
         RuntimeEnvironment.getApplication().getSharedPreferences("parent_gate", 0).edit()
                 .putLong("last_ok_ms", System.currentTimeMillis()).commit();
-        Prefs.setHlsByDefault(RuntimeEnvironment.getApplication(), true);
         Episode episode = new Episode("0123456789abcdef0123456789abcdef", "Серия", "", 0, age, 0, 0, "show");
         ArrayList<Episode> episodes = new ArrayList<>();
         episodes.add(episode);
@@ -49,7 +48,7 @@ public class PlayerAgeReviewTest {
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull("parent gate should appear before any player is started", dialog);
         assertTrue(dialog.isShowing());
-        assertNull("HLS default must wait until parent review completes",
+        assertNull("player launch must wait until parent review completes",
                 Shadows.shadowOf(activity).getNextStartedActivity());
         dialog.cancel();
         assertFalse("cancelling the review prompt should dismiss it", dialog.isShowing());

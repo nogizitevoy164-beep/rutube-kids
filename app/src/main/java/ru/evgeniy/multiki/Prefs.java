@@ -228,12 +228,9 @@ public class Prefs {
         get(c).edit().putBoolean("ads_free_only", v).apply();
     }
 
-    public static boolean hlsByDefault(Context c) {
-        return get(c).getBoolean("hls_by_default", false);
-    }
-
-    public static void setHlsByDefault(Context c, boolean enabled) {
-        get(c).edit().putBoolean("hls_by_default", enabled).apply();
+    /** Removes the obsolete direct-stream preference left by older versions. */
+    public static void clearLegacyHlsPlaybackDefault(Context c) {
+        get(c).edit().remove("hls_by_default").apply();
     }
 
     public static JSONObject stats(Context c) {

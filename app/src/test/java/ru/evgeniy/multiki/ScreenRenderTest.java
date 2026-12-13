@@ -113,7 +113,6 @@ public class ScreenRenderTest {
         renderPianoRoom("17_music_sounds_phone", true, 720, 1600, "w360dp-h800dp-xhdpi");
         renderPianoRoom("18_music_sounds_land", true, 1600, 720, "w800dp-h360dp-xhdpi");
         renderPlayerNext("05_player_overlay");
-        renderHlsPanel("15_hls_panel");
         renderParent("06_parent");
         renderParentAt("06_parent_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderGarden(false, "07_empty_garden");
@@ -370,18 +369,6 @@ public class ScreenRenderTest {
             lp.gravity = android.view.Gravity.BOTTOM;
             root.addView(close, lp);
             a.setContentView(root);
-        };
-        snap(name);
-    }
-
-    private void renderHlsPanel(String name) throws Exception {
-        Host.themeRes = R.style.Theme_Multiki_Player;
-        Host.binder = a -> {
-            a.setContentView(R.layout.activity_player);
-            View panel = a.findViewById(R.id.side_panel);
-            if (panel != null) panel.setVisibility(View.VISIBLE);
-            View action = a.findViewById(R.id.btn_open_hls);
-            if (action != null) action.setVisibility(View.VISIBLE);
         };
         snap(name);
     }

@@ -24,7 +24,7 @@ import androidx.media3.ui.PlayerView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Local playback and optional direct HLS playback in Media3/ExoPlayer. */
+/** Local files and verified free videos in Media3/ExoPlayer. */
 public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
     private long lastRateAt;
     private static final long PANEL_HIDE_MS = 5000L;
@@ -43,7 +43,6 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private int index;
     private boolean playing;
     private boolean ended;
-    private boolean directHlsPlayback;
     /** 0 — нет реакции, 1 — лайк, 2 — дизлайк. Защищает от повторного начисления. */
     private int reaction;
     /** All reaction entry points share one one-shot state for the current episode. */
@@ -54,12 +53,10 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private boolean tapUnlocked;
     private int lastLoggedSec;
     private int autoplayed;
-    private int loadGeneration;
     private boolean foreground;
     /** True only when playback was active before onPause paused the player. */
     private boolean resumePlaybackAfterBackground;
     private boolean pausedForBackground;
-    private final java.util.concurrent.ExecutorService resolver = java.util.concurrent.Executors.newSingleThreadExecutor();
     private WatchTimer timer;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable hidePanel = this::autoHideOrAdvance;
@@ -86,6 +83,12 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             }, this::finish);
             return;
         }
+        // Older app versions could route RUTUBE IDs here for direct HLS playback.
+        // Keep old intents safe and send those videos through the documented player.
+        if (PlaybackRoutePolicy.shouldUseRutubeEmbed(currentEpisode)) {
+            openRutubeEmbed(currentEpisode);
+            return;
+        }
         NightMode.apply(this);
         playerView = findViewById(R.id.player_view);
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this)
@@ -98,11 +101,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             @Override public void onPlayerError(androidx.media3.common.PlaybackException error) {
                 playing = false;
                 timer.setPlaying(false);
-                if (directHlsPlayback) {
-                    directHlsPlayback = false;
-                    fallbackToOfficialRutube(R.string.hls_unavailable);
-                }
-                else Toast.makeText(LocalPlayerActivity.this, R.string.error_play, Toast.LENGTH_LONG).show();
+                Toast.makeText(LocalPlayerActivity.this, R.string.error_play, Toast.LENGTH_LONG).show();
             }
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_ENDED) onContentEnded();
@@ -191,7 +190,6 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             return;
         }
         ended = false;
-        directHlsPlayback = false;
         completeLogged = false;
         reaction = 0;
         ratedThis = false;
@@ -199,43 +197,20 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         playing = false;
         hideChrome();
         Episode e = episodes.get(index);
-        final int generation = ++loadGeneration;
         player.stop();
         timer.setPlaying(false);
         main.removeCallbacks(poll);
-        if (!e.isLocal() && e.id != null && e.id.matches("[a-fA-F0-9]{32}")) {
-            resolver.execute(() -> {
-                try {
-                    org.json.JSONObject options = RutubeApi.getJson("https://rutube.ru/api/play/options/" + e.id + "/?format=json");
-                    org.json.JSONObject streams = options.optJSONObject("video_balancer");
-                    String url = streams == null ? "" : streams.optString("m3u8", "");
-                    if (!url.startsWith("https://")) throw new IllegalStateException("No HLS stream");
-                    main.post(() -> {
-                        if (!isDestroyed() && !isFinishing() && generation == loadGeneration) playResolved(e, Uri.parse(url), true);
-                    });
-                } catch (Exception error) {
-                    main.post(() -> {
-                        if (!isDestroyed() && !isFinishing() && generation == loadGeneration)
-                            fallbackToOfficialRutube(R.string.hls_unavailable);
-                    });
-                }
-            });
+        if (PlaybackRoutePolicy.shouldUseRutubeEmbed(e)) {
+            openRutubeEmbed(e);
             return;
         }
-        playResolved(e, Uri.parse(e.id), false);
+        playResolved(e, Uri.parse(e.id));
     }
 
-    private void playResolved(Episode e, Uri uri, boolean hls) {
+    private void playResolved(Episode e, Uri uri) {
         try {
-            directHlsPlayback = hls;
             player.stop();
-            if (hls) {
-                androidx.media3.datasource.DefaultHttpDataSource.Factory http = new androidx.media3.datasource.DefaultHttpDataSource.Factory()
-                        .setUserAgent(RutubeApi.UA)
-                        .setDefaultRequestProperties(java.util.Collections.singletonMap("Referer", "https://rutube.ru/"));
-                player.setMediaSource(new androidx.media3.exoplayer.hls.HlsMediaSource.Factory(http)
-                        .createMediaSource(MediaItem.fromUri(uri)));
-            } else if (FreeMovieMediaCache.shouldCache(uri)) {
+            if (FreeMovieMediaCache.shouldCache(uri)) {
                 player.setMediaSource(new androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(
                         FreeMovieMediaCache.dataSource(this))
                         .createMediaSource(MediaItem.fromUri(uri)));
@@ -253,26 +228,21 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             main.removeCallbacks(poll);
             main.postDelayed(poll, 1000);
         } catch (Exception ex) {
-            if (hls) fallbackToOfficialRutube(R.string.hls_unavailable);
-            else Toast.makeText(this, R.string.error_play, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.error_play, Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void fallbackToOfficialRutube(int messageId) {
-        if (isFinishing()) return;
-        directHlsPlayback = false;
-        Toast.makeText(this, messageId, Toast.LENGTH_LONG).show();
+    private void openRutubeEmbed(Episode episode) {
+        if (isFinishing() || episode == null) return;
         if (index < 0 || index >= episodes.size()) {
             finish();
             return;
         }
-        Episode episode = episodes.get(index);
-        Intent intent = new Intent(this, PlayerActivity.class);
+        android.content.Intent intent = new android.content.Intent(this, PlayerActivity.class);
         intent.putExtra("episodes", new ArrayList<>(episodes));
         intent.putExtra("index", index);
         intent.putExtra("show_id", episode.showId);
         intent.putExtra("age_reviewed_id", episode.id);
-        intent.putExtra("skip_hls_default", true);
         startActivity(intent);
         finish();
     }
@@ -554,8 +524,6 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     }
 
     @Override protected void onDestroy() {
-        loadGeneration++;
-        resolver.shutdownNow();
         main.removeCallbacks(hidePanel);
         main.removeCallbacks(poll);
         main.removeCallbacks(relock);
