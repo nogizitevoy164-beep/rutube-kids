@@ -44,6 +44,7 @@ public class CreationsActivity extends AppCompatActivity {
         empty = findViewById(R.id.empty);
         int cols = Device.isTabletOrTv(this) ? 3 : 2;
         grid.setLayoutManager(new GridLayoutManager(this, cols));
+        grid.setItemAnimator(null);
         grid.setAdapter(new A());
         reload();
     }
@@ -88,7 +89,8 @@ public class CreationsActivity extends AppCompatActivity {
             int m = (int) (6 * d);
             lp.setMargins(m, m, m, m);
             iv.setLayoutParams(lp);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setBackgroundColor(getColor(R.color.card));
             return new RecyclerView.ViewHolder(iv) {};
         }
 
@@ -96,7 +98,13 @@ public class CreationsActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int pos) {
             File f = files.get(pos);
             ImageView iv = (ImageView) h.itemView;
-            Glide.with(iv).load(f).override(480).centerCrop().into(iv);
+            // Child drawings may be portrait, landscape or square. Keep the
+            // whole image visible and make a failed decode obvious and stable.
+            Glide.with(iv).load(f).override(480).fitCenter()
+                    .placeholder(R.drawable.ic_local)
+                    .error(R.drawable.ic_local)
+                    .dontAnimate()
+                    .into(iv);
             iv.setOnLongClickListener(v -> { askDelete(f); return true; });
         }
 

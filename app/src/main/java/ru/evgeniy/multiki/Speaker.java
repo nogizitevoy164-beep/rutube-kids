@@ -2,6 +2,8 @@ package ru.evgeniy.multiki;
 
 import android.content.Context;
 import android.media.MediaPlayer;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 
 import java.util.LinkedHashMap;
@@ -14,7 +16,7 @@ import java.util.Map;
  * используется, поэтому голос не меняется самопроизвольно.
  */
 public class Speaker {
-    enum Route { XTTS, WAV, SYSTEM }
+    enum Route { XTTS, WAV, SYSTEM, NONE }
     interface TestPlaybackCallback { void onResult(boolean ok, String message); }
     private static final String TAG = "MultikiSpeaker";
     private static Speaker inst;
@@ -69,24 +71,33 @@ public class Speaker {
         if (!Prefs.ttsEnabled(app)) return;
         if (text == null || text.trim().isEmpty()) return;
         final long request = ++requestSerial;
+        stopWav();
+        if (fallback != null) {
+            try { fallback.stop(); } catch (Exception ignored) {}
+        }
+        final Integer wavFallback = matchWav(text);
         // Если родитель выбрал XTTS, он должен быть источником всех фраз.
         // Раньше WAV-подсказка проверялась первой и выбранный голос
         // незаметно обходился для части интерфейса.
-        if (route(Prefs.xttsEnabled(app), matchWav(text) != null) == Route.XTTS) {
+        if (route(Prefs.xttsEnabled(app), wavFallback != null) == Route.XTTS) {
             xtts.synthesize(Prefs.xttsEndpoint(app), Prefs.xttsSpeaker(app), text, new XttsClient.Callback() {
                 @Override public void onAudio(byte[] audio, String contentType) {
                     if (request == requestSerial) playAudio(audio, contentType);
                 }
                 @Override public void onError(String message) {
                     if (request != requestSerial) return;
+                    if (routeAfterXttsFailure(wavFallback != null) == Route.WAV) {
+                        android.util.Log.w(TAG, "XTTS недоступен; использую встроенную запись этой подсказки: " + message);
+                        playWav(wavFallback);
+                        return;
+                    }
                     android.util.Log.w(TAG, "XTTS недоступен: " + message);
                 }
             });
             return;
         }
-        Integer raw = matchWav(text);
-        if (raw != null) {
-            playWav(raw);
+        if (wavFallback != null) {
+            playWav(wavFallback);
             return;
         }
         speakFallback(text);
@@ -95,6 +106,12 @@ public class Speaker {
     static Route route(boolean xttsEnabled, boolean wavAvailable) {
         if (xttsEnabled) return Route.XTTS;
         return wavAvailable ? Route.WAV : Route.SYSTEM;
+    }
+
+    static Route routeAfterXttsFailure(boolean wavAvailable) {
+        // Keep the selected voice consistent. A verified bundled recording is
+        // a safe fallback; arbitrary system TTS can unexpectedly switch voice.
+        return wavAvailable ? Route.WAV : Route.NONE;
     }
 
     private void speakFallback(String text) {
@@ -153,6 +170,8 @@ public class Speaker {
         java.io.File file = new java.io.File(dir, "last_audio" + ext);
         java.io.File other = new java.io.File(dir, "last_audio" + (".wav".equals(ext) ? ".mp3" : ".wav"));
         if (other.exists()) other.delete();
+        java.util.concurrent.atomic.AtomicBoolean resultReported =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
             out.write(audio);
             stopWav();
@@ -160,24 +179,48 @@ public class Speaker {
             player.setDataSource(file.getAbsolutePath());
             player.setOnPreparedListener(mp -> {
                 if (mp != player) return;
-                mp.start();
-                if (callback != null) callback.onResult(true, "XTTS воспроизводит тестовый голос");
+                try {
+                    mp.start();
+                    if (callback != null) new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        if (mp != player) return;
+                        boolean active;
+                        try { active = mp.isPlaying(); } catch (Exception ignored) { active = false; }
+                        reportTestPlayback(resultReported, callback, active,
+                                active ? "XTTS воспроизводит тестовый голос"
+                                        : "XTTS ответил, но звук не начал воспроизводиться");
+                    }, 300L);
+                } catch (Exception e) {
+                    reportTestPlayback(resultReported, callback, false,
+                            "XTTS ответил, но аудио не удалось запустить");
+                    stopWav();
+                }
             });
             player.setOnCompletionListener(mp -> {
-                if (mp == player) stopWav();
+                if (mp == player) {
+                    reportTestPlayback(resultReported, callback, true,
+                            "XTTS воспроизвёл тестовый голос");
+                    stopWav();
+                }
             });
             player.setOnErrorListener((mp, what, extra) -> {
                 if (mp == player) stopWav();
-                if (callback != null) callback.onResult(false,
+                reportTestPlayback(resultReported, callback, false,
                         "XTTS ответил, но Android не смог воспроизвести полученное аудио");
                 return true;
             });
             player.prepareAsync();
         } catch (Exception e) {
             stopWav();
-            if (callback != null) callback.onResult(false,
+            reportTestPlayback(resultReported, callback, false,
                     "XTTS ответил, но аудио не удалось подготовить к воспроизведению");
         }
+    }
+
+    static boolean reportTestPlayback(java.util.concurrent.atomic.AtomicBoolean reported,
+                                      TestPlaybackCallback callback, boolean ok, String message) {
+        if (callback == null || !reported.compareAndSet(false, true)) return false;
+        callback.onResult(ok, message);
+        return true;
     }
 
     private static boolean isWav(byte[] audio, String contentType) {

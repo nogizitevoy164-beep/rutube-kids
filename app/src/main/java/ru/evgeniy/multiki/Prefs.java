@@ -378,26 +378,12 @@ public class Prefs {
         get(c).edit().putString("xtts_speaker", speaker == null ? "" : speaker.trim()).apply();
     }
 
-    public static boolean nightMode(Context c) {
-        return get(c).getBoolean("night_mode", true);
-    }
-
-    public static void setNightMode(Context c, boolean v) {
-        // Это настройка безопасности и режима ребёнка: она должна пережить
-        // немедленное закрытие процесса после переключения.
-        get(c).edit().putBoolean("night_mode", v).commit();
-    }
-
     public static boolean nightPalette(Context c) {
         return get(c).getBoolean("night_palette", false);
     }
 
     public static void setNightPalette(Context c, boolean v) {
         get(c).edit().putBoolean("night_palette", v).commit();
-    }
-
-    public static int nightFromHour(Context c) {
-        return get(c).getInt("night_from", 19);
     }
 
     public static int bedtimeHour(Context c) {
@@ -408,8 +394,32 @@ public class Prefs {
         return get(c).getInt("bed_min", 30);
     }
 
+    public static int bedtimeEndHour(Context c) {
+        return get(c).getInt("bed_end_hour", 7);
+    }
+
+    public static int bedtimeEndMinute(Context c) {
+        return get(c).getInt("bed_end_min", 0);
+    }
+
+    public static void setBedtimeWindow(Context c, int startMinute, int endMinute) {
+        int start = Math.max(0, Math.min(1439, startMinute));
+        int end = Math.max(0, Math.min(1439, endMinute));
+        if (start == end) return;
+        get(c).edit()
+                .putInt("bed_hour", start / 60)
+                .putInt("bed_min", start % 60)
+                .putInt("bed_end_hour", end / 60)
+                .putInt("bed_end_min", end % 60)
+                .apply();
+    }
+
     public static boolean blockAtBedtime(Context c) {
         return get(c).getBoolean("block_bed", false);
+    }
+
+    public static void setBlockAtBedtime(Context c, boolean enabled) {
+        get(c).edit().putBoolean("block_bed", enabled).apply();
     }
 
     public static boolean scheduleEnabled(Context c) {

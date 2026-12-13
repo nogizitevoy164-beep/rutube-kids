@@ -104,6 +104,9 @@ public class FreeCatalogLayoutTest {
         assertTrue(wing.downloadUrl.endsWith("-480.mp4"));
         assertEquals(-1, wing.ageRating);
         assertTrue(EpisodeSafety.requiresParentReview(wing.toEpisode()));
+        Episode localCopy = wing.toPlaybackEpisode("file:///movies/wing-it.mp4");
+        assertEquals(-1, localCopy.age);
+        assertTrue(EpisodeSafety.requiresParentReview(localCopy));
 
         java.util.List<FreeFilm> older = FreeFilm.filterForCatalog(
                 FreeFilm.all(RuntimeEnvironment.getApplication()), "7-12", "Blender Video", "wing", "short");

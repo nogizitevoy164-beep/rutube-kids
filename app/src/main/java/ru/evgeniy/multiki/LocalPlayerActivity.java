@@ -392,6 +392,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private void playRecommended(Episode e) {
         if (e == null) return;
         EpisodeSafety.askIfNeeded(this, e, () -> {
+            getIntent().putExtra("age_reviewed_id", e.id);
             int found = -1;
             for (int i = 0; i < episodes.size(); i++) if (e.id.equals(episodes.get(i).id)) found = i;
             if (found >= 0) index = found;
@@ -494,6 +495,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             final int nextIndex = next;
             EpisodeSafety.askIfNeeded(this, episodes.get(nextIndex), () -> {
                 index = nextIndex;
+                getIntent().putExtra("age_reviewed_id", episodes.get(index).id);
                 updateNext();
                 loadCurrent();
             });
@@ -503,6 +505,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     }
 
     @Override public void onTick(long remainingMs, boolean expired) {
+        NightMode.apply(this);
         if (expired && rest.getVisibility() != View.VISIBLE) showRest();
         else if (!expired && rest.getVisibility() != View.VISIBLE && timer.shouldEyeBreak(this)) {
             maybeStartEyeBreak(false);
@@ -521,6 +524,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
 
     @Override protected void onResume() {
         super.onResume();
+        NightMode.apply(this);
         foreground = true;
         if (player == null || rest == null) return;
         boolean restoreAfterBackground = pausedForBackground;

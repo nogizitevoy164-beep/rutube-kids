@@ -14,9 +14,10 @@ public class GardenLayoutPolicyTest {
     }
 
     @Test public void wideLandscapeAddsColumnsOnlyWhenCardsStillFit() {
-        assertEquals(2, GardenActivity.LayoutPolicy.columns(640, 2));
+        assertEquals(1, GardenActivity.LayoutPolicy.columns(640, 2));
         assertEquals(2, GardenActivity.LayoutPolicy.columns(800, 2));
-        assertEquals(3, GardenActivity.LayoutPolicy.columns(960, 2));
+        assertEquals(2, GardenActivity.LayoutPolicy.columns(960, 2));
+        assertEquals(3, GardenActivity.LayoutPolicy.columns(1008, 2));
         assertEquals(3, GardenActivity.LayoutPolicy.columns(1400, 2));
     }
 

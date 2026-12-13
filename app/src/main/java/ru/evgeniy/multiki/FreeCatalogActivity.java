@@ -249,13 +249,16 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
     private void openDownloadedFilm(FreeFilm film) {
         File f = LegalDownloads.targetFile(film);
-        Episode e = new Episode(Uri.fromFile(f).toString(), film.title, film.poster,
-                film.durationSec, 0, 0, 0, "local");
+        String localUri = Uri.fromFile(f).toString();
+        Episode e = film.toPlaybackEpisode(localUri);
         ArrayList<Episode> one = new ArrayList<>();
         one.add(e);
         Intent i = new Intent(this, LocalPlayerActivity.class);
         i.putExtra("episodes", one);
         i.putExtra("index", 0);
+        // The parent review happened before opening this local episode. Keep
+        // its acknowledgement tied to this exact URI and age mark.
+        i.putExtra("age_reviewed_id", e.id);
         startActivity(i);
     }
 

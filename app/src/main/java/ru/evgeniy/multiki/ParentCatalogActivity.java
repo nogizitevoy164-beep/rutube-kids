@@ -218,7 +218,8 @@ public class ParentCatalogActivity extends AppCompatActivity {
             } else {
                 for (ShowItem s : row.shows) {
                     key.append(s.id).append(':')
-                            .append(Favorites.isGrown(this, s.id)).append(',');
+                            .append(Favorites.isGrown(this, s.id)).append(':')
+                            .append(Prefs.isShowAllowed(this, s.id)).append(',');
                 }
             }
             key.append(';');
@@ -279,6 +280,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
 
     private void bindAllow(CardsAdapter.CH h, String id) {
         if (h.allow == null) return;
+        h.accessStatus.setVisibility(View.VISIBLE);
         h.allow.setVisibility(View.VISIBLE);
         boolean allowed = Prefs.isShowAllowed(this, id);
         h.accessStatus.setText(allowed ? R.string.parent_catalog_allowed : R.string.parent_catalog_hidden);

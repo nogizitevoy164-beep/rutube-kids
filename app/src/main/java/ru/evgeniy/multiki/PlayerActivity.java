@@ -807,6 +807,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             Intent i = new Intent(this, LocalPlayerActivity.class);
             i.putExtra("episodes", one);
             i.putExtra("index", 0);
+            i.putExtra("age_reviewed_id", e.id);
             startActivity(i);
             finish();
             return;
@@ -831,6 +832,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 index = episodes.size() - 1;
             }
         }
+        getIntent().putExtra("age_reviewed_id", e.id);
         showId = e.showId;
         loadCurrent();
     }
@@ -988,6 +990,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             final int nextIndex = next;
             EpisodeSafety.askIfNeeded(this, episodes.get(nextIndex), () -> {
                 index = nextIndex;
+                getIntent().putExtra("age_reviewed_id", episodes.get(index).id);
                 loadCurrent();
             });
         } else {
@@ -996,6 +999,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     }
 
     @Override public void onTick(long remainingMs, boolean expired) {
+        NightMode.apply(this);
         SessionEndPolicy.Action act = SessionEndPolicy.onTick(remainingMs, advertising, sessionWarned, finishAfterEpisode);
         if (act == SessionEndPolicy.Action.WARN) {
             sessionWarned = true;
@@ -1036,6 +1040,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     @Override protected void onResume() {
         super.onResume();
+        NightMode.apply(this);
         if (web == null) return;
         web.onResume();
         // A configuration change keeps the same WebView/player. Seeking to the

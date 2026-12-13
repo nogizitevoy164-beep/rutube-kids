@@ -42,13 +42,17 @@ public class GardenActivity extends AppCompatActivity {
      */
     static final class LayoutPolicy {
         private static final int MIN_CARD_WIDTH_DP = 320;
+        private static final int CARD_HORIZONTAL_MARGIN_DP = 8;
+        private static final int LIST_HORIZONTAL_PADDING_DP = 24;
         private static final int MAX_COLUMNS = 3;
 
         private LayoutPolicy() {}
 
         static int columns(int widthDp, int orientation) {
             if (orientation != Configuration.ORIENTATION_LANDSCAPE || widthDp <= 0) return 1;
-            return Math.max(1, Math.min(MAX_COLUMNS, widthDp / MIN_CARD_WIDTH_DP));
+            int available = Math.max(0, widthDp - LIST_HORIZONTAL_PADDING_DP);
+            int columnWidth = MIN_CARD_WIDTH_DP + CARD_HORIZONTAL_MARGIN_DP;
+            return Math.max(1, Math.min(MAX_COLUMNS, available / columnWidth));
         }
 
         static boolean storyVisible(int orientation) {

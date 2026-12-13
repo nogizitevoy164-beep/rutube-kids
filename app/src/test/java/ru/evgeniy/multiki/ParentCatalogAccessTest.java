@@ -68,11 +68,17 @@ public class ParentCatalogAccessTest {
         assertTrue("test requires at least two catalog shows", catalog.shows.size() >= 2);
         ShowItem denied = catalog.shows.get(0);
         ShowItem remaining = catalog.shows.get(1);
+        assertEquals("search fixture should match the first show", 1,
+                catalog.filtered(denied.title).size());
 
         ParentCatalogActivity activity = Robolectric.buildActivity(ParentCatalogActivity.class)
                 .setup().get();
+        assertFalse("test should exercise the RUTUBE catalog", Prefs.adsFreeOnly(activity));
         ((android.widget.EditText) activity.findViewById(R.id.search)).setText(denied.title);
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertTrue("search should create a catalog row",
+                ((androidx.recyclerview.widget.RecyclerView) activity.findViewById(R.id.grid))
+                        .getAdapter().getItemCount() > 0);
         RecyclerViewLookup lookup = firstCatalogCard(activity);
         TextView state = lookup.item.findViewById(R.id.access_status);
         com.google.android.material.button.MaterialButton action = lookup.item.findViewById(R.id.btn_allow);
@@ -98,6 +104,12 @@ public class ParentCatalogAccessTest {
         assertTrue(Prefs.whitelistConfigured(activity));
         assertFalse(Prefs.isShowAllowed(activity, denied.id));
         assertTrue("first deny must leave other shows allowed", Prefs.isShowAllowed(activity, remaining.id));
+        RecyclerViewLookup deniedCard = findCatalogCard(activity, denied.id);
+        assertEquals(activity.getString(R.string.parent_catalog_hidden),
+                ((TextView) deniedCard.item.findViewById(R.id.access_status)).getText().toString());
+        assertEquals(activity.getString(R.string.parent_catalog_action_allow),
+                ((com.google.android.material.button.MaterialButton)
+                        deniedCard.item.findViewById(R.id.btn_allow)).getText().toString());
         activity.finish();
 
         Prefs.setAllowedShows(context, new HashSet<>(Collections.singleton(remaining.id)));
@@ -119,18 +131,22 @@ public class ParentCatalogAccessTest {
 
     private static RecyclerViewLookup findCatalogCard(ParentCatalogActivity activity, String id) {
         androidx.recyclerview.widget.RecyclerView rows = activity.findViewById(R.id.grid);
-        rows.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(1800, View.MeasureSpec.AT_MOST));
-        rows.layout(0, 0, rows.getMeasuredWidth(), rows.getMeasuredHeight());
-        for (int i = 0; i < rows.getChildCount(); i++) {
-            ViewGroup row = (ViewGroup) rows.getChildAt(i);
+        androidx.recyclerview.widget.RecyclerView.Adapter rowsAdapter = rows.getAdapter();
+        assertNotNull("catalog rows should be bound", rowsAdapter);
+        for (int i = 0; i < rowsAdapter.getItemCount(); i++) {
+            androidx.recyclerview.widget.RecyclerView.ViewHolder rowHolder =
+                    rowsAdapter.onCreateViewHolder(rows, rowsAdapter.getItemViewType(i));
+            rowsAdapter.onBindViewHolder(rowHolder, i);
+            ViewGroup row = (ViewGroup) rowHolder.itemView;
             androidx.recyclerview.widget.RecyclerView cards = row.findViewById(R.id.row_list);
             if (cards == null) continue;
-            cards.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(240, View.MeasureSpec.AT_MOST));
-            cards.layout(0, 0, cards.getMeasuredWidth(), cards.getMeasuredHeight());
-            for (int j = 0; j < cards.getChildCount(); j++) {
-                View card = cards.getChildAt(j);
+            androidx.recyclerview.widget.RecyclerView.Adapter cardsAdapter = cards.getAdapter();
+            if (cardsAdapter == null) continue;
+            for (int j = 0; j < cardsAdapter.getItemCount(); j++) {
+                androidx.recyclerview.widget.RecyclerView.ViewHolder cardHolder =
+                        cardsAdapter.onCreateViewHolder(cards, cardsAdapter.getItemViewType(j));
+                cardsAdapter.onBindViewHolder(cardHolder, j);
+                View card = cardHolder.itemView;
                 TextView name = card.findViewById(R.id.name);
                 for (ShowItem show : Catalog.load(activity).shows) {
                     if (show.id.equals(id) && name != null && show.title.contentEquals(name.getText())) {

@@ -63,6 +63,12 @@ public class FreeFilm {
                 0, 0, "local");
     }
 
+    /** Keeps the source age mark when a downloaded copy is opened from its local file. */
+    public Episode toPlaybackEpisode(String localUri) {
+        return new Episode(localUri, title, poster, durationSec, ageRating,
+                0, 0, "local");
+    }
+
     private static int parseAgeRating(JSONObject o) {
         Object raw = o.opt("age_rating");
         if (raw instanceof Number) {

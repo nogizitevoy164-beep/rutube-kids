@@ -10,6 +10,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.ImageView;
 import android.widget.VideoView;
+import android.widget.Toast;
 import android.net.Uri;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -61,6 +62,9 @@ public class AdLogActivity extends AppCompatActivity {
         intro.setTextColor(getColor(R.color.muted));
         root.addView(intro);
         list = root;
+        TextView loading = text("Загружаем локальный журнал…", 15, false);
+        loading.setPadding(0, 24, 0, 24);
+        root.addView(loading);
         scroll.addView(root);
         setContentView(scroll);
     }
@@ -68,15 +72,34 @@ public class AdLogActivity extends AppCompatActivity {
     private void load() {
         new Thread(() -> {
             List<AdImpression> read = new ArrayList<>();
-            try { read = new AdLogStore(AndroidAdLog.storeRoot(this)).readAll(); } catch (Exception ignored) {}
+            boolean failed = false;
+            try {
+                read = new AdLogStore(AndroidAdLog.storeRoot(this)).readAll();
+            } catch (Exception e) {
+                failed = true;
+                android.util.Log.e("MultikiAdLog", "Не удалось прочитать журнал", e);
+            }
             List<AdImpression> result = read;
-            runOnUiThread(() -> render(result));
+            boolean loadFailed = failed;
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) render(result, loadFailed);
+            });
         }, "adlog-read").start();
     }
 
-    private void render(List<AdImpression> rows) {
+    private void render(List<AdImpression> rows, boolean loadFailed) {
         data = rows == null ? new ArrayList<>() : rows;
         while (list.getChildCount() > 2) list.removeViewAt(2);
+        if (loadFailed) {
+            TextView error = text("Не удалось прочитать журнал рекламы. Ваши записи не удалены.", 16, true);
+            error.setPadding(0, 24, 0, 12);
+            list.addView(error);
+            Button retry = new Button(this);
+            retry.setText("Повторить загрузку");
+            retry.setOnClickListener(v -> load());
+            list.addView(retry);
+            return;
+        }
         if (data.isEmpty()) {
             TextView empty = text("Показов пока нет. Журнал появится после рекламного события официального плеера.", 17, false);
             empty.setPadding(0, 24, 0, 24);
@@ -200,7 +223,15 @@ public class AdLogActivity extends AppCompatActivity {
                 runOnUiThread(() -> startActivity(AdLogShare.shareReports(this, zip,
                         new java.io.File(zip.getParentFile(), "ЖАЛОБА_ФАС_черновик.md"),
                         new java.io.File(zip.getParentFile(), "ЖАЛОБА_ФАС_черновик.docx"))));
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                android.util.Log.e("MultikiAdLog", "Не удалось экспортировать отчёт", e);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, "Не удалось экспортировать отчёт. Попробуйте ещё раз.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
         }, "adlog-export").start();
     }
 
