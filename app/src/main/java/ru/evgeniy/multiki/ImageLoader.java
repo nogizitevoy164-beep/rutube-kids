@@ -74,7 +74,7 @@ public class ImageLoader {
     public void load(ImageView view, String url) {
         if (url == null || url.isEmpty()) {
             com.bumptech.glide.Glide.with(view).clear(view);
-            view.setImageDrawable(null);
+            view.setImageResource(R.drawable.ic_local);
             return;
         }
         int req = requestSize(view);
@@ -116,8 +116,10 @@ public class ImageLoader {
 
     public void loadLegacy(ImageView view, String url) {
         view.setTag(url);
+        // Keep the reused tile understandable while a disk/network image is loading,
+        // and leave a visible fallback if the URL is missing or the request fails.
+        view.setImageResource(R.drawable.ic_local);
         if (url == null || url.isEmpty()) {
-            view.setImageDrawable(null);
             return;
         }
         int req = requestSize(view);
@@ -127,7 +129,6 @@ public class ImageLoader {
             view.setImageBitmap(hit);
             return;
         }
-        view.setImageDrawable(null);
         pool.execute(() -> {
             Bitmap b = decodeFile(url, req);
             if (b == null) b = download(url, req);

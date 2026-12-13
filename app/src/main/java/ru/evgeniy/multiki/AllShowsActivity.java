@@ -32,7 +32,6 @@ public class AllShowsActivity extends AppCompatActivity {
     private static final String STATE_SORT_AGE = "all_shows_sort_age";
     private static final String STATE_SORT_MODE = "all_shows_sort_mode";
     private final List<ShowItem> items = new ArrayList<>();
-    private final List<ShowItem> allItems = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
             new ShowItem("movie_frozen", "Холодное сердце (2013) · страница Wink", "movie",
                     "", "", "OFFICIAL", 0, true, "", "", "7-12")
@@ -96,12 +95,7 @@ public class AllShowsActivity extends AppCompatActivity {
             adapter.notifyDataSetChanged();
         });
         View continueWatching = findViewById(R.id.quick_continue);
-        if (continueWatching != null) continueWatching.setOnClickListener(v -> {
-            sortMode = 3;
-            sort.setText(sortLabel());
-            reload(selectedBand);
-            adapter.notifyDataSetChanged();
-        });
+        if (continueWatching != null) continueWatching.setOnClickListener(v -> resumeLatest());
         MaterialButtonToggleGroup categories = findViewById(R.id.category_group);
         categories.check(categoryId(selectedBand));
         categories.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -127,8 +121,10 @@ public class AllShowsActivity extends AppCompatActivity {
         findViewById(R.id.empty_reset).setOnClickListener(v -> {
             query = "";
             selectedBand = "";
+            sortMode = 0;
             search.setText("");
             categories.check(R.id.category_all);
+            sort.setText(sortLabel());
             reload("");
             adapter.notifyDataSetChanged();
         });
@@ -153,7 +149,6 @@ public class AllShowsActivity extends AppCompatActivity {
 
     private void reload(String band) {
         items.clear();
-        allItems.clear();
         Catalog c = Catalog.load(this);
         for (ShowItem s : c.shows) {
             if (s == null || s.id == null) continue;
@@ -161,26 +156,24 @@ public class AllShowsActivity extends AppCompatActivity {
             if (!Prefs.isShowAllowed(this, s.id)) continue;
             if (Prefs.knownEmptyShows(this).contains(s.id)) continue;
             if (s.age > c.maxAge) continue;
-            allItems.add(s);
+            if (!AllShowsFilterPolicy.includeByHistoryMode(sortMode,
+                    Favorites.isGrown(this, s.id), hasWatchedEpisode(s.id))) continue;
             boolean bandOk = band == null || band.isEmpty() || band.equals(s.ageBand);
             String q = query.trim().toLowerCase(java.util.Locale.ROOT);
             boolean queryOk = q.isEmpty() || s.title.toLowerCase(java.util.Locale.ROOT).contains(q)
                     || (s.channelName != null && s.channelName.toLowerCase(java.util.Locale.ROOT).contains(q));
             if (bandOk && queryOk) items.add(s);
         }
-        if (!Prefs.adsFreeOnly(this) && "7-12".equals(band) && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x -> x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
+        if (!Prefs.adsFreeOnly(this) && sortMode < AllShowsFilterPolicy.FAVORITES
+                && "7-12".equals(band)
+                && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x ->
+                x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
             for (ShowItem movie : familyMovies) if (query.trim().isEmpty() || movie.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))) items.add(movie);
         }
         Comparator<ShowItem> byTitle = Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
         Comparator<ShowItem> cmp;
         if (sortMode == 1) {
             cmp = Comparator.comparingInt((ShowItem x) -> x.age).thenComparing(byTitle);
-        } else if (sortMode == 2) {
-            cmp = Comparator.comparing((ShowItem x) -> Favorites.isGrown(this, x.id), Comparator.reverseOrder())
-                    .thenComparing(byTitle);
-        } else if (sortMode == 3) {
-            cmp = Comparator.comparing((ShowItem x) -> hasWatchedEpisode(x.id), Comparator.reverseOrder())
-                    .thenComparing(byTitle);
         } else {
             cmp = byTitle;
         }
@@ -195,6 +188,14 @@ public class AllShowsActivity extends AppCompatActivity {
         }
         View empty = findViewById(R.id.empty_state);
         if (empty != null) empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        TextView emptyText = findViewById(R.id.empty_state_text);
+        if (emptyText != null) {
+            int message = sortMode == AllShowsFilterPolicy.FAVORITES
+                    ? R.string.all_shows_empty_favorites
+                    : sortMode == AllShowsFilterPolicy.WATCHED
+                    ? R.string.all_shows_empty_watched : R.string.all_shows_empty_default;
+            emptyText.setText(message);
+        }
         View grid = findViewById(R.id.grid);
         if (grid != null) grid.setVisibility(items.isEmpty() ? View.INVISIBLE : View.VISIBLE);
     }
@@ -202,8 +203,26 @@ public class AllShowsActivity extends AppCompatActivity {
     private String sortLabel() {
         if (sortMode == 1) return "Возраст";
         if (sortMode == 2) return "Любимые";
-        if (sortMode == 3) return "Смотренные";
+        if (sortMode == AllShowsFilterPolicy.WATCHED) return "Просмотренные";
         return "А–Я";
+    }
+
+    private void resumeLatest() {
+        Episode episode = AllShowsFilterPolicy.firstResumable(
+                Prefs.continueWatching(this), Prefs.allowedShows(this), Prefs.adsFreeOnly(this));
+        if (episode == null) {
+            android.widget.Toast.makeText(this, R.string.no_continue_episode, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ArrayList<Episode> one = new ArrayList<>();
+        one.add(episode);
+        boolean local = episode.isLocal() || "local".equals(episode.showId);
+        Intent intent = new Intent(this, local ? LocalPlayerActivity.class : PlayerActivity.class)
+                .putExtra("episodes", one).putExtra("index", 0);
+        if (!local && episode.showId != null && !episode.showId.isEmpty()) {
+            intent.putExtra("show_id", episode.showId);
+        }
+        startActivity(intent);
     }
 
     private boolean hasWatchedEpisode(String showId) {
