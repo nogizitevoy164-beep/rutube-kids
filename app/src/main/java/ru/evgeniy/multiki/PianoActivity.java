@@ -20,6 +20,7 @@ import com.google.android.material.button.MaterialButton;
 /** Детская музыкальная комната: ноты и безопасные синтезированные эффекты. */
 public class PianoActivity extends AppCompatActivity {
     private static final int MIN_KEY_CELL_DP = 76;
+    private static final String STATE_CHILD_SOUNDS = "piano.child_sounds";
     private int keyHeightDp = 106;
     private KidSoundEngine sound;
     private TextView status;
@@ -50,7 +51,7 @@ public class PianoActivity extends AppCompatActivity {
         configureKeyGrids();
         buildPianoKeys();
         buildChildKeys();
-        setChildSounds(false);
+        setChildSounds(state != null && state.getBoolean(STATE_CHILD_SOUNDS, false));
     }
 
     private void configureModes() {
@@ -78,24 +79,33 @@ public class PianoActivity extends AppCompatActivity {
             widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
                     / getResources().getDisplayMetrics().density);
         }
-        // Keep a useful tile width; portrait phones use four columns and
-        // wider landscape layouts gain columns instead of stretching labels.
-        int contentWidthDp = Math.max(1, widthDp - 32); // 16dp screen padding on both sides
-        keyColumns = Math.max(3, Math.min(6, contentWidthDp / MIN_KEY_CELL_DP));
         boolean landscape = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
         boolean compactHeight = heightDp > 0 && heightDp <= 480;
+        // Portrait phones always keep four comfortable columns. In landscape,
+        // account for the fixed control rail so the keys use the actual free area.
+        int contentWidthDp = landscape
+                ? Math.max(1, widthDp - (compactHeight ? 232 : 312))
+                : Math.max(1, widthDp - 32);
+        int maxColumns = landscape ? 6 : (widthDp >= 600 ? 5 : 4);
+        keyColumns = Math.max(3, Math.min(maxColumns,
+                contentWidthDp / (landscape ? 84 : MIN_KEY_CELL_DP)));
         if (compactHeight) {
-            // Give the instrument the short screen; the system Back gesture
-            // remains available, and the shared navigation returns in portrait.
+            // Give the instrument the short screen; Back stays in the header.
             if (!landscape) {
                 findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
                 findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
             }
             View bottomNav = findViewById(R.id.bottom_nav);
-            if (bottomNav != null) bottomNav.setVisibility(View.GONE);
+            if (bottomNav != null) {
+                bottomNav.setVisibility(View.GONE);
+                LinearLayout.LayoutParams navParams =
+                        (LinearLayout.LayoutParams) bottomNav.getLayoutParams();
+                navParams.width = 0;
+                bottomNav.setLayoutParams(navParams);
+            }
         }
-        keyHeightDp = compactHeight ? 84 : 106;
+        keyHeightDp = compactHeight ? (landscape ? 82 : 94) : 106;
         for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {
             grid.setColumnCount(keyColumns);
             grid.setRowCount((PianoModel.NOTE_NAMES.length + keyColumns - 1) / keyColumns);
@@ -126,10 +136,14 @@ public class PianoActivity extends AppCompatActivity {
 
     private View keyTile(String label, String subtitle, int iconRes, int color,
                          boolean effects, String description) {
+        boolean compactLandscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE
+                && getResources().getConfiguration().screenHeightDp <= 480;
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
-        tile.setPadding(dp(4), dp(7), dp(4), dp(6));
+        tile.setPadding(dp(4), dp(compactLandscape ? 4 : 7), dp(4),
+                dp(compactLandscape ? 4 : 6));
         tile.setBackground(tileBackground(color));
         tile.setClickable(true);
         tile.setFocusable(true);
@@ -139,17 +153,21 @@ public class PianoActivity extends AppCompatActivity {
         icon.setImageResource(iconRes);
         icon.setTag(iconRes);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int iconSize = compactLandscape ? 32 : 40;
+        int iconInset = compactLandscape ? 2 : 4;
         icon.setBackgroundResource(R.drawable.bg_music_icon);
-        icon.setPadding(dp(4), dp(4), dp(4), dp(4));
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(34), dp(34));
+        icon.setPadding(dp(iconInset), dp(iconInset), dp(iconInset), dp(iconInset));
+        icon.setElevation(dp(1));
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(iconSize), dp(iconSize));
         iconParams.bottomMargin = dp(3);
         tile.addView(icon, iconParams);
 
         TextView title = new TextView(this);
         title.setText(label);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(effects ? 12 : 14);
-        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        title.setTextSize(compactLandscape ? (effects ? 11 : 13) : (effects ? 12 : 14));
+        title.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
+                this, R.font.nunito_extrabold));
         title.setGravity(Gravity.CENTER);
         title.setMaxLines(2);
         title.setIncludeFontPadding(false);
@@ -159,7 +177,9 @@ public class PianoActivity extends AppCompatActivity {
         TextView detail = new TextView(this);
         detail.setText(subtitle);
         detail.setTextColor(0xFFF9F7F1);
-        detail.setTextSize(10);
+        detail.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
+                this, R.font.nunito_semibold));
+        detail.setTextSize(compactLandscape ? 9 : 10);
         detail.setGravity(Gravity.CENTER);
         detail.setMaxLines(1);
         detail.setIncludeFontPadding(false);
@@ -213,6 +233,8 @@ public class PianoActivity extends AppCompatActivity {
         childMode.setBackgroundTintList(ColorStateList.valueOf(enabled ? getColor(R.color.make) : getColor(R.color.card)));
         pianoMode.setTextColor(enabled ? getColor(R.color.text) : Color.WHITE);
         childMode.setTextColor(enabled ? Color.WHITE : getColor(R.color.text));
+        pianoMode.setIconTint(ColorStateList.valueOf(enabled ? getColor(R.color.muted) : Color.WHITE));
+        childMode.setIconTint(ColorStateList.valueOf(enabled ? Color.WHITE : getColor(R.color.muted)));
         status.setText(enabled ? R.string.piano_children_hint : R.string.piano_note_hint);
     }
 
@@ -232,6 +254,11 @@ public class PianoActivity extends AppCompatActivity {
     @Override protected void onStop() {
         if (sound != null) sound.stop();
         super.onStop();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        outState.putBoolean(STATE_CHILD_SOUNDS, childSounds);
+        super.onSaveInstanceState(outState);
     }
 
     @Override protected void onDestroy() {
