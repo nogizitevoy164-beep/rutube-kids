@@ -6,17 +6,22 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.TimeZone;
 
 /**
- * Локальный подбор «Для тебя»: бета-бернулли / сэмплирование Томпсона
- * по лайкам, дизлайкам и досмотрам, плюс немного разнообразия.
+ * Локальный подбор «Для тебя» по лайкам, дизлайкам и досмотрам.
+ * Рейтинг детерминирован между изменениями данных; разнообразие ограничено
+ * отдельной ежедневной позицией открытия.
  * На сервер ничего не уходит.
  */
 public class Recommend {
@@ -26,7 +31,6 @@ public class Recommend {
     private static final double LIKE = 1.0;
     private static final double DISLIKE = 1.0;
     private static final double COMPLETE = 0.5;
-    private static final double DIVERSITY = 0.12;
     private static final int CACHE_CAP = 40;
 
     public static final class Stats {
@@ -100,43 +104,28 @@ public class Recommend {
         return true;
     }
 
-    /** Сэмплирование Томпсона + небольшой случайный шум для разнообразия. */
+    /** Thompson sample retained for callers that explicitly request a one-off sample. */
     public static double sample(Context c, String showId, Random rng) {
         Stats s = statsOf(c, showId);
-        return sampleBeta(Math.max(0.05, s.alpha), Math.max(0.05, s.beta), rng)
-                + DIVERSITY * rng.nextDouble();
+        return sampleBeta(Math.max(0.05, s.alpha), Math.max(0.05, s.beta), rng);
     }
 
     public static List<ShowItem> sortForYou(Context c, List<ShowItem> shows) {
-        Random rng = new Random();
-        final Map<String, Double> score = new HashMap<>();
-        List<ShowItem> out = new ArrayList<>(shows);
+        List<RecommendationPolicy.Candidate<ShowItem>> candidates = new ArrayList<>();
         String band = Prefs.childAgeBand(c);
-        boolean young = AgeBand.A02.equals(band) || AgeBand.A34.equals(band);
-        for (ShowItem s : out) {
-            double sc = sample(c, s.id, rng);
-            if (young && !s.calm) sc -= 0.40; // быстрые/шумные ниже для 0–4
-            if (young && s.calm) sc += 0.12;
-            if (young && AgeBand.A56.equals(s.ageBand)) sc -= 0.20;
-            score.put(s.id, sc);
+        if (shows != null) for (ShowItem s : shows) {
+            if (s == null) continue;
+            Stats stats = statsOf(c, s.id);
+            double sc = RecommendationPolicy.score(stats.alpha, stats.beta, band, s.ageBand, s.calm);
+            candidates.add(new RecommendationPolicy.Candidate<>(s, s.id, s.title, sc));
         }
-        Collections.sort(out, new Comparator<ShowItem>() {
-            @Override public int compare(ShowItem a, ShowItem b) {
-                Double sa = score.get(a.id);
-                Double sb = score.get(b.id);
-                int cmp = Double.compare(sb == null ? 0 : sb, sa == null ? 0 : sa);
-                if (cmp != 0) return cmp;
-                return a.title.compareToIgnoreCase(b.title);
-            }
-        });
-        // ε-разнообразие: один случайный сериал поднимаем в первую пятёрку
-        if (out.size() > 3 && rng.nextDouble() < 0.18) {
-            int from = 3 + rng.nextInt(out.size() - 3);
-            int to = rng.nextInt(Math.min(3, out.size()));
-            ShowItem moved = out.remove(from);
-            out.add(to, moved);
-        }
-        return out;
+        return RecommendationPolicy.rank(candidates, discoveryCycleKey());
+    }
+
+    private static String discoveryCycleKey() {
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        format.setTimeZone(TimeZone.getDefault());
+        return format.format(new Date());
     }
 
     public static List<Episode> pick(Context c, String currentShowId, String currentEpId, int n) {
