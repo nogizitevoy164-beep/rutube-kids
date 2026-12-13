@@ -1,8 +1,10 @@
 package ru.evgeniy.multiki;
 
 import android.app.Dialog;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -16,7 +18,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -49,13 +50,25 @@ public class HiddenSettingsTest {
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull("five taps on the visible parent version should open the hidden menu", dialog);
         assertTrue(dialog.isShowing());
-        ListView options = ((AlertDialog) dialog).getListView();
-        assertNotNull("hidden menu should display its checkable options", options);
-        assertEquals("Открывать серии через Media3 (HLS) по умолчанию",
-                String.valueOf(options.getAdapter().getItem(0)));
-
-        options.performItemClick(options.getChildAt(0), 0, options.getAdapter().getItemId(0));
+        CheckBox hls = findCheckBox(((AlertDialog) dialog).getWindow().getDecorView(),
+                "Открывать совместимые серии через Media3 (HLS) по умолчанию");
+        assertNotNull("hidden menu should show the HLS checkbox", hls);
+        hls.performClick();
         assertTrue("choosing HLS should persist the default", Prefs.hlsByDefault(activity));
         activity.finish();
+    }
+
+    private static CheckBox findCheckBox(View view, String text) {
+        if (view instanceof CheckBox && text.contentEquals(((CheckBox) view).getText())) {
+            return (CheckBox) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                CheckBox found = findCheckBox(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 }

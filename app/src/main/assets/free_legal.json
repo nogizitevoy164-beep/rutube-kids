@@ -1,7 +1,7 @@
 {
   "title": "Скачать бесплатно и законно",
-  "intro": "Легальные мультфильмы со свободной лицензией. Нажми «Скачать», чтобы смотреть без сети и без рекламы.",
-  "honesty": "Законных бесплатных мультфильмов для малышей с правом скачивания оказалось немного. Большинство советских мультфильмов (в том числе классика «Союзмультфильма») не находятся в общественном достоянии: права, как правило, у студии или правопреемников. Загрузки на Internet Archive с меткой Public Domain Mark, если их поставил не правообладатель, мы не считаем лицензией и такие ленты не включали (в том числе поздние советские и российские студийные фильмы). До 1943 года часть кинофильмов в России может перейти в общественное достояние, но проверенной удобной копии в MP4 с явной лицензией для нескольких таких детских лент мы не нашли — поэтому их тоже нет в каталоге.",
+  "intro": "Короткометражки с разрешённым скачиванием. После загрузки их можно смотреть офлайн. Возрастная группа — рекомендация приложения; если официальный рейтинг не подтверждён, перед просмотром нужно согласие родителя.",
+  "honesty": "В каталоге только короткометражки, для которых удалось проверить условия распространения у правообладателя или автора. У большинства известных студийных мультфильмов, включая советскую классику и зарубежные полнометражные фильмы, нет подтверждённого разрешения на бесплатную раздачу. Метка Internet Archive сама по себе не подтверждает права. Фильмы, общественное достояние которых подтверждено только для США, в российский каталог не включены. У некоторых короткометражек нет подтверждённой возрастной маркировки или русской дорожки — это отдельно указано; перед просмотром таких видео приложение просит родителя проверить выпуск.",
   "films": [
     {
       "id": "caminandes1",
@@ -124,44 +124,24 @@
       "note": "Короткий мультфильм на русском, сделанный детьми 9–12 лет с открытыми программами. Это не классический сериал, а учебная работа; для возраста 5–6."
     },
     {
-      "id": "felix_follies",
-      "title": "Кот Феликс: Feline Follies (1919)",
-      "year": 1919,
-      "age_band": "5-6",
-      "language": "без слов (немой)",
-      "duration_sec": 255,
-      "license": "Общественное достояние (США, публикация 1919)",
-      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "licensor": "Pat Sullivan (публикация 1919)",
-      "source_name": "Internet Archive / Wikimedia Commons",
-      "source_page": "https://archive.org/details/FelixTheCat-FelineFollies1919",
-      "official_page": "https://commons.wikimedia.org/wiki/File:FelixTheCat-1919-FelineFollies_silent.ogv",
-      "download_url": "https://archive.org/download/FelixTheCat-FelineFollies1919/FelixTheCat-1919-FelineFollies_512kb.mp4",
-      "filename": "Felix_Feline_Follies_1919.mp4",
-      "bytes": 18536894,
-      "poster": "https://archive.org/services/img/FelixTheCat-FelineFollies1919",
-      "attribution": "Feline Follies (1919). Произведение в общественном достоянии в США (опубликовано в 1919 году).",
-      "note": "Немой чёрно-белый мультфильм, около 4 минут. Старый юмор и условная графика; для 5–6 лет. Самый маленький файл в каталоге (~18 МБ)."
-    },
-    {
-      "id": "steamboat_willie",
-      "title": "Пароходик Вилли (1928)",
-      "year": 1928,
-      "age_band": "5-6",
-      "language": "почти без слов",
-      "duration_sec": 480,
-      "license": "Общественное достояние в США с 1 января 2024 года (публикация 1928)",
-      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "licensor": "фильм 1928 года (права на само произведение истекли в США)",
-      "source_name": "Internet Archive",
-      "source_page": "https://archive.org/details/steamboat-willie-hd",
-      "official_page": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "download_url": "https://archive.org/download/steamboat-willie-hd/Steamboat%20Willie%20(HD).mp4",
-      "filename": "Steamboat_Willie_1928.mp4",
-      "bytes": 43600000,
-      "poster": "https://archive.org/services/img/steamboat-willie-hd",
-      "attribution": "Steamboat Willie (1928). В США фильм в общественном достоянии с 1 января 2024 года. Товарные знаки персонажей мы не используем: в каталоге только сам исторический фильм 1928 года.",
-      "note": "Классический немой/почти без слов мультфильм 1928 года. Есть старый кинематографический юмор и грубоватые шутки той эпохи — возраст 5–6."
+      "id": "wing_it",
+      "title": "WING IT! — короткометражный фильм",
+      "year": 2023,
+      "age_band": "7-12",
+      "language": "английский",
+      "duration_sec": 238,
+      "license": "CC BY 4.0",
+      "license_url": "https://studio.blender.org/projects/wing-it/pages/licensing/",
+      "licensor": "Blender Foundation",
+      "source_name": "Blender Video",
+      "source_page": "https://video.blender.org/w/pkDDcE7HiLU3UTGmRV1nJG",
+      "official_page": "https://studio.blender.org/projects/wing-it/",
+      "download_url": "https://video.blender.org/download/web-videos/bd0084a5-1d26-4816-ab5e-1bad9e2fb990-480.mp4",
+      "filename": "WING_IT_2023_480p.mp4",
+      "bytes": 23049214,
+      "poster": "https://video.blender.org/lazy-static/thumbnails/4efa0a16-83b0-4c62-a4bc-4dcd30c05749.jpg",
+      "attribution": "(CC) Blender Foundation | studio.blender.org. Лицензия CC BY 4.0.",
+      "note": "Полный фильм, не трейлер. Диалоги на английском; русская дорожка не заявлена. Есть комическая опасность с неуправляемым шаттлом. Возраст 7–12 лет — рекомендация приложения, не официальный рейтинг."
     }
   ]
 }

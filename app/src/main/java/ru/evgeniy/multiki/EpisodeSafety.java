@@ -29,7 +29,7 @@ public final class EpisodeSafety {
             boolean unknown = episode.age < 0;
             String title = unknown ? "Возраст не указан" : "Возрастная отметка 12+";
             String message = unknown
-                    ? "Для этого видео RUTUBE не указал возрастную отметку. Родитель, проверьте выпуск перед просмотром."
+                    ? "Для этого видео не удалось подтвердить возрастную маркировку. Родитель, проверьте выпуск перед просмотром."
                     : "Этот выпуск отмечен как 12+. Родитель, пожалуйста, проверьте, подходит ли он ребёнку.";
             AtomicBoolean resolved = new AtomicBoolean(false);
             Runnable cancel = () -> {

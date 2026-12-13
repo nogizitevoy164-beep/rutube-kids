@@ -17,7 +17,8 @@
         <ImageView
             android:id="@+id/poster"
             android:layout_width="112dp"
-            android:layout_height="112dp"
+            android:layout_height="63dp"
+            android:layout_gravity="center_vertical"
             android:background="#FFE1C2"
             android:contentDescription="@null"
             android:scaleType="centerCrop"
@@ -38,6 +39,20 @@
                 android:ellipsize="end"
                 android:textColor="@color/text"
                 android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/age_rating"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:background="@drawable/bg_round_white"
+                android:paddingLeft="8dp"
+                android:paddingTop="2dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="2dp"
+                android:textColor="@color/accent"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -70,6 +85,26 @@
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
 
+            <TextView
+                android:id="@+id/download_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/muted"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/download_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="4dp"
+                android:indeterminate="true"
+                android:visibility="gone" />
+
             <Button
                 android:id="@+id/btn_download"
                 android:layout_width="match_parent"
@@ -81,6 +116,7 @@
                 android:paddingRight="8dp"
                 android:singleLine="true"
                 android:ellipsize="end"
+                android:stateListAnimator="@null"
                 android:text="@string/download"
                 android:textColor="@color/text_light" />
         </LinearLayout>

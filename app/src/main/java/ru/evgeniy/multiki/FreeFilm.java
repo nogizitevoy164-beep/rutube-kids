@@ -17,6 +17,8 @@ public class FreeFilm {
     public final String title;
     public final int year;
     public final String ageBand;
+    /** Verified age mark (0/6/12/16/18), or -1 when the source has none. */
+    public final int ageRating;
     public final String language;
     public final int durationSec;
     public final String license;
@@ -38,6 +40,7 @@ public class FreeFilm {
         year = o.optInt("year");
         String catalogAgeBand = o.optString("age_band", "");
         ageBand = AgeBand.isKnown(catalogAgeBand) ? catalogAgeBand : "";
+        ageRating = parseAgeRating(o);
         language = o.optString("language");
         durationSec = o.optInt("duration_sec");
         license = o.optString("license");
@@ -52,6 +55,34 @@ public class FreeFilm {
         poster = o.optString("poster");
         attribution = o.optString("attribution");
         note = o.optString("note");
+    }
+
+    /** Creates the episode metadata used by the shared parent-review gate. */
+    public Episode toEpisode() {
+        return new Episode("free:" + id, title, poster, durationSec, ageRating,
+                0, 0, "local");
+    }
+
+    private static int parseAgeRating(JSONObject o) {
+        Object raw = o.opt("age_rating");
+        if (raw instanceof Number) {
+            int rating = ((Number) raw).intValue();
+            return isSupportedAgeRating(rating) ? rating : -1;
+        }
+        if (raw instanceof String) {
+            String value = ((String) raw).trim().replace("+", "");
+            try {
+                int rating = Integer.parseInt(value);
+                return isSupportedAgeRating(rating) ? rating : -1;
+            } catch (NumberFormatException ignored) {
+                return -1;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean isSupportedAgeRating(int rating) {
+        return rating == 0 || rating == 6 || rating == 12 || rating == 16 || rating == 18;
     }
 
     public static String intro(Context ctx) {

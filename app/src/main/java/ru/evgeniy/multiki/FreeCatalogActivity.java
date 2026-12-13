@@ -2,16 +2,21 @@ package ru.evgeniy.multiki;
 
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.app.DownloadManager;
 import android.app.AlertDialog;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.method.LinkMovementMethod;
+import android.text.util.Linkify;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.text.Editable;
@@ -119,11 +124,13 @@ public class FreeCatalogActivity extends AppCompatActivity {
         String restored = savedInstanceState == null ? "" : savedInstanceState.getString(STATE_SOURCE, "");
         sourceFilter = restored == null ? "" : restored;
         sources.check("Internet Archive".equals(sourceFilter) ? R.id.source_archive
-                : "Wikimedia Commons".equals(sourceFilter) ? R.id.source_commons : R.id.source_all);
+                : "Wikimedia Commons".equals(sourceFilter) ? R.id.source_commons
+                : "Blender Video".equals(sourceFilter) ? R.id.source_blender : R.id.source_all);
         sources.addOnButtonCheckedListener((group, checkedId, checked) -> {
             if (!checked) return;
             sourceFilter = checkedId == R.id.source_archive ? "Internet Archive"
-                    : checkedId == R.id.source_commons ? "Wikimedia Commons" : "";
+                    : checkedId == R.id.source_commons ? "Wikimedia Commons"
+                    : checkedId == R.id.source_blender ? "Blender Video" : "";
             adapter.notifyDataSetChanged();
             refreshSourceState();
         });
@@ -193,6 +200,12 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
     private void play(FreeFilm film) {
         if (!LegalDownloads.isDownloaded(this, film)) return;
+        Episode episode = new Episode(Uri.fromFile(LegalDownloads.targetFile(film)).toString(),
+                film.title, film.poster, film.durationSec, film.ageRating, 0, 0, "local");
+        EpisodeSafety.askIfNeeded(this, episode, () -> playApproved(film));
+    }
+
+    private void playApproved(FreeFilm film) {
         String permission = LocalFiles.permission();
         if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
             pendingPlay = film;
@@ -200,6 +213,34 @@ public class FreeCatalogActivity extends AppCompatActivity {
             return;
         }
         openDownloadedFilm(film);
+    }
+
+    static String ratingLabel(int ageRating) {
+        return ageRating < 0 ? "не подтверждена" : ageRating + "+";
+    }
+
+    private int downloadPercent(long id) {
+        if (id <= 0) return -1;
+        DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        if (manager == null) return -1;
+        Cursor cursor = null;
+        try {
+            DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
+            cursor = manager.query(query);
+            if (cursor == null || !cursor.moveToFirst()) return -1;
+            int totalColumn = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+            int receivedColumn = cursor.getColumnIndex(
+                    DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
+            if (totalColumn < 0 || receivedColumn < 0) return -1;
+            long total = cursor.getLong(totalColumn);
+            long received = cursor.getLong(receivedColumn);
+            if (total <= 0) return -1;
+            return (int) Math.max(0, Math.min(100, received * 100L / total));
+        } catch (Exception ignored) {
+            return -1;
+        } finally {
+            if (cursor != null) cursor.close();
+        }
     }
 
     private void openDownloadedFilm(FreeFilm film) {
@@ -223,35 +264,52 @@ public class FreeCatalogActivity extends AppCompatActivity {
         @Override public void onBindViewHolder(@NonNull H h, int position) {
             FreeFilm f = visibleFilms().get(position);
             h.name.setText(f.title);
+            h.ageRating.setText("Маркировка · " + ratingLabel(f.ageRating));
             String size = f.bytes > 0 ? String.format(Locale.US, "%.0f МБ", f.bytes / 1_000_000.0) : "";
             h.meta.setText(f.year + " · " + f.language + " · " + AgeBand.shortLabel(f.ageBand)
                     + (size.isEmpty() ? "" : " · " + size));
             // На карточке оставляем только ориентир; полная атрибуция и
             // ссылка открываются отдельным диалогом по нажатию.
             h.license.setText(f.license + " · " + f.sourceName);
-            h.license.setOnClickListener(v -> new AlertDialog.Builder(FreeCatalogActivity.this)
-                    .setTitle(f.title)
-                    .setMessage(f.license + "\n\n" + f.attribution + "\n\nИсточник:\n" + f.sourcePage)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show());
+            h.license.setOnClickListener(v -> showFilmDetails(f));
             h.note.setText(f.note);
             ImageLoader.get().load(h.poster, f.poster);
             boolean have = LegalDownloads.isDownloaded(FreeCatalogActivity.this, f);
             Long job = jobs.get(f.id);
             String st = job == null ? "" : LegalDownloads.statusText(FreeCatalogActivity.this, f, job);
+            h.progress.setVisibility(View.GONE);
+            h.status.setVisibility(View.GONE);
+            h.status.setText("");
             if (have) {
                 h.btn.setText(R.string.watch);
+                h.status.setText("Файл сохранён на телефоне · можно смотреть без интернета");
+                h.status.setVisibility(View.VISIBLE);
                 h.btn.setOnClickListener(v -> play(f));
             } else if (st.contains("Скачиваем") || st.contains("Пауза")) {
-                h.btn.setText(st);
+                h.btn.setText("Скачивается");
+                int percent = job == null ? -1 : downloadPercent(job);
+                h.status.setText(percent >= 0 ? st + " · " + percent + "%" : st);
+                h.status.setVisibility(View.VISIBLE);
+                h.progress.setVisibility(View.VISIBLE);
+                h.progress.setIndeterminate(percent < 0);
+                if (percent >= 0) h.progress.setProgress(percent);
                 h.btn.setOnClickListener(null);
+                h.btn.setEnabled(false);
             } else if (st.contains("Не получилось")) {
                 h.btn.setText(R.string.retry);
+                h.status.setText("Не удалось скачать. Проверьте подключение и свободное место.");
+                h.status.setVisibility(View.VISIBLE);
                 h.btn.setOnClickListener(v -> startDownload(f));
             } else {
-                h.btn.setText(R.string.download);
+                h.btn.setText(job == null ? R.string.download : R.string.retry);
+                if (job != null) {
+                    h.status.setText("Статус загрузки недоступен. Можно попробовать ещё раз.");
+                    h.status.setVisibility(View.VISIBLE);
+                }
                 h.btn.setOnClickListener(v -> startDownload(f));
             }
+            // Recycled holders must regain the enabled state after an active download.
+            h.btn.setEnabled(have || !(st.contains("Скачиваем") || st.contains("Пауза")));
         }
 
         @Override public int getItemCount() { return visibleFilms().size(); }
@@ -263,15 +321,19 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
         class H extends RecyclerView.ViewHolder {
             final ImageView poster;
-            final TextView name, meta, license, note;
+            final TextView name, ageRating, meta, license, note, status;
+            final android.widget.ProgressBar progress;
             final Button btn;
             H(View v) {
                 super(v);
                 poster = v.findViewById(R.id.poster);
                 name = v.findViewById(R.id.name);
+                ageRating = v.findViewById(R.id.age_rating);
                 meta = v.findViewById(R.id.meta);
                 license = v.findViewById(R.id.license);
                 note = v.findViewById(R.id.note);
+                status = v.findViewById(R.id.download_status);
+                progress = v.findViewById(R.id.download_progress);
                 btn = v.findViewById(R.id.btn_download);
             }
         }
@@ -282,5 +344,25 @@ public class FreeCatalogActivity extends AppCompatActivity {
         if ("classic".equals(value)) return R.id.format_classic;
         if ("silent".equals(value)) return R.id.format_silent;
         return R.id.format_all;
+    }
+
+    private void showFilmDetails(FreeFilm film) {
+        TextView details = new TextView(this);
+        details.setText("Лицензия: " + film.license + "\n" + film.licenseUrl
+                + "\n\nПравообладатель: " + film.licensor
+                + "\n" + film.attribution
+                + "\n\nСтраница фильма:\n" + film.officialPage
+                + "\n\nИсточник загрузки:\n" + film.sourcePage);
+        details.setAutoLinkMask(Linkify.WEB_URLS);
+        details.setMovementMethod(LinkMovementMethod.getInstance());
+        int pad = (int) (20 * getResources().getDisplayMetrics().density + 0.5f);
+        details.setPadding(pad, pad, pad, pad);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(details);
+        new AlertDialog.Builder(this)
+                .setTitle(film.title)
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 }
