@@ -32,6 +32,15 @@ public class LegalDownloadsTest {
         assertFalse(target.exists());
     }
 
+    @Test public void partialDownloadBytesAreAvailableForRetryWarning() throws Exception {
+        File partial = new File(temporaryFolder.getRoot(), "retry-warning.mp4.download-part");
+        writeBytes(partial, 1536);
+
+        assertEquals(1536, LegalDownloads.partialFileBytes(partial));
+        assertEquals(0, LegalDownloads.partialFileBytes(
+                new File(temporaryFolder.getRoot(), "missing.download-part")));
+    }
+
     @Test public void successfulPayloadIsAtomicallyPromotedToFinalFilename() throws Exception {
         File part = new File(temporaryFolder.getRoot(), "film.mp4.download-part");
         File target = new File(temporaryFolder.getRoot(), "film.mp4");

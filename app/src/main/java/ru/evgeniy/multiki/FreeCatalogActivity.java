@@ -202,6 +202,21 @@ public class FreeCatalogActivity extends AppCompatActivity {
         });
     }
 
+    private void requestDownload(FreeFilm film) {
+        long partialBytes = LegalDownloads.partialFileBytes(LegalDownloads.partialFile(film));
+        if (partialBytes <= 0) {
+            startDownload(film);
+            return;
+        }
+        String size = String.format(Locale.getDefault(), "%.1f МБ", partialBytes / 1_000_000.0);
+        new AlertDialog.Builder(this)
+                .setTitle("Найдена незавершённая загрузка")
+                .setMessage("Уже скачано " + size + ". Новая попытка начнётся заново и заменит этот неполный файл. Продолжить?")
+                .setNegativeButton("Оставить", null)
+                .setPositiveButton("Начать заново", (dialog, which) -> startDownload(film))
+                .show();
+    }
+
     private void play(FreeFilm film) {
         if (!LegalDownloads.isDownloaded(this, film)) return;
         Episode episode = new Episode(Uri.fromFile(LegalDownloads.targetFile(film)).toString(),
@@ -306,14 +321,14 @@ public class FreeCatalogActivity extends AppCompatActivity {
                 h.btn.setText(R.string.retry);
                 h.status.setText("Не удалось скачать. Проверьте подключение и свободное место.");
                 h.status.setVisibility(View.VISIBLE);
-                h.btn.setOnClickListener(v -> startDownload(f));
+                h.btn.setOnClickListener(v -> requestDownload(f));
             } else {
                 h.btn.setText(job == null ? R.string.download : R.string.retry);
                 if (job != null) {
                     h.status.setText("Статус загрузки недоступен. Можно попробовать ещё раз.");
                     h.status.setVisibility(View.VISIBLE);
                 }
-                h.btn.setOnClickListener(v -> startDownload(f));
+                h.btn.setOnClickListener(v -> requestDownload(f));
             }
             // Recycled holders must regain the enabled state after an active download.
             h.btn.setEnabled(have || !(st.contains("Скачиваем") || st.contains("Пауза")));

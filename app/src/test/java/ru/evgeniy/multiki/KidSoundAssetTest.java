@@ -26,6 +26,8 @@ public class KidSoundAssetTest {
                 R.raw.piano_cat, R.raw.piano_dog, R.raw.piano_frog, R.raw.piano_bird,
                 R.raw.piano_cow, R.raw.piano_pig, R.raw.piano_lion, R.raw.piano_elephant
         };
+        assertEquals("only the first eight buttons claim animal recordings",
+                PianoModel.ANIMAL_RECORDING_COUNT, animalNames.length);
         assertEquals(animalNames.length, sounds.length);
         for (int i = 0; i < animalNames.length; i++) {
             assertEquals("animal label order must match the sound engine at index " + i,

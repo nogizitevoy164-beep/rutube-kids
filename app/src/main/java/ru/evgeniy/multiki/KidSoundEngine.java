@@ -10,7 +10,7 @@ import android.os.Build;
 /** Низколатентный синтез нот и предварительно загруженные реальные записи животных. */
 public final class KidSoundEngine implements AutoCloseable {
     private static final int SAMPLE_RATE = 44100;
-    private static final int ANIMAL_SAMPLE_COUNT = 8;
+    private static final int ANIMAL_SAMPLE_COUNT = PianoModel.ANIMAL_RECORDING_COUNT;
     private static final float ANIMAL_VOLUME = 0.78f;
     private final Object lock = new Object();
     private final SoundPool animalPool;
@@ -168,16 +168,10 @@ public final class KidSoundEngine implements AutoCloseable {
             } else {
                 track = new AudioTrack(attrs, format, buffer, AudioTrack.MODE_STREAM, 0);
             }
-            // Готовим короткие профили заранее. Синтез в момент тапа давал
-            // заметную задержку на недорогих телефонах и делал звук рваным.
+            // Кэшируем звук по требованию. Генерация всей гаммы до обработки
+            // первого нажатия задерживала старт музыкальной комнаты.
             short[][] noteCache = new short[PianoModel.NOTE_FREQUENCIES.length][];
-            for (int i = 0; i < noteCache.length; i++) {
-                noteCache[i] = synthesizeNote(PianoModel.NOTE_FREQUENCIES[i], 760);
-            }
             short[][] effectCache = new short[PianoModel.CHILD_SOUND_NAMES.length - ANIMAL_SAMPLE_COUNT][];
-            for (int i = 0; i < effectCache.length; i++) {
-                effectCache[i] = synthesizeChild(i + ANIMAL_SAMPLE_COUNT, 620);
-            }
             track.play();
             while (true) {
                 Request request;
@@ -191,9 +185,18 @@ public final class KidSoundEngine implements AutoCloseable {
                 short[] pcm;
                 if (request.effect == 0 && request.index >= 0 && request.index < noteCache.length) {
                     pcm = noteCache[request.index];
+                    if (pcm == null) {
+                        pcm = synthesizeNote(PianoModel.noteFrequency(request.index), 760);
+                        noteCache[request.index] = pcm;
+                    }
                 } else if (request.effect > 0 && request.index >= ANIMAL_SAMPLE_COUNT
                         && request.index < PianoModel.CHILD_SOUND_NAMES.length) {
-                    pcm = effectCache[request.index - ANIMAL_SAMPLE_COUNT];
+                    int effectIndex = request.index - ANIMAL_SAMPLE_COUNT;
+                    pcm = effectCache[effectIndex];
+                    if (pcm == null) {
+                        pcm = synthesizeChild(request.index, 620);
+                        effectCache[effectIndex] = pcm;
+                    }
                 } else {
                     pcm = request.effect == 0
                             ? synthesizeNote(request.frequency, request.durationMs)

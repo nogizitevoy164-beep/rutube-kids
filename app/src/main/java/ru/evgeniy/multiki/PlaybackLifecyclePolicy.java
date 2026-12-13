@@ -7,4 +7,9 @@ final class PlaybackLifecyclePolicy {
     static boolean shouldResume(boolean hasLifecycleSnapshot, boolean wasPlaying) {
         return !hasLifecycleSnapshot || wasPlaying;
     }
+
+    /** Back first closes the embedded player's fullscreen surface, preserving the episode. */
+    static boolean shouldConsumeBack(boolean customViewVisible) {
+        return customViewVisible;
+    }
 }

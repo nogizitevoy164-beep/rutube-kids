@@ -170,9 +170,7 @@ public class PianoActivity extends AppCompatActivity {
     }
 
     private String animalSoundHint(int index) {
-        String[] hints = {"Мяу", "Гав", "Ква", "Чик-чирик", "Му", "Хрю", "Р-р-р", "Тру",
-                "Звон", "Удар", "Буль", "Вжух"};
-        return hints[index];
+        return PianoModel.childSoundHint(index);
     }
     private GridLayout.LayoutParams keyParams(int index) {
         int gap = dp(4);

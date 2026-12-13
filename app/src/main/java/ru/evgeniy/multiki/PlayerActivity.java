@@ -292,17 +292,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             }
             @Override public void onHideCustomView() {
                 Log.i(TAG, "onHideCustomView");
-                customViewVisible = false;
-                if (customSlot != null && customView != null) customSlot.removeView(customView);
-                if (customSlot != null) {
-                    customSlot.setVisibility(View.GONE);
-                    customSlot.setClickable(false);
-                }
-                web.setVisibility(View.VISIBLE);
-                if (customCb != null) customCb.onCustomViewHidden();
-                customView = null;
-                customCb = null;
-                if (!advertising) updateNext();
+                closeCustomView(true);
             }
         });
         web.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {});
@@ -341,6 +331,34 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 Log.i(TAG, "page finished " + url);
             }
         });
+    }
+
+    /**
+     * The embedded Rutube player can own a separate fullscreen surface. Consume Back
+     * once to return to the episode WebView instead of finishing this activity.
+     */
+    @Override public void onBackPressed() {
+        if (PlaybackLifecyclePolicy.shouldConsumeBack(customViewVisible)) {
+            closeCustomView(true);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void closeCustomView(boolean notifyWebView) {
+        if (!customViewVisible) return;
+        customViewVisible = false;
+        if (customSlot != null && customView != null) customSlot.removeView(customView);
+        if (customSlot != null) {
+            customSlot.setVisibility(View.GONE);
+            customSlot.setClickable(false);
+        }
+        if (web != null) web.setVisibility(View.VISIBLE);
+        WebChromeClient.CustomViewCallback callback = customCb;
+        customView = null;
+        customCb = null;
+        if (notifyWebView && callback != null) callback.onCustomViewHidden();
+        if (!advertising) updateNext();
     }
 
     /** Главный кадр — только официальный embed. Подкадры (плеер, реклама, CDN) не блокируем. */

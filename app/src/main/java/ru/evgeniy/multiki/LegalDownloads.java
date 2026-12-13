@@ -23,6 +23,10 @@ public class LegalDownloads {
         return new File(LocalFiles.defaultDir(), film.filename + PART_SUFFIX);
     }
 
+    static long partialFileBytes(File partial) {
+        return partial != null && partial.isFile() ? partial.length() : 0;
+    }
+
     public static boolean isDownloaded(Context c, FreeFilm film) {
         long id = savedJob(c, film);
         DownloadState state = query(c, id);

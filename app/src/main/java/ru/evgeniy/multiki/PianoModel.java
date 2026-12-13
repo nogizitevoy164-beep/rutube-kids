@@ -23,6 +23,12 @@ public final class PianoModel {
             "Кот", "Пёс", "Лягушка", "Птица", "Корова", "Хрюша",
             "Лев", "Слон", "Звонок", "Барабан", "Пузыри", "Ракета"
     };
+    /** Короткая подпись под иконкой; первые восемь звучат из OGG-записей. */
+    public static final String[] CHILD_SOUND_HINTS = {
+            "Мяу", "Гав", "Ква", "Чик-чирик", "Му", "Хрю", "Р-р-р", "Тру",
+            "Звон", "Удар", "Буль", "Вжух"
+    };
+    public static final int ANIMAL_RECORDING_COUNT = 8;
     private static final String[] CHILD_SOUND_ACCESSIBLE_NAMES = {
             "Кот: мяуканье", "Пёс: лай", "Лягушка: кваканье", "Птица: пение",
             "Корова: мычание", "Поросёнок: хрюканье", "Лев: рычание", "Слон: трубный звук",
@@ -61,6 +67,13 @@ public final class PianoModel {
             throw new IllegalArgumentException("sound index");
         }
         return "Детский звук. " + CHILD_SOUND_ACCESSIBLE_NAMES[index];
+    }
+
+    public static String childSoundHint(int index) {
+        if (index < 0 || index >= CHILD_SOUND_HINTS.length) {
+            throw new IllegalArgumentException("sound index");
+        }
+        return CHILD_SOUND_HINTS[index];
     }
 
     public static String noteAccessibleLabel(int index) {

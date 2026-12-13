@@ -131,6 +131,8 @@ public class PianoActivityTest {
                 assertTrue(icon.getDrawable().getIntrinsicHeight() > 0);
                 assertEquals(PianoModel.childDisplayLabel(i), ((TextView) key.getChildAt(1))
                         .getText().toString());
+                assertEquals(PianoModel.childSoundHint(i), ((TextView) key.getChildAt(2))
+                        .getText().toString());
                 int[] animalIcons = {R.drawable.ic_animal_cat, R.drawable.ic_animal_dog,
                         R.drawable.ic_animal_frog, R.drawable.ic_animal_bird,
                         R.drawable.ic_animal_cow, R.drawable.ic_animal_pig,

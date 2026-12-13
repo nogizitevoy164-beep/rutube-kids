@@ -20,4 +20,9 @@ public class PlaybackLifecyclePolicyTest {
     @Test public void initialStartKeepsExistingAutoplayBehavior() {
         assertTrue(PlaybackLifecyclePolicy.shouldResume(false, false));
     }
+
+    @Test public void backClosesFullscreenLayerBeforeLeavingEpisode() {
+        assertTrue(PlaybackLifecyclePolicy.shouldConsumeBack(true));
+        assertFalse(PlaybackLifecyclePolicy.shouldConsumeBack(false));
+    }
 }
