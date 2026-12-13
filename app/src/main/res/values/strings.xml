@@ -223,6 +223,7 @@
     <string name="piano_title">Музыкальная комната</string>
     <string name="piano_intro_title">Нажимай и сочиняй</string>
     <string name="piano_intro_text">Записи животных и музыкальные эффекты уже в приложении — микрофон и интернет не нужны. Ноты можно играть пальцами или клавишами A–S–D–F–G–H–J–K.</string>
+    <string name="piano_landscape_intro_text">Все звуки уже в приложении. Интернет и микрофон не нужны.</string>
     <string name="piano_mode">🎹 Ноты</string>
     <string name="piano_children_mode">🐾 Звуки животных</string>
     <string name="piano_note_hint">Выбери ноту</string>

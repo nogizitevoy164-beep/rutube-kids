@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -63,7 +64,7 @@ public class PianoActivity extends AppCompatActivity {
 
         childMode.setText("Детские звуки");
         childMode.setContentDescription("Режим детских звуков: животные и эффекты");
-        childMode.setIconResource(R.drawable.ic_animal_face);
+        childMode.setIconResource(R.drawable.ic_animal_paw);
         childMode.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
         childMode.setIconSize(dp(22));
         childMode.setIconPadding(dp(6));
@@ -81,12 +82,18 @@ public class PianoActivity extends AppCompatActivity {
         // wider landscape layouts gain columns instead of stretching labels.
         int contentWidthDp = Math.max(1, widthDp - 32); // 16dp screen padding on both sides
         keyColumns = Math.max(3, Math.min(6, contentWidthDp / MIN_KEY_CELL_DP));
+        boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
         boolean compactHeight = heightDp > 0 && heightDp <= 480;
         if (compactHeight) {
-            findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
-            findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
+            // Landscape has its own compact side panel, so keep its short intro
+            // and the shared navigation rail. Portrait still prioritizes the keys.
+            if (!landscape) {
+                findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
+                findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
+            }
             View bottomNav = findViewById(R.id.bottom_nav);
-            if (bottomNav != null) bottomNav.setVisibility(View.GONE);
+            if (bottomNav != null && !landscape) bottomNav.setVisibility(View.GONE);
         }
         keyHeightDp = compactHeight ? 84 : 106;
         for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {

@@ -24,6 +24,8 @@ public class DistanceSettingsActivity extends AppCompatActivity {
         SunTheme.sync(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_distance);
+        android.view.View back = findViewById(R.id.btn_back);
+        if (back != null) back.setOnClickListener(v -> finish());
         sw = findViewById(R.id.sw_distance);
         status = findViewById(R.id.cal_status);
         sw.setChecked(Prefs.distanceEnabled(this)

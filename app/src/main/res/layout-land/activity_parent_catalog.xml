@@ -4,7 +4,7 @@
     <ScrollView android:layout_width="280dp" android:layout_height="match_parent" android:background="@color/card" android:elevation="2dp" android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
-                <ImageButton android:id="@+id/btn_back" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/bg_chip" android:contentDescription="@string/back" android:padding="8dp" android:src="@drawable/ic_back" />
+            <ImageButton android:id="@+id/btn_back" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/bg_chip" android:contentDescription="@string/back" android:padding="8dp" android:src="@drawable/ic_back_round" />
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:layout_weight="1" android:orientation="vertical">
                     <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="@string/parent_catalog_title" android:textColor="@color/text" android:textSize="17sp" android:textStyle="bold" />
                     <TextView android:id="@+id/subtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/parent_catalog_subtitle" android:textColor="@color/muted" android:textSize="10sp" />
