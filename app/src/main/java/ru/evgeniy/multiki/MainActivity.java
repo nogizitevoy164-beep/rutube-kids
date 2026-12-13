@@ -312,6 +312,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void onTile(ShowItem s) {
         if (s == null) return;
+        if ("free".equals(s.type) || "free".equals(s.id)) {
+            startActivity(new Intent(this, FreeCatalogActivity.class));
+            return;
+        }
         if ("local".equals(s.type) || "local".equals(s.id)) {
             startActivity(new Intent(this, LocalVideosActivity.class));
             return;
@@ -488,7 +492,8 @@ public class MainActivity extends AppCompatActivity {
             String posterUrl = s.poster == null || s.poster.isEmpty() ? "" : s.poster;
             if (!posterUrl.equals(poster.getTag())) {
                 poster.setTag(posterUrl);
-                if (posterUrl.isEmpty()) poster.setImageResource(R.drawable.ic_video_placeholder);
+                if (posterUrl.isEmpty()) poster.setImageResource("free".equals(s.type)
+                        ? R.drawable.ic_free_catalog : R.drawable.ic_video_placeholder);
                 else ImageLoader.get().load(poster, posterUrl);
             }
             pressable(v, () -> { Chime.play(); onTile(s); });

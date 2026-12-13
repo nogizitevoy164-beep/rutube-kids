@@ -63,7 +63,7 @@
     <string name="ads_section">Реклама</string>
     <string name="ads_explain">Рекламу в официальном плеере RUTUBE нельзя отключать или перекрывать — так устроены правила площадки. Режим ниже не вырезает рекламу, а показывает только ролики с телефона и свободные файлы без плеера RUTUBE.</string>
     <string name="ads_free_only">Только локальные и свободные видео</string>
-    <string name="ads_free_title">Источники без плеера RUTUBE</string>
+    <string name="ads_free_title">Режим без рекламы</string>
     <string name="ads_free_hint">В этом режиме показываются только файлы на телефоне и материалы со свободной лицензией. Официальные ролики RUTUBE скрыты, потому что их плеер может показывать рекламу.</string>
     <string name="ads_free_blocked">Включён режим без рекламы: доступны только локальные и свободные видео</string>
     <string name="ad_playing_status">Реклама · продолжим автоматически</string>
@@ -246,6 +246,7 @@
     <string name="sym_close" translatable="false">&#xE14C;</string>
     <string name="sym_camera" translatable="false">&#xE3B0;</string>
     <string name="sym_wifi_off" translatable="false">&#xE648;</string>
+    <string name="sym_movie" translatable="false">&#xE02C;</string>
     <string name="sym_replay" translatable="false">&#xE042;</string>
     <string name="sym_timer" translatable="false">&#xE425;</string>
     <string name="sym_night" translatable="false">&#xE51C;</string>

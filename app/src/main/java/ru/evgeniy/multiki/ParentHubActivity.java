@@ -51,6 +51,7 @@ public class ParentHubActivity extends AppCompatActivity {
                             + "  •  Дистанция: " + (Prefs.distanceEnabled(this) ? "вкл" : "выкл")
                             + "\nПаузы заботы: " + (Prefs.careBreaksEnabled(this) ? "вкл" : "выкл")
                             + "  •  1 серия: " + (Prefs.oneEpisode(this) ? "вкл" : "выкл")
+                            + "\nВидео: " + (Prefs.adsFreeOnly(this) ? "только свободные и локальные" : "каталог RUTUBE")
                             + "\nСон: " + timeLabel(Prefs.bedtimeHour(this), Prefs.bedtimeMinute(this))
                             + "–" + timeLabel(Prefs.bedtimeEndHour(this), Prefs.bedtimeEndMinute(this))
                             + " · блокировка " + (Prefs.blockAtBedtime(this) ? "вкл" : "выкл")
@@ -59,6 +60,20 @@ public class ParentHubActivity extends AppCompatActivity {
 
         LinearLayout rows = findViewById(R.id.rows);
         rows.removeAllViews();
+
+        View adFree = inflateRow(rows, R.string.sym_movie, R.string.ads_free_title,
+                R.string.ads_free_hint, true, false);
+        SwitchCompat adFreeSw = adFree.findViewById(R.id.row_switch);
+        adFreeSw.setChecked(Prefs.adsFreeOnly(this));
+        adFreeSw.setOnClickListener(v -> {
+            boolean enabled = !Prefs.adsFreeOnly(this);
+            Prefs.setAdsFreeOnly(this, enabled);
+            android.widget.Toast.makeText(this,
+                    enabled ? "Показываем только свободные и локальные видео" : "Каталог RUTUBE снова доступен",
+                    android.widget.Toast.LENGTH_SHORT).show();
+            refreshUi();
+        });
+
         addChevron(rows, R.string.sym_timer, R.string.timer_row,
                 getString(R.string.timer_row_watch, minutes),
                 v -> pickTimer());
@@ -159,6 +174,7 @@ public class ParentHubActivity extends AppCompatActivity {
         if (symbol == R.string.sym_extension) return R.drawable.ic_puzzle;
         if (symbol == R.string.sym_eye) return R.drawable.ic_eye;
         if (symbol == R.string.sym_list) return R.drawable.ic_list;
+        if (symbol == R.string.sym_movie) return R.drawable.ic_free_catalog;
         return R.drawable.ic_info;
     }
 

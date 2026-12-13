@@ -39,6 +39,8 @@ public final class HomePlay {
         } else {
             out.add(Catalog.localTile());
             seen.add("local");
+            out.add(Catalog.freeTile(c));
+            seen.add("free");
         }
         return out;
     }

@@ -23,8 +23,8 @@ android {
         applicationId "ru.evgeniy.multiki"
         minSdk 24
         targetSdk 34
-        versionCode 200
-        versionName "2.15.69"
+        versionCode 201
+        versionName "2.15.70"
         resConfigs "ru"
     }
     signingConfigs {
@@ -68,6 +68,7 @@ android {
 // и в CI.
 tasks.withType(Test).configureEach {
     maxParallelForks = 1
+    maxHeapSize = '1g'
 }
 
 dependencies {
