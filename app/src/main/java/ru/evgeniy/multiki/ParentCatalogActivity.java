@@ -343,6 +343,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
             Intent i = new Intent(this, LocalPlayerActivity.class);
             i.putExtra("episodes", list);
             i.putExtra("index", idx);
+            i.putExtra("age_reviewed_id", e.id);
             startActivity(i);
             return;
         }
@@ -355,6 +356,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
         i.putExtra("episodes", list);
         i.putExtra("index", idx);
         i.putExtra("show_id", e.showId);
+        i.putExtra("age_reviewed_id", e.id);
         startActivity(i);
     }
 

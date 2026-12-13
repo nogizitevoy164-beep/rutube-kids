@@ -112,6 +112,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_player);
         NightMode.apply(this);
+        timer = WatchTimer.get(this);
         episodes = (ArrayList<Episode>) getIntent().getSerializableExtra("episodes");
         index = getIntent().getIntExtra("index", 0);
         showId = getIntent().getStringExtra("show_id");
@@ -121,6 +122,15 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         }
         Button openHls = findViewById(R.id.btn_open_hls);
         Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
+        String reviewedId = getIntent().getStringExtra("age_reviewed_id");
+        if (EpisodeSafety.requiresParentReview(currentEpisode)
+                && (reviewedId == null || !reviewedId.equals(currentEpisode.id))) {
+            EpisodeSafety.askIfNeeded(this, currentEpisode, () -> {
+                getIntent().putExtra("age_reviewed_id", currentEpisode.id);
+                recreate();
+            }, this::finish);
+            return;
+        }
         if (openHls != null) {
             openHls.setVisibility(HlsPlaybackPolicy.supportsDirectRutubeHls(currentEpisode)
                     ? View.VISIBLE : View.GONE);
@@ -180,7 +190,6 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         findViewById(R.id.btn_mute).setOnClickListener(v -> toggleMute());
         findViewById(R.id.btn_quality).setOnClickListener(v -> showQualityDialog());
         bindTapLock();
-        timer = WatchTimer.get(this);
         setupWeb();
         View.OnClickListener like = v -> rate(true);
         View.OnClickListener dislike = v -> rate(false);
@@ -217,6 +226,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         Intent intent = new Intent(this, LocalPlayerActivity.class);
         intent.putExtra("episodes", new ArrayList<>(episodes));
         intent.putExtra("index", index);
+        intent.putExtra("age_reviewed_id", current.id);
         startActivity(intent);
         finish();
     }
@@ -778,6 +788,10 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     private void playRecommended(Episode e) {
         if (e == null) return;
+        EpisodeSafety.askIfNeeded(this, e, () -> playRecommendedNow(e));
+    }
+
+    private void playRecommendedNow(Episode e) {
         if (e.isLocal()) {
             ArrayList<Episode> one = new ArrayList<>();
             one.add(e);
@@ -862,7 +876,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if (!PlayerResumePolicy.shouldWriteProgress(advertising, contentStarted, time, saved, outstanding)) {
             return;
         }
-        Prefs.saveProgress(this, e.id, time, duration, currentShowId(), e.title, e.thumbnail, sync);
+        Prefs.saveProgress(this, e.id, time, duration, currentShowId(), e.title, e.thumbnail, sync, e.age);
     }
 
     private boolean adVoiced;
@@ -962,8 +976,11 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         boolean hide = Prefs.hideWatched(this);
         while (next < episodes.size() && hide && Prefs.isWatched(this, episodes.get(next).id)) next++;
         if (next < episodes.size()) {
-            index = next;
-            loadCurrent();
+            final int nextIndex = next;
+            EpisodeSafety.askIfNeeded(this, episodes.get(nextIndex), () -> {
+                index = nextIndex;
+                loadCurrent();
+            });
         } else {
             finish();
         }
@@ -998,8 +1015,10 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         // Не ставим плеер на паузу при смене конфигурации: иначе автозапуск зависает на постере.
         if (!isChangingConfigurations()) {
             resumeFromBackground = true;
-            try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
-            web.onPause();
+            if (web != null) {
+                try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
+                web.onPause();
+            }
         }
         // commit(), не apply(): иначе при убийстве процесса позиция не успевает записаться.
         savePos(true);
@@ -1007,6 +1026,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     @Override protected void onResume() {
         super.onResume();
+        if (web == null) return;
         web.onResume();
         // A configuration change keeps the same WebView/player. Seeking to the
         // stored checkpoint here caused the visible jump back to an old frame.
@@ -1049,8 +1069,11 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         savePos(true);
         timer.removeListener(this);
         timer.setPlaying(false);
-        web.loadUrl("about:blank");
-        web.destroy();
+        if (web != null) {
+            web.loadUrl("about:blank");
+            web.destroy();
+            web = null;
+        }
         super.onDestroy();
     }
 

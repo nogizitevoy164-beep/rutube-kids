@@ -162,9 +162,10 @@
             android:layout_height="42dp"
             android:layout_weight="1"
             android:minWidth="0dp"
-            android:singleLine="true"
             android:text="♥ Любимые"
-            android:textSize="12sp" />
+            android:textAllCaps="false"
+            android:maxLines="2"
+            android:textSize="13sp" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/quick_continue"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -173,9 +174,10 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:minWidth="0dp"
-            android:singleLine="true"
             android:text="▶ Продолжить"
-            android:textSize="12sp" />
+            android:textAllCaps="false"
+            android:maxLines="2"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
@@ -185,10 +187,10 @@
         android:layout_marginLeft="12dp"
         android:layout_marginRight="12dp"
         android:layout_marginBottom="8dp"
-        android:singleLine="true"
-        android:ellipsize="end"
+        android:textAllCaps="false"
+        android:maxLines="2"
         android:text="@string/official_movies_button"
-        android:textSize="15sp"
+        android:textSize="16sp"
         />
 
     <com.google.android.material.button.MaterialButton
@@ -199,8 +201,8 @@
         android:layout_marginLeft="12dp"
         android:layout_marginRight="12dp"
         android:layout_marginBottom="8dp"
-        android:singleLine="true"
-        android:ellipsize="end"
+        android:textAllCaps="false"
+        android:maxLines="2"
         android:text="@string/free_movies_child"
         android:textSize="14sp" />
 

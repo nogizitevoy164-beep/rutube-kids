@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.app.AlertDialog;
 import android.net.Uri;
 import android.os.Bundle;
@@ -17,7 +18,10 @@ import android.text.Editable;
 import android.text.TextWatcher;
 
 import androidx.annotation.NonNull;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButtonToggleGroup;
@@ -41,12 +45,30 @@ public class FreeCatalogActivity extends AppCompatActivity {
     private String formatFilter = "";
     private String titleFilter = "";
     private View emptySources;
+    private FreeFilm pendingPlay;
+    private final ActivityResultLauncher<String> askVideoPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                FreeFilm film = pendingPlay;
+                pendingPlay = null;
+                if (granted && film != null) {
+                    openDownloadedFilm(film);
+                } else if (film != null) {
+                    Toast.makeText(this, R.string.video_permission_required, Toast.LENGTH_LONG).show();
+                }
+            });
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             adapter.notifyDataSetChanged();
-            if (!jobs.isEmpty()) main.postDelayed(this, 1000);
+            if (hasActiveDownloads()) main.postDelayed(this, 1000);
         }
     };
+
+    private boolean hasActiveDownloads() {
+        for (Long id : jobs.values()) {
+            if (id != null && LegalDownloads.isActive(this, id)) return true;
+        }
+        return false;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -170,8 +192,18 @@ public class FreeCatalogActivity extends AppCompatActivity {
     }
 
     private void play(FreeFilm film) {
+        if (!LegalDownloads.isDownloaded(this, film)) return;
+        String permission = LocalFiles.permission();
+        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            pendingPlay = film;
+            askVideoPermission.launch(permission);
+            return;
+        }
+        openDownloadedFilm(film);
+    }
+
+    private void openDownloadedFilm(FreeFilm film) {
         File f = LegalDownloads.targetFile(film);
-        if (!f.isFile()) return;
         Episode e = new Episode(Uri.fromFile(f).toString(), film.title, film.poster,
                 film.durationSec, 0, 0, 0, "local");
         ArrayList<Episode> one = new ArrayList<>();
@@ -204,9 +236,9 @@ public class FreeCatalogActivity extends AppCompatActivity {
                     .show());
             h.note.setText(f.note);
             ImageLoader.get().load(h.poster, f.poster);
-            boolean have = LegalDownloads.isDownloaded(f);
+            boolean have = LegalDownloads.isDownloaded(FreeCatalogActivity.this, f);
             Long job = jobs.get(f.id);
-            String st = job == null ? "" : LegalDownloads.statusText(FreeCatalogActivity.this, job);
+            String st = job == null ? "" : LegalDownloads.statusText(FreeCatalogActivity.this, f, job);
             if (have) {
                 h.btn.setText(R.string.watch);
                 h.btn.setOnClickListener(v -> play(f));
@@ -224,23 +256,9 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
         @Override public int getItemCount() { return visibleFilms().size(); }
 
-        private boolean visible(FreeFilm f) {
-            boolean sourceOk = sourceFilter.isEmpty() || (f.sourceName != null &&
-                    f.sourceName.toLowerCase(Locale.ROOT).contains(sourceFilter.toLowerCase(Locale.ROOT)));
-            boolean titleOk = titleFilter.isEmpty() || (f.title != null &&
-                    f.title.toLowerCase(Locale.ROOT).contains(titleFilter.toLowerCase(Locale.ROOT)));
-            boolean formatOk = formatFilter.isEmpty()
-                    || ("short".equals(formatFilter) && f.durationSec > 0 && f.durationSec < 360)
-                    || ("classic".equals(formatFilter) && f.year > 0 && f.year < 1950)
-                    || ("silent".equals(formatFilter) && f.language != null
-                    && f.language.toLowerCase(Locale.ROOT).contains("без"));
-            return sourceOk && titleOk && formatOk;
-        }
-
         private List<FreeFilm> visibleFilms() {
-            List<FreeFilm> out = new ArrayList<>();
-            for (FreeFilm f : films) if (visible(f)) out.add(f);
-            return out;
+            return FreeFilm.filterForCatalog(films, Prefs.childAgeBand(FreeCatalogActivity.this),
+                    sourceFilter, titleFilter, formatFilter);
         }
 
         class H extends RecyclerView.ViewHolder {

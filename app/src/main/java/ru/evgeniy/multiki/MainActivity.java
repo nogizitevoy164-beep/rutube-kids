@@ -233,14 +233,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void openEpisode(Episode e) {
         if (e == null) return;
+        Runnable ageReview = () -> EpisodeSafety.askIfNeeded(this, e, () -> openEpisodeNow(e));
         if (WatchTimer.get(this).isExpired()) {
             ParentGate.ask(this, () -> {
                 WatchTimer.get(this).reset();
-                openEpisodeNow(e);
+                ageReview.run();
             });
             return;
         }
-        openEpisodeNow(e);
+        ageReview.run();
     }
 
     private void openEpisodeNow(Episode e) {
@@ -253,6 +254,7 @@ public class MainActivity extends AppCompatActivity {
             Intent i = new Intent(this, LocalPlayerActivity.class);
             i.putExtra("episodes", list);
             i.putExtra("index", idx);
+            i.putExtra("age_reviewed_id", e.id);
             startActivity(i);
             return;
         }
@@ -264,6 +266,7 @@ public class MainActivity extends AppCompatActivity {
         Intent i = new Intent(this, PlayerActivity.class);
         i.putExtra("episodes", list);
         i.putExtra("index", idx);
+        i.putExtra("age_reviewed_id", e.id);
         i.putExtra("show_id", e.showId);
         startActivity(i);
     }

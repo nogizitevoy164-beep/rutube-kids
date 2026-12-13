@@ -20,6 +20,10 @@ public class ParentGate {
     public interface Done { void ok(); }
 
     public static void ask(Activity a, Done done) {
+        ask(a, done, null);
+    }
+
+    public static void ask(Activity a, Done done, Runnable cancelled) {
         if (isSessionValid(a)) {
             done.ok();
             return;
@@ -42,8 +46,10 @@ public class ParentGate {
                 .setMessage(a.getString(R.string.parent_gate_question, x, y))
                 .setView(input)
                 .setPositiveButton(R.string.parent_gate_ok, null)
-                .setNegativeButton(R.string.parent_gate_cancel, null)
+                .setNegativeButton(R.string.parent_gate_cancel,
+                        (ignored, which) -> { if (cancelled != null) cancelled.run(); })
                 .create();
+        dialog.setOnCancelListener(ignored -> { if (cancelled != null) cancelled.run(); });
         dialog.setOnShowListener(ignored -> {
             Button ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             Runnable verify = () -> {

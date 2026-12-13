@@ -67,9 +67,20 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_local_player);
+        timer = WatchTimer.get(this);
         episodes = (ArrayList<Episode>) getIntent().getSerializableExtra("episodes");
         index = getIntent().getIntExtra("index", 0);
         if (episodes == null) episodes = new ArrayList<>();
+        Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
+        String reviewedId = getIntent().getStringExtra("age_reviewed_id");
+        if (EpisodeSafety.requiresParentReview(currentEpisode)
+                && (reviewedId == null || !reviewedId.equals(currentEpisode.id))) {
+            EpisodeSafety.askIfNeeded(this, currentEpisode, () -> {
+                getIntent().putExtra("age_reviewed_id", currentEpisode.id);
+                recreate();
+            }, this::finish);
+            return;
+        }
         NightMode.apply(this);
         playerView = findViewById(R.id.player_view);
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this)
@@ -107,7 +118,6 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         rateBar = findViewById(R.id.rate_bar);
         recsBox = findViewById(R.id.recs);
         bindTapLock();
-        timer = WatchTimer.get(this);
         View.OnClickListener like = v -> rate(true);
         View.OnClickListener dislike = v -> rate(false);
         findViewById(R.id.btn_like).setOnClickListener(like);
@@ -250,6 +260,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         intent.putExtra("episodes", new ArrayList<>(episodes));
         intent.putExtra("index", index);
         intent.putExtra("show_id", episode.showId);
+        intent.putExtra("age_reviewed_id", episode.id);
         intent.putExtra("skip_hls_default", true);
         startActivity(intent);
         finish();
@@ -277,7 +288,8 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             }
             if (index >= 0 && index < episodes.size()) {
                 Prefs.saveProgress(this, episodes.get(index).id, pos / 1000.0, dur > 0 ? dur / 1000.0 : 0,
-                        episodes.get(index).showId, episodes.get(index).title, episodes.get(index).thumbnail);
+                        episodes.get(index).showId, episodes.get(index).title, episodes.get(index).thumbnail,
+                        false, episodes.get(index).age);
                 if (Recommend.maybeMarkWatched(this, episodes.get(index).showId, episodes.get(index).id,
                         pos / 1000.0, dur > 0 ? dur / 1000.0 : 0)) {
                     completeLogged = true;
@@ -352,15 +364,20 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             name.setText(e.title);
             if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(thumb, e.thumbnail);
             else thumb.setImageResource(R.drawable.ic_local);
-            row.setOnClickListener(v -> {
-                int found = 0;
-                for (int i = 0; i < episodes.size(); i++) if (e.id.equals(episodes.get(i).id)) found = i;
-                if (!episodes.isEmpty() && e.id.equals(episodes.get(Math.min(found, episodes.size()-1)).id)) index = found;
-                else { episodes.add(e); index = episodes.size() - 1; }
-                loadCurrent();
-            });
+            row.setOnClickListener(v -> playRecommended(e));
             recsBox.addView(row);
         }
+    }
+
+    private void playRecommended(Episode e) {
+        if (e == null) return;
+        EpisodeSafety.askIfNeeded(this, e, () -> {
+            int found = -1;
+            for (int i = 0; i < episodes.size(); i++) if (e.id.equals(episodes.get(i).id)) found = i;
+            if (found >= 0) index = found;
+            else { episodes.add(e); index = episodes.size() - 1; }
+            loadCurrent();
+        });
     }
 
     private void onContentEnded() {
@@ -454,9 +471,12 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         boolean hide = Prefs.hideWatched(this);
         while (next < episodes.size() && hide && Prefs.isWatched(this, episodes.get(next).id)) next++;
         if (next < episodes.size()) {
-            index = next;
-            updateNext();
-            loadCurrent();
+            final int nextIndex = next;
+            EpisodeSafety.askIfNeeded(this, episodes.get(nextIndex), () -> {
+                index = nextIndex;
+                updateNext();
+                loadCurrent();
+            });
         } else {
             finish();
         }
@@ -480,6 +500,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
+        if (player == null || rest == null) return;
         if (launchedEye) {
             launchedEye = false;
             timer.resetEyeBreak();

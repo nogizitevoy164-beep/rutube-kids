@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class FreeFilm {
     public final String id;
@@ -35,7 +36,8 @@ public class FreeFilm {
         id = o.optString("id");
         title = o.optString("title");
         year = o.optInt("year");
-        ageBand = AgeBand.normalize(o.optString("age_band"), 0);
+        String catalogAgeBand = o.optString("age_band", "");
+        ageBand = AgeBand.isKnown(catalogAgeBand) ? catalogAgeBand : "";
         language = o.optString("language");
         durationSec = o.optInt("duration_sec");
         license = o.optString("license");
@@ -83,10 +85,39 @@ public class FreeFilm {
 
     public static List<FreeFilm> forAge(Context ctx, String band) {
         List<FreeFilm> all = all(ctx);
-        if (band == null) return all;
         List<FreeFilm> out = new ArrayList<>();
-        for (FreeFilm f : all) if (band.equals(f.ageBand)) out.add(f);
+        for (FreeFilm f : all) if (AgeBand.isAtMost(f.ageBand, band)) out.add(f);
         return out;
+    }
+
+    /** Applies the child age ceiling and the catalog's existing source/title/format filters. */
+    public static List<FreeFilm> filterForCatalog(List<FreeFilm> films, String childBand,
+                                                   String sourceFilter, String titleFilter,
+                                                   String formatFilter) {
+        List<FreeFilm> out = new ArrayList<>();
+        if (films == null || !AgeBand.isKnown(childBand)) return out;
+        String source = normalized(sourceFilter);
+        String title = normalized(titleFilter);
+        String format = formatFilter == null ? "" : formatFilter;
+        for (FreeFilm film : films) {
+            if (film == null || !AgeBand.isAtMost(film.ageBand, childBand)) continue;
+            boolean sourceOk = source.isEmpty() || contains(film.sourceName, source);
+            boolean titleOk = title.isEmpty() || contains(film.title, title);
+            boolean formatOk = format.isEmpty()
+                    || ("short".equals(format) && film.durationSec > 0 && film.durationSec < 360)
+                    || ("classic".equals(format) && film.year > 0 && film.year < 1950)
+                    || ("silent".equals(format) && contains(film.language, "без"));
+            if (sourceOk && titleOk && formatOk) out.add(film);
+        }
+        return out;
+    }
+
+    private static boolean contains(String value, String query) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    private static String normalized(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
     private static JSONObject root(Context ctx) throws Exception {

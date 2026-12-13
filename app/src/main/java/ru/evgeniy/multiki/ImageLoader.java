@@ -12,6 +12,8 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -176,10 +178,7 @@ public class ImageLoader {
             Bitmap scaled = scaleTo(raw, req);
             if (scaled != raw && !raw.isRecycled()) raw.recycle();
             File f = fileFor(url);
-            if (f != null && scaled != null) {
-                try (FileOutputStream out = new FileOutputStream(f)) {
-                    scaled.compress(Bitmap.CompressFormat.JPEG, 80, out);
-                } catch (Exception ignored) {}
+            if (f != null && scaled != null && writeBitmapAtomically(f, scaled)) {
                 trimDisk();
             }
             return scaled;
@@ -187,6 +186,34 @@ public class ImageLoader {
             return null;
         } finally {
             if (c != null) c.disconnect();
+        }
+    }
+
+    /** Writes a complete poster before atomically replacing its cached copy. */
+    static boolean writeBitmapAtomically(File target, Bitmap bitmap) {
+        if (target == null || bitmap == null) return false;
+        File parent = target.getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) return false;
+        File temporary = null;
+        try {
+            temporary = File.createTempFile(target.getName() + ".", ".tmp", parent);
+            try (FileOutputStream out = new FileOutputStream(temporary)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)) return false;
+                out.getFD().sync();
+            }
+            // API 26+ exposes atomic NIO replacement. Older supported Android versions
+            // use the same-directory rename syscall, which is atomic on the target filesystem.
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                android.system.Os.rename(temporary.getAbsolutePath(), target.getAbsolutePath());
+            }
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (temporary != null && temporary.exists()) temporary.delete();
         }
     }
 

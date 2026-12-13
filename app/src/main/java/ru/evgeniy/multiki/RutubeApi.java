@@ -149,10 +149,16 @@ public class RutubeApi {
         if (v.optBoolean("is_livestream", false) || v.optBoolean("is_on_air", false)) return false;
         JSONObject pg = v.optJSONObject("pg_rating");
         if (pg != null && pg.has("age")) {
-            int age = pg.optInt("age", 0);
+            int age = pg.optInt("age", -1);
             if (age > HARD_MAX_AGE) return false;
         }
         return true;
+    }
+
+    static int ratingAge(JSONObject video) {
+        if (video == null) return -1;
+        JSONObject pg = video.optJSONObject("pg_rating");
+        return pg == null || !pg.has("age") ? -1 : pg.optInt("age", -1);
     }
 
     private static String emptyToNull(String s) {
@@ -198,9 +204,7 @@ public class RutubeApi {
                 if (id.isEmpty()) { filtered++; continue; }
                 String thumb = v.optString("thumbnail_url", v.optString("picture_url", ""));
                 int duration = v.optInt("duration", 0);
-                int age = 0;
-                JSONObject pg = v.optJSONObject("pg_rating");
-                if (pg != null) age = pg.optInt("age", 0);
+                int age = ratingAge(v);
                 items.add(new Episode(id, title, thumb, duration, age, v.optInt("season", 0), v.optInt("episode", 0)));
             }
         }

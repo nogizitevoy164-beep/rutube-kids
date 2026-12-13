@@ -249,7 +249,7 @@ public class Recommend {
                     o.optString("title"),
                     o.optString("thumb"),
                     o.optInt("duration"),
-                    o.optInt("age"),
+                    o.optInt("age", -1),
                     o.optInt("season"),
                     o.optInt("episode"),
                     sid);

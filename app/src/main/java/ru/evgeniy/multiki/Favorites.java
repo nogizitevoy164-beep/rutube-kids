@@ -31,7 +31,7 @@ public class Favorites {
 
         public Episode asEpisode() {
             return new Episode(id, title == null ? "" : title, thumb == null ? "" : thumb,
-                    0, 0, 0, 0, showId == null ? "" : showId);
+                    0, "episode".equals(kind) ? -1 : 0, 0, 0, showId == null ? "" : showId);
         }
     }
 

@@ -11,6 +11,7 @@ import java.util.Set;
 
 public class Prefs {
     private static final String FILE = "multiki";
+    private static final int EPISODE_CACHE_SCHEMA = 2;
     public static final int DEFAULT_MINUTES = 20;
     private static final long EMPTY_TTL_MS = 6L * 60 * 60 * 1000;
 
@@ -111,6 +112,16 @@ public class Prefs {
      */
     public static void saveProgress(Context c, String id, double time, double duration,
                                     String showId, String title, String thumb, boolean sync) {
+        saveProgress(c, id, time, duration, showId, title, thumb, sync, null);
+    }
+
+    public static void saveProgress(Context c, String id, double time, double duration,
+                                    String showId, String title, String thumb, boolean sync, int age) {
+        saveProgress(c, id, time, duration, showId, title, thumb, sync, Integer.valueOf(age));
+    }
+
+    private static void saveProgress(Context c, String id, double time, double duration,
+                                     String showId, String title, String thumb, boolean sync, Integer age) {
         if (id == null || id.isEmpty()) return;
         try {
             JSONObject all = progress(c);
@@ -122,6 +133,7 @@ public class Prefs {
             if (showId != null && !showId.isEmpty()) o.put("showId", showId);
             if (title != null && !title.isEmpty()) o.put("title", title);
             if (thumb != null && !thumb.isEmpty()) o.put("thumb", thumb);
+            if (age != null) o.put("age", age);
             all.put(id, o);
             android.content.SharedPreferences.Editor ed = get(c).edit().putString("progress", all.toString());
             if (sync) ed.commit();
@@ -185,12 +197,14 @@ public class Prefs {
                     || LocalFiles.isVideoName(title)) {
                 title = LocalFiles.titleOf(title);
             }
+            boolean local = "local".equals(showId) || id.startsWith("content:") || id.startsWith("file:");
+            int age = o.has("age") ? o.optInt("age", -1) : (local ? 0 : -1);
             out.add(new Episode(
                     id,
                     title,
                     o.optString("thumb", ""),
                     (int) o.optDouble("d", 0),
-                    0, 0, 0,
+                    age, 0, 0,
                     showId));
         }
         return Dedup.unique(out);
@@ -233,8 +247,28 @@ public class Prefs {
     }
 
     public static JSONObject episodeCache(Context c) {
+        android.content.SharedPreferences prefs = get(c);
         try {
-            return new JSONObject(get(c).getString("ep_cache", "{}"));
+            JSONObject cache = new JSONObject(prefs.getString("ep_cache", "{}"));
+            if (prefs.getInt("ep_cache_schema", 0) < EPISODE_CACHE_SCHEMA) {
+                // Old cache entries used age 0 both for an explicit 0+ label and for
+                // missing API metadata. Treat old zeros as unverified, retaining offline
+                // episodes while requiring an adult check on the next launch.
+                java.util.Iterator<String> shows = cache.keys();
+                while (shows.hasNext()) {
+                    org.json.JSONArray episodes = cache.optJSONArray(shows.next());
+                    if (episodes == null) continue;
+                    for (int i = 0; i < episodes.length(); i++) {
+                        JSONObject episode = episodes.optJSONObject(i);
+                        if (episode != null && (!episode.has("age") || episode.optInt("age", -1) == 0)) {
+                            episode.put("age", -1);
+                        }
+                    }
+                }
+                prefs.edit().putString("ep_cache", cache.toString())
+                        .putInt("ep_cache_schema", EPISODE_CACHE_SCHEMA).commit();
+            }
+            return cache;
         } catch (Exception e) {
             return new JSONObject();
         }
@@ -243,7 +277,8 @@ public class Prefs {
     public static void setEpisodeCache(Context c, JSONObject o) {
         // Результаты фонового каталога нельзя потерять при мгновенном
         // завершении процесса: это кэш офлайн-доступности серий.
-        get(c).edit().putString("ep_cache", o == null ? "{}" : o.toString()).commit();
+        get(c).edit().putString("ep_cache", o == null ? "{}" : o.toString())
+                .putInt("ep_cache_schema", EPISODE_CACHE_SCHEMA).commit();
     }
 
     /** n > 0 — есть серии; n == 0 — пусто. Устаревшие записи игнорируем. */
