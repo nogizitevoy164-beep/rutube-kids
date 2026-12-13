@@ -8,7 +8,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.GridLayout;
 import android.widget.TextView;
-import android.util.TypedValue;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -23,6 +22,7 @@ public class PianoActivity extends AppCompatActivity {
     private MaterialButton pianoMode;
     private MaterialButton childMode;
     private boolean childSounds;
+    private int keyColumns;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -40,9 +40,44 @@ public class PianoActivity extends AppCompatActivity {
         findViewById(R.id.btn_piano_back).setOnClickListener(v -> finish());
         pianoMode.setOnClickListener(v -> setChildSounds(false));
         childMode.setOnClickListener(v -> setChildSounds(true));
+        configureModes();
+        configureKeyGrids();
         buildPianoKeys();
         buildChildKeys();
         setChildSounds(false);
+    }
+
+    private void configureModes() {
+        pianoMode.setText("Ноты");
+        pianoMode.setContentDescription("Режим музыкальных нот");
+        pianoMode.setIconResource(R.drawable.ic_piano);
+        pianoMode.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        pianoMode.setIconSize(dp(22));
+        pianoMode.setIconPadding(dp(6));
+        pianoMode.setIconTint(null);
+
+        childMode.setText("Звуки");
+        childMode.setContentDescription("Режим детских звуков: животные и эффекты");
+        childMode.setIconResource(R.drawable.ic_animal_face);
+        childMode.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        childMode.setIconSize(dp(22));
+        childMode.setIconPadding(dp(6));
+        childMode.setIconTint(null);
+    }
+
+    private void configureKeyGrids() {
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        if (widthDp <= 0) {
+            widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
+                    / getResources().getDisplayMetrics().density);
+        }
+        // Four columns stay comfortable on regular phones; narrow phones get
+        // three wider keys so labels and animal icons have their own space.
+        keyColumns = widthDp <= 380 ? 3 : 4;
+        for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {
+            grid.setColumnCount(keyColumns);
+            grid.setRowCount((PianoModel.NOTE_NAMES.length + keyColumns - 1) / keyColumns);
+        }
     }
 
     private void buildPianoKeys() {
@@ -57,7 +92,7 @@ public class PianoActivity extends AppCompatActivity {
     private void buildChildKeys() {
         for (int i = 0; i < PianoModel.CHILD_SOUND_NAMES.length; i++) {
             final int index = i;
-            MaterialButton key = keyButton(PianoModel.CHILD_SOUND_NAMES[i], i, true);
+            MaterialButton key = keyButton(PianoModel.childDisplayLabel(i), i, true);
             key.setIconResource(animalIcon(i));
             key.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_TOP);
             key.setIconSize(dp(28));
@@ -70,17 +105,12 @@ public class PianoActivity extends AppCompatActivity {
     private MaterialButton keyButton(String label, int index, boolean effects) {
         MaterialButton key = new MaterialButton(this);
         key.setText(label);
-        key.setTextSize(effects ? 13 : 14);
+        key.setTextSize(effects ? 12 : 14);
         key.setGravity(Gravity.CENTER);
-        key.setPadding(0, dp(4), 0, dp(4));
-        key.setMaxLines(effects ? 1 : 2);
-        key.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        if (effects) {
-            key.setAutoSizeTextTypeUniformWithConfiguration(
-                    dp(10), dp(13), dp(1), TypedValue.COMPLEX_UNIT_PX);
-        }
+        key.setPadding(dp(2), dp(4), dp(2), dp(4));
+        key.setMaxLines(1);
         key.setAllCaps(false);
-        key.setMinHeight(dp(96));
+        key.setMinHeight(dp(92));
         key.setMinWidth(0);
         key.setInsetTop(0);
         key.setInsetBottom(0);
@@ -93,17 +123,18 @@ public class PianoActivity extends AppCompatActivity {
                 new int[]{pressed, base}));
         key.setStrokeColor(ColorStateList.valueOf(darken(base)));
         key.setTextColor(Color.WHITE);
-        key.setContentDescription(effects ? "Детский звук: " + label : "Нота " + label);
+        key.setContentDescription(effects
+                ? PianoModel.soundAccessibleLabel(index)
+                : PianoModel.noteAccessibleLabel(index));
         return key;
     }
 
     private GridLayout.LayoutParams keyParams(int index) {
         int gap = dp(4);
-        final int columns = 4;
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                GridLayout.spec(index / columns), GridLayout.spec(index % columns, 1f));
+                GridLayout.spec(index / keyColumns), GridLayout.spec(index % keyColumns, 1f));
         lp.width = 0;
-        lp.height = dp(102);
+        lp.height = dp(96);
         lp.setMargins(gap, gap, gap, gap);
         return lp;
     }
@@ -117,7 +148,7 @@ public class PianoActivity extends AppCompatActivity {
     private void playChild(int index, View key) {
         TapFeedback.bounce(key);
         sound.playChildSound(index);
-        status.setText(getString(R.string.piano_playing_sound, PianoModel.CHILD_SOUND_NAMES[index]));
+        status.setText(getString(R.string.piano_playing_sound, PianoModel.childDisplayLabel(index)));
     }
 
     private void setChildSounds(boolean enabled) {

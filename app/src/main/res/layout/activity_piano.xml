@@ -91,26 +91,30 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_piano"
                     android:layout_width="0dp"
-                    android:layout_height="68dp"
+                    android:layout_height="56dp"
                     android:layout_marginRight="4dp"
                     android:layout_weight="1"
-                    android:text="@string/piano_mode"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:text="Ноты"
                     android:textAllCaps="false"
                     android:maxLines="1"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     app:cornerRadius="16dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_children"
                     android:layout_width="0dp"
-                    android:layout_height="68dp"
+                    android:layout_height="56dp"
                     android:layout_marginLeft="4dp"
                     android:layout_weight="1"
-                    android:text="@string/piano_children_mode"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:text="Звуки"
                     android:textAllCaps="false"
-                    android:maxLines="2"
+                    android:maxLines="1"
                     android:gravity="center"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     app:cornerRadius="16dp" />
             </LinearLayout>
 

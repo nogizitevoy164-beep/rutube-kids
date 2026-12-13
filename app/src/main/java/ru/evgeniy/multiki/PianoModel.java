@@ -18,6 +18,16 @@ public final class PianoModel {
             "Кот", "Пёс", "Лягушка", "Птичка", "Корова", "Поросёнок",
             "Лев", "Слон", "Колокольчик", "Барабан", "Пузырьки", "Ракета"
     };
+    /** Короткие подписи, рассчитанные на кнопки с иконками на телефоне. */
+    public static final String[] CHILD_SOUND_DISPLAY_NAMES = {
+            "Кот", "Пёс", "Лягушка", "Птица", "Корова", "Хрюша",
+            "Лев", "Слон", "Звонок", "Барабан", "Пузыри", "Ракета"
+    };
+    private static final String[] CHILD_SOUND_ACCESSIBLE_NAMES = {
+            "Кот: мяуканье", "Пёс: лай", "Лягушка: кваканье", "Птица: пение",
+            "Корова: мычание", "Поросёнок: хрюканье", "Лев: рычание", "Слон: трубный звук",
+            "Колокольчик: звон", "Барабан: удар", "Пузыри: бульканье", "Ракета: взлёт"
+    };
     public static final String[] CHILD_SOUND_EMOJI = {
             "🐱", "🐶", "🐸", "🐦", "🐮", "🐷", "🦁", "🐘", "🔔", "🥁", "🫧", "🚀"
     };
@@ -36,6 +46,25 @@ public final class PianoModel {
 
     public static String soundLabel(int index) {
         if (index < 0 || index >= CHILD_SOUND_NAMES.length) throw new IllegalArgumentException("sound index");
-        return CHILD_SOUND_EMOJI[index] + "  " + CHILD_SOUND_NAMES[index];
+        return childDisplayLabel(index);
+    }
+
+    public static String childDisplayLabel(int index) {
+        if (index < 0 || index >= CHILD_SOUND_DISPLAY_NAMES.length) {
+            throw new IllegalArgumentException("sound index");
+        }
+        return CHILD_SOUND_DISPLAY_NAMES[index];
+    }
+
+    public static String soundAccessibleLabel(int index) {
+        if (index < 0 || index >= CHILD_SOUND_ACCESSIBLE_NAMES.length) {
+            throw new IllegalArgumentException("sound index");
+        }
+        return "Детский звук. " + CHILD_SOUND_ACCESSIBLE_NAMES[index];
+    }
+
+    public static String noteAccessibleLabel(int index) {
+        if (index < 0 || index >= NOTE_NAMES.length) throw new IllegalArgumentException("note index");
+        return "Нота " + NOTE_NAMES[index] + ", " + NOTE_LATIN[index];
     }
 }
