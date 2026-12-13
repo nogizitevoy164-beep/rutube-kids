@@ -16,7 +16,9 @@ final class HiddenSettings {
     private HiddenSettings() {}
 
     static void bind(Activity activity, View versionLabel) {
-        FiveTapDetector detector = new FiveTapDetector(2500L);
+        // Give a parent enough time to make five deliberate taps without making
+        // the hidden entry point feel unresponsive on slower devices.
+        FiveTapDetector detector = new FiveTapDetector(5000L);
         versionLabel.setOnClickListener(v -> {
             if (detector.tap(SystemClock.elapsedRealtime())) show(activity);
         });
@@ -31,7 +33,7 @@ final class HiddenSettings {
 
         addOption(activity, content,
                 "Открывать совместимые серии через Media3 (HLS) по умолчанию",
-                "Экспериментальный режим. При недоступном потоке откроется официальный плеер RUTUBE; HLS не гарантирует отсутствие рекламы.",
+                "Для серий, где доступен HLS-поток. Если он не загрузится, откроется официальный плеер RUTUBE. Рекламные вставки самого потока эта настройка не отключает.",
                 Prefs.hlsByDefault(activity), enabled -> Prefs.setHlsByDefault(activity, enabled));
         addOption(activity, content,
                 "Показывать только локальные и свободные видео",

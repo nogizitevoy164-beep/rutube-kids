@@ -63,17 +63,37 @@
             android:paddingRight="16dp"
             android:paddingBottom="16dp" />
 
-        <TextView
-            android:id="@+id/status"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/status_panel"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:fontFamily="@font/nunito_bold"
             android:gravity="center"
-            android:padding="24dp"
-            android:textColor="@color/muted"
-            android:textSize="18sp"
-            android:visibility="gone" />
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/nunito_bold"
+                android:gravity="center"
+                android:textColor="@color/muted"
+                android:textSize="18sp" />
+
+            <Button
+                android:id="@+id/btn_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/accent"
+                android:minWidth="0dp"
+                android:text="@string/retry_connection"
+                android:textColor="@color/text_light"
+                android:textSize="15sp"
+                android:visibility="gone" />
+        </LinearLayout>
     </FrameLayout>
 
     <Button
