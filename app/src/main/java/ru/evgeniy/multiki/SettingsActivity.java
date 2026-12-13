@@ -117,17 +117,31 @@ public class SettingsActivity extends AppCompatActivity {
                         .show();
             });
         });
-        findViewById(R.id.btn_test_xtts).setOnClickListener(v -> {
+        android.view.View testXtts = findViewById(R.id.btn_test_xtts);
+        testXtts.setOnClickListener(v -> {
             Prefs.setXttsEndpoint(this, xttsEndpoint.getText().toString());
             Prefs.setXttsSpeaker(this, xttsSpeaker.getText().toString());
-            xtts.setChecked(true);
-            Prefs.setXttsEnabled(this, true);
+            testXtts.setEnabled(false);
             xttsStatus.setText("Проверяем…");
-            xttsClient.diagnose(Prefs.xttsEndpoint(this), Prefs.xttsSpeaker(this), (ok, message) -> {
+            xttsClient.diagnose(Prefs.xttsEndpoint(this), Prefs.xttsSpeaker(this),
+                    (ok, message, audio, contentType) -> {
                 if (destroyed || isFinishing()) return;
-                xttsStatus.setText(message);
-                xttsStatus.setTextColor(getColor(ok ? R.color.accent : R.color.muted));
-                if (ok) Speaker.get(this).speak("Проверка голоса прошла успешно.");
+                if (!ok) {
+                    testXtts.setEnabled(true);
+                    xttsStatus.setText(message);
+                    xttsStatus.setTextColor(getColor(R.color.muted));
+                    return;
+                }
+                xttsStatus.setText(message + ". Проверяем воспроизведение…");
+                Speaker.get(this).playTestAudio(audio, contentType, (playable, playbackMessage) -> {
+                    if (destroyed || isFinishing()) return;
+                    testXtts.setEnabled(true);
+                    xttsStatus.setText(playable
+                            ? "Голос проверен и воспроизведён. XTTS включён."
+                            : playbackMessage);
+                    xttsStatus.setTextColor(getColor(playable ? R.color.accent : R.color.muted));
+                    if (playable) xtts.setChecked(true);
+                });
             });
         });
         RadioGroup ap = findViewById(R.id.autoplay_group);

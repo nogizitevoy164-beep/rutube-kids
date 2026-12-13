@@ -15,6 +15,7 @@ import java.util.Map;
  */
 public class Speaker {
     enum Route { XTTS, WAV, SYSTEM }
+    interface TestPlaybackCallback { void onResult(boolean ok, String message); }
     private static final String TAG = "MultikiSpeaker";
     private static Speaker inst;
     private final Context app;
@@ -128,9 +129,26 @@ public class Speaker {
     }
 
     private void playAudio(byte[] audio, String contentType) {
-        if (audio == null || audio.length < 16) return;
+        playAudio(audio, contentType, null);
+    }
+
+    /** Plays the audio already returned by XTTS diagnostics without another synthesis request. */
+    public void playTestAudio(byte[] audio, String contentType, TestPlaybackCallback callback) {
+        requestSerial++;
+        stopWav();
+        playAudio(audio, contentType, callback);
+    }
+
+    private void playAudio(byte[] audio, String contentType, TestPlaybackCallback callback) {
+        if (audio == null || audio.length < 16) {
+            if (callback != null) callback.onResult(false, "XTTS не вернул аудио для проверки");
+            return;
+        }
         java.io.File dir = new java.io.File(app.getCacheDir(), "xtts");
-        if (!dir.exists() && !dir.mkdirs()) return;
+        if (!dir.exists() && !dir.mkdirs()) {
+            if (callback != null) callback.onResult(false, "Не удалось сохранить аудио XTTS во временный кэш");
+            return;
+        }
         String ext = isWav(audio, contentType) ? ".wav" : ".mp3";
         java.io.File file = new java.io.File(dir, "last_audio" + ext);
         java.io.File other = new java.io.File(dir, "last_audio" + (".wav".equals(ext) ? ".mp3" : ".wav"));
@@ -140,10 +158,26 @@ public class Speaker {
             stopWav();
             player = new MediaPlayer();
             player.setDataSource(file.getAbsolutePath());
-            player.setOnPreparedListener(MediaPlayer::start);
-            player.setOnCompletionListener(mp -> stopWav());
+            player.setOnPreparedListener(mp -> {
+                if (mp != player) return;
+                mp.start();
+                if (callback != null) callback.onResult(true, "XTTS воспроизводит тестовый голос");
+            });
+            player.setOnCompletionListener(mp -> {
+                if (mp == player) stopWav();
+            });
+            player.setOnErrorListener((mp, what, extra) -> {
+                if (mp == player) stopWav();
+                if (callback != null) callback.onResult(false,
+                        "XTTS ответил, но Android не смог воспроизвести полученное аудио");
+                return true;
+            });
             player.prepareAsync();
-        } catch (Exception ignored) { stopWav(); }
+        } catch (Exception e) {
+            stopWav();
+            if (callback != null) callback.onResult(false,
+                    "XTTS ответил, но аудио не удалось подготовить к воспроизведению");
+        }
     }
 
     private static boolean isWav(byte[] audio, String contentType) {

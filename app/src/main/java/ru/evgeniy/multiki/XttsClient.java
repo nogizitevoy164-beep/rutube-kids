@@ -33,7 +33,7 @@ public final class XttsClient {
     }
 
     public interface DiagnosticCallback {
-        void onResult(boolean ok, String message);
+        void onResult(boolean ok, String message, byte[] audio, String contentType);
     }
 
     public interface SpeakersCallback {
@@ -71,7 +71,7 @@ public final class XttsClient {
         try {
             request = requestSpec(endpoint, speaker, "Проверка голоса");
         } catch (Exception e) {
-            main.post(() -> callback.onResult(false, friendlyError(e)));
+            main.post(() -> callback.onResult(false, friendlyError(e), null, null));
             return;
         }
         io.execute(() -> {
@@ -82,10 +82,11 @@ public final class XttsClient {
                 String message = ok
                         ? "XTTS ответил: " + audio.length + " байт аудио"
                         : "XTTS не вернул звук";
-                main.post(() -> callback.onResult(ok, message));
+                main.post(() -> callback.onResult(ok, message, ok ? audio : null,
+                        ok ? response.contentType : null));
             } catch (Exception e) {
                 String message = friendlyError(e);
-                main.post(() -> callback.onResult(false, message));
+                main.post(() -> callback.onResult(false, message, null, null));
             }
         });
     }
