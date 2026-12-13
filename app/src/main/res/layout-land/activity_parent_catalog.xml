@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="horizontal">
+    <ScrollView android:layout_width="280dp" android:layout_height="match_parent" android:background="@color/card" android:elevation="2dp" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+                <ImageButton android:id="@+id/btn_back" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/bg_chip" android:contentDescription="@string/back" android:padding="8dp" android:src="@drawable/ic_back" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="@string/parent_catalog_title" android:textColor="@color/text" android:textSize="17sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/subtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/parent_catalog_subtitle" android:textColor="@color/muted" android:textSize="10sp" />
+                </LinearLayout>
+                <ImageButton android:id="@+id/btn_garden" android:layout_width="36dp" android:layout_height="36dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/garden_open" android:padding="8dp" android:src="@drawable/ic_garden" android:tint="@color/text" android:visibility="gone" />
+                <ImageButton android:id="@+id/btn_settings" android:layout_width="36dp" android:layout_height="36dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/settings" android:padding="9dp" android:src="@drawable/ic_settings" android:tint="@color/text" />
+                <TextView android:id="@+id/btn_ritual" android:layout_width="36dp" android:layout_height="36dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Что сегодня создадим" android:focusable="true" android:gravity="center" android:text="☀" android:textSize="24sp" android:visibility="gone" />
+                <TextView android:id="@+id/btn_creations" android:layout_width="36dp" android:layout_height="36dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Галерея творений" android:focusable="true" android:gravity="center" android:text="🎨" android:textSize="24sp" android:visibility="gone" />
+            </LinearLayout>
+            <EditText android:id="@+id/search" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="7dp" android:background="@drawable/bg_search" android:hint="@string/search_hint" android:imeOptions="actionSearch" android:inputType="text" android:paddingLeft="12dp" android:paddingRight="12dp" android:textColor="@color/text" android:textColorHint="@color/muted" android:textSize="13sp" />
+            <LinearLayout android:id="@+id/access_summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_parent_row" android:orientation="vertical" android:padding="10dp">
+                <TextView android:id="@+id/access_summary_body" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/nunito_bold" android:textColor="@color/text" android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_whitelist_reset" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="6dp" android:backgroundTint="@color/accent_soft" android:minWidth="0dp" android:text="@string/parent_catalog_reset" android:textColor="@color/accent_dark" android:textSize="12sp" android:visibility="gone" app:cornerRadius="12dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:padding="8dp" />
+        <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:padding="18dp" android:textColor="@color/muted" android:textSize="15sp" android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

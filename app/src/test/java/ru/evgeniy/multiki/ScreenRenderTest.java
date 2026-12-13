@@ -98,11 +98,16 @@ public class ScreenRenderTest {
 
     @Test public void renderAllScreens() throws Exception {
         renderHome("01_home");
+        RuntimeEnvironment.setQualifiers("w800dp-h360dp-xhdpi");
+        try { renderHome("01_home_land"); }
+        finally { RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi"); }
         renderFolder("02_show_folder");
+        renderFolderAt("02_show_folder_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderGarden(true, "03_garden");
         renderGardenAt(true, "03_garden_phone", 720, 1600, "w360dp-h800dp-xhdpi");
         renderGardenAt(true, "03_garden_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderCreations("08_empty_creations");
+        renderCreationsAt("08_empty_creations_land", 1600, 720, "w800dp-h360dp-xhdpi");
         copy("08_empty_creations", "04_creations");
         renderPianoRoom("16_music_notes_phone", false, 720, 1600, "w360dp-h800dp-xhdpi");
         renderPianoRoom("17_music_sounds_phone", true, 720, 1600, "w360dp-h800dp-xhdpi");
@@ -110,14 +115,19 @@ public class ScreenRenderTest {
         renderPlayerNext("05_player_overlay");
         renderHlsPanel("15_hls_panel");
         renderParent("06_parent");
+        renderParentAt("06_parent_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderGarden(false, "07_empty_garden");
         renderGardenAt(false, "07_empty_garden_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderOffline("09_offline");
         renderAllShows("11_all_shows");
         renderAllShowsAt("11_all_shows_phone", 720, 1600, "w360dp-h800dp-xhdpi");
+        renderAllShowsAt("11_all_shows_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderParentCatalog("19_parent_catalog");
+        renderParentCatalogAt("19_parent_catalog_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderFreeCatalog("20_free_catalog_phone", 720, 1600, "w360dp-h800dp-xhdpi");
+        renderFreeCatalog("20_free_catalog_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderSettings("21_settings_phone", 720, 1600, "w360dp-h800dp-xhdpi");
+        renderSettings("21_settings_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderSessionEnd("12_session_end");
         renderDistance("13_distance");
         renderPlayerEnd("14_player_end");
@@ -207,6 +217,32 @@ public class ScreenRenderTest {
         snap(name);
     }
 
+    private void renderFolderAt(String name, int w, int h, String qualifiers) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        try {
+            Host.themeRes = R.style.Theme_Multiki;
+            Host.binder = a -> {
+                a.setContentView(R.layout.activity_episodes);
+                TextView title = a.findViewById(R.id.title);
+                if (title != null) title.setText("Ми-ми-мишки");
+                View cont = a.findViewById(R.id.continue_hero);
+                if (cont != null) cont.setVisibility(View.VISIBLE);
+                RecyclerView chips = a.findViewById(R.id.chips);
+                chips.setVisibility(View.VISIBLE);
+                chips.setLayoutManager(new LinearLayoutManager(a, LinearLayoutManager.HORIZONTAL, false));
+                chips.setAdapter(new SeasonAdapter(5, 4));
+                RecyclerView grid = a.findViewById(R.id.grid);
+                grid.setLayoutManager(new GridLayoutManager(a, 3));
+                grid.setAdapter(new EpisodeAdapter());
+                View next = a.findViewById(R.id.btn_next);
+                if (next != null) next.setVisibility(View.VISIBLE);
+            };
+            snap(name, w, h);
+        } finally {
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+        }
+    }
+
     private void renderGarden(boolean fill, String name) throws Exception {
         renderGardenAt(fill, name, W, H, "w411dp-h914dp-xxhdpi");
     }
@@ -265,6 +301,22 @@ public class ScreenRenderTest {
         snap(name);
     }
 
+    private void renderCreationsAt(String name, int w, int h, String qualifiers) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        try {
+            Host.themeRes = R.style.Theme_Multiki;
+            Host.binder = a -> {
+                a.setContentView(R.layout.activity_creations);
+                ChildChrome.bind(a, ChildChrome.CREATE);
+                View empty = a.findViewById(R.id.empty);
+                if (empty != null) empty.setVisibility(View.VISIBLE);
+            };
+            snap(name, w, h);
+        } finally {
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+        }
+    }
+
     private void renderPianoRoom(String name, boolean childSounds, int w, int h,
                                  String qualifiers) throws Exception {
         RuntimeEnvironment.setQualifiers(qualifiers);
@@ -284,6 +336,18 @@ public class ScreenRenderTest {
         ParentHubActivity a = Robolectric.buildActivity(ParentHubActivity.class).setup().get();
         save(a, name);
         a.finish();
+    }
+
+    private void renderParentAt(String name, int w, int h, String qualifiers) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        try {
+            Host.themeRes = R.style.Theme_Multiki_Parent;
+            ParentHubActivity activity = Robolectric.buildActivity(ParentHubActivity.class).setup().get();
+            save(activity, name, w, h);
+            activity.finish();
+        } finally {
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+        }
     }
 
     private void renderPlayerNext(String name) throws Exception {
@@ -382,6 +446,18 @@ public class ScreenRenderTest {
                 .setup().get();
         save(activity, name);
         activity.finish();
+    }
+
+    private void renderParentCatalogAt(String name, int w, int h, String qualifiers) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        try {
+            Host.themeRes = R.style.Theme_Multiki_Parent;
+            ParentCatalogActivity activity = Robolectric.buildActivity(ParentCatalogActivity.class).setup().get();
+            save(activity, name, w, h);
+            activity.finish();
+        } finally {
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+        }
     }
 
     private void renderFreeCatalog(String name, int w, int h, String qualifiers) throws Exception {

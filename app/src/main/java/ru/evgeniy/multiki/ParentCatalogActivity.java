@@ -431,7 +431,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
                 if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(h.poster, e.thumbnail);
                 else {
                     h.poster.setScaleType(ImageView.ScaleType.CENTER);
-                    h.poster.setImageResource(R.drawable.ic_local);
+                    h.poster.setImageResource(R.drawable.ic_video_placeholder);
                 }
                 int p = Prefs.progressPercent(ParentCatalogActivity.this, e.id);
                 h.progress.setVisibility(p > 0 ? View.VISIBLE : View.GONE);
@@ -445,7 +445,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
             h.accessStatus.setVisibility(View.GONE);
             if ("local".equals(s.type) || "free".equals(s.type) || "garden".equals(s.type) || "collection".equals(s.type)) {
                 h.poster.setScaleType(ImageView.ScaleType.CENTER);
-                int ic = R.drawable.ic_local;
+                int ic = R.drawable.ic_video_placeholder;
                 if ("free".equals(s.type)) ic = R.drawable.ic_download;
                 if ("garden".equals(s.type)) ic = R.drawable.ic_garden;
                 if ("collection".equals(s.type)) ic = R.drawable.ic_garden;

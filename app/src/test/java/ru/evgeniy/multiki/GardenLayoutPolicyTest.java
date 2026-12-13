@@ -23,7 +23,7 @@ public class GardenLayoutPolicyTest {
 
     @Test public void storyPromptStaysVisibleInPortraitAndHidesInLandscape() {
         assertTrue(GardenActivity.LayoutPolicy.storyVisible(1));
-        assertFalse(GardenActivity.LayoutPolicy.storyVisible(2));
+        assertTrue(GardenActivity.LayoutPolicy.storyVisible(2));
     }
 
     @Test public void emptyStateUsesCompactInsetsOnShortScreens() {

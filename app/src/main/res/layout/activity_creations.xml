@@ -66,6 +66,11 @@
         android:textColor="@color/text"
         android:textSize="16sp"
         app:cornerRadius="18dp"
+        app:icon="@drawable/ic_piano"
+        app:iconGravity="textStart"
+        app:iconPadding="8dp"
+        app:iconSize="22dp"
+        app:iconTint="@null"
         app:strokeColor="@color/line"
         app:strokeWidth="1dp" />
 
@@ -92,15 +97,13 @@
             android:paddingRight="24dp"
             android:visibility="gone">
 
-            <TextView
-                style="@style/Multiki.Symbol"
+            <ImageView
                 android:layout_width="112dp"
                 android:layout_height="112dp"
                 android:background="@drawable/bg_empty_blob_purple"
-                android:gravity="center"
-                android:text="@string/sym_camera"
-                android:textColor="@color/make"
-                android:textSize="52sp" />
+                android:contentDescription="@null"
+                android:padding="34dp"
+                android:src="@drawable/ic_camera" />
 
             <TextView
                 style="@style/Multiki.Title"

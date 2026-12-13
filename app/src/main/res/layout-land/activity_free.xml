@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="horizontal">
+    <ScrollView android:layout_width="280dp" android:layout_height="match_parent" android:background="@color/card" android:elevation="2dp" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="12dp" android:paddingTop="8dp" android:paddingRight="12dp" android:paddingBottom="8dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:gravity="center_vertical">
+                <ImageButton android:id="@+id/btn_back" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/bg_chip" android:contentDescription="@string/back" android:padding="8dp" android:src="@drawable/ic_back" />
+                <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="@string/free_landscape_title" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" />
+            </LinearLayout>
+            <TextView android:id="@+id/intro" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:maxLines="4" android:textColor="@color/text" android:textSize="12sp" />
+            <TextView android:id="@+id/honesty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:maxLines="2" android:textColor="@color/muted" android:textSize="12sp" android:clickable="true" android:focusable="true" />
+            <EditText android:id="@+id/free_search" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="6dp" android:background="@drawable/bg_round_white" android:hint="Найти свободный мультфильм" android:inputType="text" android:maxLines="1" android:paddingLeft="12dp" android:paddingRight="12dp" android:textColor="@color/text" android:textColorHint="@color/muted" android:textSize="13sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Источник" android:textColor="@color/muted" android:textSize="11sp" />
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/source_group" android:layout_width="wrap_content" android:layout_height="wrap_content" app:singleSelection="true" app:selectionRequired="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/source_all" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="54dp" android:layout_height="38dp" android:minWidth="0dp" android:paddingLeft="5dp" android:paddingRight="5dp" android:singleLine="true" android:text="Все" android:textSize="11sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/source_archive" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="62dp" android:layout_height="38dp" android:minWidth="0dp" android:paddingLeft="5dp" android:paddingRight="5dp" android:singleLine="true" android:text="Архив" android:textSize="11sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/source_commons" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="88dp" android:layout_height="38dp" android:minWidth="0dp" android:paddingLeft="5dp" android:paddingRight="5dp" android:singleLine="true" android:text="Викимедиа" android:textSize="11sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/source_blender" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="68dp" android:layout_height="38dp" android:minWidth="0dp" android:paddingLeft="5dp" android:paddingRight="5dp" android:singleLine="true" android:text="Blender" android:textSize="11sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </HorizontalScrollView>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Формат" android:textColor="@color/muted" android:textSize="11sp" />
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/format_group" android:layout_width="wrap_content" android:layout_height="wrap_content" app:singleSelection="true" app:selectionRequired="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/format_all" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="50dp" android:layout_height="38dp" android:minWidth="0dp" android:paddingLeft="3dp" android:paddingRight="3dp" android:singleLine="true" android:text="Все" android:textSize="10sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/format_short" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="78dp" android:layout_height="38dp" android:minWidth="0dp" android:paddingLeft="3dp" android:paddingRight="3dp" android:singleLine="true" android:text="Короткие" android:textSize="10sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/format_classic" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="78dp" android:layout_height="38dp" android:minWidth="0dp" android:paddingLeft="3dp" android:paddingRight="3dp" android:singleLine="true" android:text="Классика" android:textSize="10sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/format_silent" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="78dp" android:layout_height="38dp" android:minWidth="0dp" android:paddingLeft="3dp" android:paddingRight="3dp" android:singleLine="true" android:text="Без слов" android:textSize="10sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </HorizontalScrollView>
+        </LinearLayout>
+    </ScrollView>
+    <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:padding="8dp" />
+        <LinearLayout android:id="@+id/empty_sources" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:padding="16dp" android:visibility="gone">
+            <ImageView android:layout_width="64dp" android:layout_height="64dp" android:contentDescription="@null" android:src="@drawable/ic_video_placeholder" />
+            <TextView android:id="@+id/empty_message" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="Для выбранного возраста и фильтров ничего не найдено" android:textColor="@color/text" android:textSize="15sp" android:textStyle="bold" />
+            <Button android:id="@+id/btn_show_all_sources" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginTop="8dp" android:minWidth="0dp" android:text="Сбросить фильтры" android:textSize="13sp" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

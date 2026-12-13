@@ -536,7 +536,13 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     private void updateMuteButton() {
         Button button = findViewById(R.id.btn_mute);
-        if (button != null) button.setText(muted ? "🔇" : "🔊");
+        if (button != null) {
+            button.setText("");
+            button.setGravity(android.view.Gravity.CENTER);
+            button.setCompoundDrawablesWithIntrinsicBounds(null,
+                    getDrawable(muted ? R.drawable.ic_volume_off : R.drawable.ic_volume_on), null, null);
+            button.setContentDescription(getString(muted ? R.string.unmute_action : R.string.mute_action));
+        }
     }
 
     private void applyPlayOptions(JSONObject data) {
@@ -789,7 +795,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             ImageView thumb = row.findViewById(R.id.thumb);
             name.setText(e.title);
             if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(thumb, e.thumbnail);
-            else thumb.setImageResource(R.drawable.ic_local);
+            else thumb.setImageResource(R.drawable.ic_video_placeholder);
             row.setOnClickListener(v -> playRecommended(e));
             recsBox.addView(row);
         }

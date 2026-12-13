@@ -114,7 +114,10 @@ public class EpisodesActivity extends AppCompatActivity {
         chipsAdapter = new ChipAdapter();
         chipsView.setAdapter(chipsAdapter);
         grid = findViewById(R.id.grid);
-        int cols = EpisodeGridPolicy.columns(getResources().getConfiguration().screenWidthDp);
+        int availableWidth = getResources().getConfiguration().screenWidthDp;
+        if (getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+            availableWidth -= 250;
+        int cols = EpisodeGridPolicy.columns(availableWidth);
         GridLayoutManager lm = new GridLayoutManager(this, cols);
         grid.setLayoutManager(lm);
         // The first page may arrive after cached episodes. Keep the current row

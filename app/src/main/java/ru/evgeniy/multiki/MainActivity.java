@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -61,9 +62,12 @@ public class MainActivity extends AppCompatActivity {
         View retry = findViewById(R.id.btn_offline_retry);
         if (retry != null) retry.setOnClickListener(v -> { TapFeedback.bounce(v); showOffline(!Connectivity.online(this)); refresh(); });
         RecyclerView grid = findViewById(R.id.tiles);
-        GridLayoutManager glm = new GridLayoutManager(this, 2);
+        int screenWidthDp = getResources().getConfiguration().screenWidthDp;
+        int spans = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                ? Math.max(2, Math.min(3, (screenWidthDp - 240) / 220)) : 2;
+        GridLayoutManager glm = new GridLayoutManager(this, spans);
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-            @Override public int getSpanSize(int position) { return position < 2 ? 2 : 1; }
+            @Override public int getSpanSize(int position) { return position < 2 ? spans : 1; }
         });
         grid.setLayoutManager(glm);
         // Каталог обновляется только при реальном изменении данных. Если
@@ -374,7 +378,7 @@ public class MainActivity extends AppCompatActivity {
                 String posterKey = posterUrl == null ? "" : posterUrl;
                 if (!posterKey.equals(poster.getTag())) {
                     poster.setTag(posterKey);
-                    if (posterKey.isEmpty()) poster.setImageResource(R.drawable.ic_local);
+                    if (posterKey.isEmpty()) poster.setImageResource(R.drawable.ic_video_placeholder);
                     else ImageLoader.get().load(poster, posterKey);
                 }
                 String desc = hero != null ? getString(R.string.play_now) + ". " + displayTitle(hero) : getString(R.string.play_now);
@@ -404,7 +408,7 @@ public class MainActivity extends AppCompatActivity {
             String posterUrl = s.poster == null || s.poster.isEmpty() ? "" : s.poster;
             if (!posterUrl.equals(poster.getTag())) {
                 poster.setTag(posterUrl);
-                if (posterUrl.isEmpty()) poster.setImageResource(R.drawable.ic_local);
+                if (posterUrl.isEmpty()) poster.setImageResource(R.drawable.ic_video_placeholder);
                 else ImageLoader.get().load(poster, posterUrl);
             }
             pressable(v, () -> { Chime.play(); onTile(s); });

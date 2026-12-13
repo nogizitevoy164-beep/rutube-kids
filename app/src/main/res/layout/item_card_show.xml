@@ -34,7 +34,7 @@
                 android:background="@drawable/bg_chip"
                 android:contentDescription="@string/favorite"
                 android:padding="12dp"
-                android:src="@drawable/ic_garden"
+                android:src="@drawable/ic_favorite"
                 android:tint="@color/accent_dark" />
 
             <ImageButton

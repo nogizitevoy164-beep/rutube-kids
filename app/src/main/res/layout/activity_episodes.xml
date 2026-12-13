@@ -14,11 +14,14 @@
         android:paddingRight="16dp"
         android:paddingBottom="4dp">
 
-        <TextView
+        <ImageButton
             android:id="@+id/btn_back"
-            style="@style/Multiki.IconBtn"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_icon_btn"
             android:contentDescription="@string/back"
-            android:text="@string/sym_back" />
+            android:padding="9dp"
+            android:src="@drawable/ic_back" />
 
         <TextView
             android:id="@+id/title"

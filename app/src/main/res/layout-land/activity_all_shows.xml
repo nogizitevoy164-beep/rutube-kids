@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="horizontal">
+
+    <ScrollView
+        android:layout_width="250dp"
+        android:layout_height="match_parent"
+        android:background="@color/card"
+        android:clipToPadding="false"
+        android:elevation="2dp"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="12dp"
+            android:paddingTop="8dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="10dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:gravity="center_vertical">
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_chip"
+                    android:contentDescription="@string/back"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_back" />
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/nunito_extrabold"
+                    android:maxLines="1"
+                    android:text="@string/more_shows"
+                    android:textColor="@color/text"
+                    android:textSize="19sp" />
+            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="3dp"
+                android:paddingBottom="6dp"
+                android:fontFamily="@font/nunito_semibold"
+                android:text="@string/more_shows_hint"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+                <EditText
+                    android:id="@+id/search_shows"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:hint="Найти мультик"
+                    android:inputType="text"
+                    android:paddingLeft="10dp"
+                    android:paddingRight="6dp"
+                    android:singleLine="true"
+                    android:textSize="14sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sort_shows"
+                    android:layout_width="54dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="5dp"
+                    android:minWidth="0dp"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:singleLine="true"
+                    android:text="А–Я"
+                    android:textSize="11sp" />
+            </LinearLayout>
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:scrollbars="none">
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/category_group"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="true"
+                    app:selectionRequired="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_all" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="44dp" android:layout_height="40dp" android:insetLeft="0dp" android:insetRight="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="Все" android:textSize="10sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_toddlers" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="44dp" android:layout_height="40dp" android:insetLeft="0dp" android:insetRight="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="0–2" android:textSize="10sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_preschool" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="44dp" android:layout_height="40dp" android:insetLeft="0dp" android:insetRight="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="3–4" android:textSize="10sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_kids" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="44dp" android:layout_height="40dp" android:insetLeft="0dp" android:insetRight="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="5–6" android:textSize="10sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_family" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="50dp" android:layout_height="40dp" android:insetLeft="0dp" android:insetRight="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="7–12" android:textSize="10sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </HorizontalScrollView>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/quick_favorites"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="6dp"
+                android:minWidth="0dp"
+                android:text="Любимые"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                app:icon="@drawable/ic_favorite"
+                app:iconGravity="textStart"
+                app:iconSize="18dp"
+                app:iconTint="@color/accent" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/quick_continue"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="4dp"
+                android:minWidth="0dp"
+                android:text="Продолжить"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                app:icon="@drawable/ic_play"
+                app:iconGravity="textStart"
+                app:iconSize="18dp"
+                app:iconTint="@color/accent" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/open_legal_movies"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:minWidth="0dp"
+                android:text="@string/official_movies_button"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/open_free_movies"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="4dp"
+                android:minWidth="0dp"
+                android:text="@string/free_movies_child"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/grid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:padding="8dp" />
+        <LinearLayout
+            android:id="@+id/empty_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp" android:contentDescription="@null" android:src="@drawable/ic_video_placeholder" />
+            <TextView android:id="@+id/empty_state_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="@string/all_shows_empty_default" android:textColor="@color/muted" android:textSize="15sp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/empty_reset" android:layout_width="wrap_content" android:layout_height="42dp" android:layout_marginTop="8dp" android:minWidth="0dp" android:text="Показать всё" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

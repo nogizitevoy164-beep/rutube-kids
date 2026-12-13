@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.content.res.Configuration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -44,7 +45,10 @@ public class LocalVideosActivity extends AppCompatActivity {
         findViewById(R.id.btn_pick_folder).setOnClickListener(v ->
                 ParentGate.ask(this, () -> pickTree.launch(null)));
         RecyclerView grid = findViewById(R.id.grid);
-        grid.setLayoutManager(new GridLayoutManager(this, 2));
+        int width = getResources().getConfiguration().screenWidthDp;
+        int columns = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                ? Math.max(2, Math.min(4, width / 220)) : 2;
+        grid.setLayoutManager(new GridLayoutManager(this, columns));
         adapter = new Adapter();
         grid.setAdapter(adapter);
         maybeAskPermission();
@@ -101,7 +105,7 @@ public class LocalVideosActivity extends AppCompatActivity {
             Episode e = items.get(position);
             h.name.setText(e.title);
             h.thumb.setScaleType(ImageView.ScaleType.CENTER);
-            h.thumb.setImageResource(R.drawable.ic_local);
+            h.thumb.setImageResource(R.drawable.ic_video_placeholder);
             h.itemView.setOnClickListener(v -> {
                 if (WatchTimer.get(LocalVideosActivity.this).isExpired()) {
                     ParentGate.ask(LocalVideosActivity.this, () -> {

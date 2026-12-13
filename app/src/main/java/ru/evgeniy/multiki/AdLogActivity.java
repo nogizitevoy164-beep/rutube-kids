@@ -136,7 +136,7 @@ public class AdLogActivity extends AppCompatActivity {
         row.setBackgroundResource(R.drawable.bg_parent_row);
         ImageView preview = new ImageView(this);
         preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        preview.setImageResource(R.drawable.ic_local);
+        preview.setImageResource(R.drawable.ic_video_placeholder);
         row.addView(preview, new LinearLayout.LayoutParams(dp(82), dp(54)));
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
@@ -153,7 +153,7 @@ public class AdLogActivity extends AppCompatActivity {
         row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
         if (i.mediaUrl != null && !i.mediaUrl.trim().isEmpty()
                 && i.mediaType != null && i.mediaType.toLowerCase().startsWith("image")) {
-            Glide.with(this).load(i.mediaUrl).placeholder(R.drawable.ic_local).error(R.drawable.ic_local).into(preview);
+            Glide.with(this).load(i.mediaUrl).placeholder(R.drawable.ic_video_placeholder).error(R.drawable.ic_video_placeholder).into(preview);
         }
         row.setOnClickListener(v -> details(i));
         list.addView(row);

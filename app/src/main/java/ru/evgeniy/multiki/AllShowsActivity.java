@@ -2,6 +2,7 @@ package ru.evgeniy.multiki;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.content.res.Configuration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -60,7 +61,11 @@ public class AllShowsActivity extends AppCompatActivity {
         View back = findViewById(R.id.btn_back);
         if (back != null) back.setOnClickListener(v -> { TapFeedback.bounce(v); finish(); });
         RecyclerView grid = findViewById(R.id.grid);
-        grid.setLayoutManager(new GridLayoutManager(this, 2));
+        int contentWidth = getResources().getConfiguration().screenWidthDp;
+        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE)
+            contentWidth -= 250;
+        int columns = Math.max(2, Math.min(5, contentWidth / 190));
+        grid.setLayoutManager(new GridLayoutManager(this, columns));
         // Поиск, фильтры и сортировка меняют набор карточек целиком. Анимация
         // RecyclerView в этот момент сдвигает плитки и выглядит как скачок.
         grid.setItemAnimator(null);
@@ -267,7 +272,7 @@ public class AllShowsActivity extends AppCompatActivity {
                 poster.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 ImageLoader.get().load(poster, s.poster);
             } else {
-                poster.setImageResource(R.drawable.ic_local);
+                poster.setImageResource(R.drawable.ic_video_placeholder);
             }
             ProgressBar progress = h.itemView.findViewById(R.id.progress);
             int pct = progressByShow.containsKey(s.id) ? progressByShow.get(s.id) : 0;

@@ -12,15 +12,14 @@
     android:paddingRight="14dp"
     android:paddingBottom="8dp">
 
-    <TextView
+    <ImageView
         android:id="@+id/icon"
-        style="@style/Multiki.Symbol"
         android:layout_width="42dp"
         android:layout_height="42dp"
         android:background="@drawable/bg_parent_icon"
-        android:gravity="center"
-        android:textColor="@color/parent_accent"
-        android:textSize="21sp" />
+        android:contentDescription="@null"
+        android:padding="10dp"
+        android:scaleType="centerInside" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -53,14 +52,12 @@
         android:minHeight="42dp"
         android:visibility="gone" />
 
-    <TextView
+    <ImageView
         android:id="@+id/row_chevron"
-        style="@style/Multiki.Symbol"
         android:layout_width="32dp"
         android:layout_height="32dp"
-        android:gravity="center"
-        android:text="@string/sym_chevron"
-        android:textColor="@color/muted"
-        android:textSize="24sp"
+        android:contentDescription="@null"
+        android:padding="8dp"
+        android:src="@drawable/ic_chevron_right"
         android:visibility="gone" />
 </LinearLayout>

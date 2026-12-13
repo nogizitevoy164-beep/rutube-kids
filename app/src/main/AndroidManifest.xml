@@ -29,7 +29,6 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -41,12 +40,12 @@
             android:name=".EpisodesActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="unspecified" />
         <activity
             android:name=".LocalVideosActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="unspecified" />
         <activity
             android:name=".PlayerActivity"
             android:exported="false"
@@ -63,42 +62,41 @@
             android:name=".FreeCatalogActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="unspecified" />
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="unspecified" />
         <activity
             android:name=".GardenActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
-            android:configChanges="orientation|screenSize"
             android:screenOrientation="unspecified" />
         <activity
             android:name=".EyeBreakActivity"
             android:exported="false"
-            android:screenOrientation="portrait"
+            android:screenOrientation="unspecified"
             android:theme="@style/Theme.Multiki.Player" />
         <activity
             android:name=".CareActivity"
             android:exported="false"
-            android:screenOrientation="portrait"
+            android:screenOrientation="unspecified"
             android:theme="@style/Theme.Multiki.Player" />
         <activity
             android:name=".CollectionsActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
-            android:screenOrientation="portrait" />
-        <activity android:name=".CreationsActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" />
-        <activity android:name=".PianoActivity" android:exported="false" android:parentActivityName=".CreationsActivity" android:screenOrientation="portrait" />
-        <activity android:name=".MoveBreakActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Player" />
-        <activity android:name=".AllShowsActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" />
-        <activity android:name=".SessionEndActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" />
-        <activity android:name=".DistanceSettingsActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />
-        <activity android:name=".ParentHubActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />
-        <activity android:name=".AdLogActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />
-        <activity android:name=".ParentCatalogActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="portrait" android:theme="@style/Theme.Multiki.Parent" />
+            android:screenOrientation="unspecified" />
+        <activity android:name=".CreationsActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="unspecified" />
+        <activity android:name=".PianoActivity" android:exported="false" android:parentActivityName=".CreationsActivity" android:screenOrientation="unspecified" />
+        <activity android:name=".MoveBreakActivity" android:exported="false" android:screenOrientation="unspecified" android:theme="@style/Theme.Multiki.Player" />
+        <activity android:name=".AllShowsActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="unspecified" />
+        <activity android:name=".SessionEndActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="unspecified" />
+        <activity android:name=".DistanceSettingsActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="unspecified" android:theme="@style/Theme.Multiki.Parent" />
+        <activity android:name=".ParentHubActivity" android:exported="false" android:parentActivityName=".MainActivity" android:screenOrientation="unspecified" android:theme="@style/Theme.Multiki.Parent" />
+        <activity android:name=".AdLogActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="unspecified" android:theme="@style/Theme.Multiki.Parent" />
+        <activity android:name=".ParentCatalogActivity" android:exported="false" android:parentActivityName=".ParentHubActivity" android:screenOrientation="unspecified" android:theme="@style/Theme.Multiki.Parent" />
         <!-- Только для проверки сада: шлёт лишь adb shell (нужно DUMP), данные в отдельном профиле. -->
         <receiver
             android:name=".DebugSeedReceiver"

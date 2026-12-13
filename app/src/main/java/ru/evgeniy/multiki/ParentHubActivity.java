@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -131,7 +132,7 @@ public class ParentHubActivity extends AppCompatActivity {
 
     private View inflateRow(LinearLayout rows, int icon, int title, int sub, boolean sw, boolean chev) {
         View row = LayoutInflater.from(this).inflate(R.layout.item_parent_row, rows, false);
-        ((TextView) row.findViewById(R.id.icon)).setText(icon);
+        ((ImageView) row.findViewById(R.id.icon)).setImageResource(parentIcon(icon));
         ((TextView) row.findViewById(R.id.row_title)).setText(title);
         ((TextView) row.findViewById(R.id.row_sub)).setText(sub);
         row.findViewById(R.id.row_switch).setVisibility(sw ? View.VISIBLE : View.GONE);
@@ -142,7 +143,7 @@ public class ParentHubActivity extends AppCompatActivity {
 
     private View addChevron(LinearLayout rows, int icon, int title, String sub, View.OnClickListener go) {
         View row = LayoutInflater.from(this).inflate(R.layout.item_parent_row, rows, false);
-        ((TextView) row.findViewById(R.id.icon)).setText(icon);
+        ((ImageView) row.findViewById(R.id.icon)).setImageResource(parentIcon(icon));
         ((TextView) row.findViewById(R.id.row_title)).setText(title);
         ((TextView) row.findViewById(R.id.row_sub)).setText(sub);
         row.findViewById(R.id.row_switch).setVisibility(View.GONE);
@@ -150,6 +151,15 @@ public class ParentHubActivity extends AppCompatActivity {
         row.setOnClickListener(v -> { TapFeedback.bounce(v); go.onClick(v); });
         rows.addView(row);
         return row;
+    }
+
+    private int parentIcon(int symbol) {
+        if (symbol == R.string.sym_timer) return R.drawable.ic_timer;
+        if (symbol == R.string.sym_night) return R.drawable.ic_moon;
+        if (symbol == R.string.sym_extension) return R.drawable.ic_puzzle;
+        if (symbol == R.string.sym_eye) return R.drawable.ic_eye;
+        if (symbol == R.string.sym_list) return R.drawable.ic_list;
+        return R.drawable.ic_info;
     }
 
     private void pickTimer() {

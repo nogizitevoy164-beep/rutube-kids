@@ -3,6 +3,7 @@ package ru.evgeniy.multiki;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.content.res.Configuration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -42,7 +43,9 @@ public class CreationsActivity extends AppCompatActivity {
         });
         grid = findViewById(R.id.grid);
         empty = findViewById(R.id.empty);
-        int cols = Device.isTabletOrTv(this) ? 3 : 2;
+        boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int contentWidth = getResources().getConfiguration().screenWidthDp - (landscape ? 220 : 0);
+        int cols = landscape ? Math.max(2, Math.min(5, contentWidth / 170)) : (Device.isTabletOrTv(this) ? 3 : 2);
         grid.setLayoutManager(new GridLayoutManager(this, cols));
         grid.setItemAnimator(null);
         grid.setAdapter(new A());
@@ -85,7 +88,8 @@ public class CreationsActivity extends AppCompatActivity {
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int t) {
             float d = getResources().getDisplayMetrics().density;
             ImageView iv = new ImageView(parent.getContext());
-            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(-1, (int) (180 * d));
+            int height = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 124 : 180;
+            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(-1, (int) (height * d));
             int m = (int) (6 * d);
             lp.setMargins(m, m, m, m);
             iv.setLayoutParams(lp);
@@ -101,8 +105,8 @@ public class CreationsActivity extends AppCompatActivity {
             // Child drawings may be portrait, landscape or square. Keep the
             // whole image visible and make a failed decode obvious and stable.
             Glide.with(iv).load(f).override(480).fitCenter()
-                    .placeholder(R.drawable.ic_local)
-                    .error(R.drawable.ic_local)
+                    .placeholder(R.drawable.ic_video_placeholder)
+                    .error(R.drawable.ic_video_placeholder)
                     .dontAnimate()
                     .into(iv);
             iv.setOnLongClickListener(v -> { askDelete(f); return true; });

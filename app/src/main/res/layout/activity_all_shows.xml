@@ -162,10 +162,14 @@
             android:layout_height="42dp"
             android:layout_weight="1"
             android:minWidth="0dp"
-            android:text="♥ Любимые"
+            android:text="Любимые"
             android:textAllCaps="false"
             android:maxLines="2"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            app:icon="@drawable/ic_favorite"
+            app:iconGravity="textStart"
+            app:iconSize="18dp"
+            app:iconTint="@color/accent" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/quick_continue"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -174,10 +178,14 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:minWidth="0dp"
-            android:text="▶ Продолжить"
+            android:text="Продолжить"
             android:textAllCaps="false"
             android:maxLines="2"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            app:icon="@drawable/ic_play"
+            app:iconGravity="textStart"
+            app:iconSize="18dp"
+            app:iconTint="@color/accent" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
@@ -232,7 +240,7 @@
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_local" />
+                android:src="@drawable/ic_video_placeholder" />
 
             <TextView
                 android:id="@+id/empty_state_text"

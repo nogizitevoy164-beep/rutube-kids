@@ -48,6 +48,7 @@
     <string name="row_shows">Сериалы</string>
     <string name="search_results">Нашли</string>
     <string name="free_legal">Свободные мультфильмы</string>
+    <string name="free_landscape_title">Бесплатные мультфильмы</string>
     <string name="free_movies_child">Бесплатные легальные фильмы</string>
     <string name="download">Скачать</string>
     <string name="watch">Смотреть</string>
@@ -215,7 +216,9 @@
     <string name="garden_remove">Убрать из коллекции</string>
     <string name="creations_empty_title">Пока нет фото</string>
     <string name="creations_empty_text">Собери поделку и нажми большую кнопку</string>
-    <string name="piano_open">🎹 Играть и слушать звуки</string>
+    <string name="piano_open">Играть и слушать звуки</string>
+    <string name="mute_action">Выключить звук</string>
+    <string name="unmute_action">Включить звук</string>
     <string name="piano_title">Музыкальная комната</string>
     <string name="piano_intro_title">Нажимай и сочиняй</string>
     <string name="piano_intro_text">Записи животных и музыкальные эффекты уже в приложении — микрофон и интернет не нужны. Ноты можно играть пальцами или клавишами A–S–D–F–G–H–J–K.</string>
@@ -258,7 +261,7 @@
     <string name="no_continue_episode">Нет серии с сохранённым прогрессом для продолжения.</string>
     <string name="like">Нравится</string>
     <string name="end_next_short">Дальше</string>
-    <string name="dislike">Нет</string>
+    <string name="dislike">Не нравится</string>
     <string name="session_warn">Скоро закончим смотреть. Досмотрим эту серию, и потом пойдём играть.</string>
     <string name="session_last">Это последняя серия на сейчас.</string>
     <string name="session_end_title">Ты внимательно смотрел</string>

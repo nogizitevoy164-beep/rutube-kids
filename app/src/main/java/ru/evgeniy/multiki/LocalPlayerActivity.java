@@ -383,7 +383,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             ImageView thumb = row.findViewById(R.id.thumb);
             name.setText(e.title);
             if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(thumb, e.thumbnail);
-            else thumb.setImageResource(R.drawable.ic_local);
+            else thumb.setImageResource(R.drawable.ic_video_placeholder);
             row.setOnClickListener(v -> playRecommended(e));
             recsBox.addView(row);
         }

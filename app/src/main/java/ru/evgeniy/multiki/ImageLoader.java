@@ -34,7 +34,7 @@ public final class ImageLoader {
         if (view == null) return;
         if (url == null || url.isEmpty()) {
             Glide.with(view).clear(view);
-            view.setImageResource(R.drawable.ic_local);
+            view.setImageResource(R.drawable.ic_video_placeholder);
             return;
         }
 
@@ -43,8 +43,8 @@ public final class ImageLoader {
                 .override(size)
                 .format(DecodeFormat.PREFER_RGB_565)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .placeholder(R.drawable.ic_local)
-                .error(R.drawable.ic_local)
+                .placeholder(R.drawable.ic_video_placeholder)
+                .error(R.drawable.ic_video_placeholder)
                 .dontAnimate()
                 .into(view);
     }

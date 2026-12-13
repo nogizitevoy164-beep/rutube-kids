@@ -56,7 +56,7 @@ public class GardenActivity extends AppCompatActivity {
         }
 
         static boolean storyVisible(int orientation) {
-            return orientation != Configuration.ORIENTATION_LANDSCAPE;
+            return true;
         }
 
         /**
@@ -151,12 +151,12 @@ public class GardenActivity extends AppCompatActivity {
         int widthDp = configuration.screenWidthDp;
 
         TextView summary = activity.findViewById(R.id.garden_summary);
-        if (summary != null) summary.setVisibility(landscape ? View.GONE : View.VISIBLE);
+        if (summary != null) summary.setVisibility(View.VISIBLE);
         View story = activity.findViewById(R.id.story_card);
         if (story != null) story.setVisibility(LayoutPolicy.storyVisible(configuration.orientation)
                 ? View.VISIBLE : View.GONE);
         View section = activity.findViewById(R.id.garden_section_title);
-        if (section != null) section.setVisibility(landscape ? View.GONE : View.VISIBLE);
+        if (section != null) section.setVisibility(View.VISIBLE);
 
         View add = activity.findViewById(R.id.btn_add);
         if (add != null) {
@@ -200,8 +200,9 @@ public class GardenActivity extends AppCompatActivity {
                 ((TextView) group.getChildAt(2)).setTextSize(landscape ? 12 : 14);
         }
         if (landscape) {
+            int contentWidth = Math.max(0, widthDp - 250);
             list.setLayoutManager(new GridLayoutManager(activity,
-                    LayoutPolicy.columns(widthDp, configuration.orientation)));
+                    LayoutPolicy.columns(contentWidth, configuration.orientation)));
         } else {
             list.setLayoutManager(new LinearLayoutManager(activity));
         }
@@ -467,7 +468,7 @@ public class GardenActivity extends AppCompatActivity {
             h.more.setContentDescription(getString(R.string.garden_item_options) + ": " + title);
             h.more.setOnClickListener(v -> showItemMenu(item, v));
 
-            h.poster.setImageResource(R.drawable.ic_local);
+            h.poster.setImageResource(R.drawable.ic_video_placeholder);
             String url = cover(item);
             if (!url.isEmpty()) ImageLoader.get().load(h.poster, url);
         }
@@ -526,7 +527,7 @@ public class GardenActivity extends AppCompatActivity {
             h.name.setText(show.title);
             h.age.setText(show.age >= 12 ? "12+" : show.age >= 6 ? "6+" : "0+");
             h.view.setContentDescription(show.title + ", " + h.age.getText().toString());
-            h.poster.setImageResource(R.drawable.ic_local);
+            h.poster.setImageResource(R.drawable.ic_video_placeholder);
             if (show.poster != null && !show.poster.isEmpty()) ImageLoader.get().load(h.poster, show.poster);
             h.view.setOnClickListener(v -> onPick.pick(show));
         }
