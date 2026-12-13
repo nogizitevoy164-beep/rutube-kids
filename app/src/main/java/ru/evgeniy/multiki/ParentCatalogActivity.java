@@ -212,13 +212,13 @@ public class ParentCatalogActivity extends AppCompatActivity {
             pool.execute(() -> {
                 try {
                     RutubeApi.Page p = RutubeApi.loadShowPage(s, 1, null, official);
-                    int n = p.items.size();
-                    if (n > 0) {
+                    Integer n = CatalogProbePolicy.cacheVideoCount(p);
+                    if (!p.items.isEmpty()) {
                         List<Episode> tagged = new ArrayList<>();
                         for (Episode e : Dedup.unique(p.items)) tagged.add(e.withShow(s.id));
                         Recommend.Library.put(ParentCatalogActivity.this, s.id, tagged);
                     }
-                    Prefs.setHasVideos(ParentCatalogActivity.this, s.id, n);
+                    if (n != null) Prefs.setHasVideos(ParentCatalogActivity.this, s.id, n);
                 } catch (Exception e) {
                     android.util.Log.w(RutubeApi.TAG, "probe " + s.id, e);
                 } finally {

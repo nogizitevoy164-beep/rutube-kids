@@ -57,6 +57,7 @@
     <string name="age_02">0–2 года</string>
     <string name="age_34">3–4 года</string>
     <string name="age_56">5–6 лет</string>
+    <string name="age_712">7–12 лет</string>
     <string name="ads_section">Реклама</string>
     <string name="ads_explain">Рекламу в официальном плеере RUTUBE нельзя отключать или перекрывать — так устроены правила площадки. Режим ниже не вырезает рекламу, а показывает только ролики с телефона и свободные файлы без плеера RUTUBE.</string>
     <string name="ads_free_only">Только локальные и свободные видео</string>

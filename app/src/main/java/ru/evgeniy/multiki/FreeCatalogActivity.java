@@ -82,9 +82,9 @@ public class FreeCatalogActivity extends AppCompatActivity {
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         ((TextView) findViewById(R.id.intro)).setText(FreeFilm.intro(this));
         TextView honesty = findViewById(R.id.honesty);
-        honesty.setText("Почему каталог небольшой · нажмите для подробностей");
+        honesty.setText("Почему список короткий? · Подробнее");
         honesty.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle(R.string.free_legal)
+                .setTitle("Почему список короткий?")
                 .setMessage(FreeFilm.honesty(this))
                 .setPositiveButton(android.R.string.ok, null)
                 .show());
@@ -116,8 +116,12 @@ public class FreeCatalogActivity extends AppCompatActivity {
         });
         findViewById(R.id.btn_show_all_sources).setOnClickListener(v -> {
             sourceFilter = "";
-            MaterialButtonToggleGroup group = findViewById(R.id.source_group);
-            group.check(R.id.source_all);
+            formatFilter = "";
+            titleFilter = "";
+            ((MaterialButtonToggleGroup) findViewById(R.id.source_group)).check(R.id.source_all);
+            ((MaterialButtonToggleGroup) findViewById(R.id.format_group)).check(R.id.format_all);
+            search.setText("");
+            adapter.notifyDataSetChanged();
             refreshSourceState();
         });
         MaterialButtonToggleGroup sources = findViewById(R.id.source_group);

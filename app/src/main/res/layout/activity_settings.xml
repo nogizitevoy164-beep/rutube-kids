@@ -105,6 +105,13 @@
                 android:layout_height="56dp"
                 android:text="@string/age_56"
                 android:textSize="18sp" />
+
+            <RadioButton
+                android:id="@+id/age_712"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="@string/age_712"
+                android:textSize="18sp" />
         </RadioGroup>
 
         <TextView

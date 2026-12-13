@@ -51,11 +51,13 @@ public class SettingsActivity extends AppCompatActivity {
         String band = Prefs.childAgeBand(this);
         if (AgeBand.A02.equals(band)) ages.check(R.id.age_02);
         else if (AgeBand.A56.equals(band)) ages.check(R.id.age_56);
+        else if (AgeBand.A712.equals(band)) ages.check(R.id.age_712);
         else ages.check(R.id.age_34);
         ages.setOnCheckedChangeListener((group, id) -> {
             String b = AgeBand.A34;
             if (id == R.id.age_02) b = AgeBand.A02;
             else if (id == R.id.age_56) b = AgeBand.A56;
+            else if (id == R.id.age_712) b = AgeBand.A712;
             Prefs.setChildAgeBand(this, b);
         });
         SwitchCompat ads = findViewById(R.id.ads_free_only);

@@ -11,6 +11,8 @@ import java.util.Set;
 
 public class Prefs {
     private static final String FILE = "multiki";
+    // v2 deliberately ignores old negative probes, which could cache transient API failures as empty channels.
+    private static final String EMPTY_PROBE_KEY = "empty_probe_v2";
     private static final int EPISODE_CACHE_SCHEMA = 2;
     public static final int DEFAULT_MINUTES = 20;
     private static final long EMPTY_TTL_MS = 6L * 60 * 60 * 1000;
@@ -285,7 +287,7 @@ public class Prefs {
     public static Boolean cachedHasVideos(Context c, String showId) {
         if (showId == null) return null;
         try {
-            JSONObject all = new JSONObject(get(c).getString("empty_probe", "{}"));
+            JSONObject all = new JSONObject(get(c).getString(EMPTY_PROBE_KEY, "{}"));
             if (!all.has(showId)) return null;
             JSONObject o = all.getJSONObject(showId);
             long t = o.optLong("t", 0);
@@ -299,19 +301,19 @@ public class Prefs {
     public static void setHasVideos(Context c, String showId, int count) {
         if (showId == null || showId.isEmpty()) return;
         try {
-            JSONObject all = new JSONObject(get(c).getString("empty_probe", "{}"));
+            JSONObject all = new JSONObject(get(c).getString(EMPTY_PROBE_KEY, "{}"));
             JSONObject o = new JSONObject();
             o.put("n", Math.max(0, count));
             o.put("t", System.currentTimeMillis());
             all.put(showId, o);
-            get(c).edit().putString("empty_probe", all.toString()).apply();
+            get(c).edit().putString(EMPTY_PROBE_KEY, all.toString()).apply();
         } catch (Exception ignored) {}
     }
 
     public static Set<String> knownEmptyShows(Context c) {
         Set<String> out = new HashSet<>();
         try {
-            JSONObject all = new JSONObject(get(c).getString("empty_probe", "{}"));
+            JSONObject all = new JSONObject(get(c).getString(EMPTY_PROBE_KEY, "{}"));
             long now = System.currentTimeMillis();
             Iterator<String> it = all.keys();
             while (it.hasNext()) {

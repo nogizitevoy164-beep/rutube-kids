@@ -171,7 +171,8 @@ public class EpisodesActivity extends AppCompatActivity {
                 }
                 List<Episode> tagged = new ArrayList<>();
                 for (Episode e : p.items) tagged.add(e.withShow(show.id));
-                final RutubeApi.Page result = new RutubeApi.Page(tagged, p.hasNext, p.page, p.rawCount, p.filteredOut, p.source);
+                final RutubeApi.Page result = new RutubeApi.Page(tagged, p.hasNext, p.page,
+                        p.rawCount, p.filteredOut, p.source, p.responseValid, p.probeComplete);
                 main.post(() -> apply(result));
             } catch (Exception e) {
                 Log.e(RutubeApi.TAG, "load failed " + (show == null ? "?" : show.id), e);
@@ -200,7 +201,10 @@ public class EpisodesActivity extends AppCompatActivity {
         hasNext = p.hasNext;
         nextPage = p.page + 1;
         if (!items.isEmpty()) Recommend.Library.put(this, show.id, items);
-        Prefs.setHasVideos(this, show.id, items.size());
+        Integer verifiedCount = CatalogProbePolicy.cacheVideoCount(p);
+        if (verifiedCount != null) {
+            Prefs.setHasVideos(this, show.id, Math.max(verifiedCount, items.size()));
+        }
         Log.i(RutubeApi.TAG, "ui " + show.id + " +" + p.items.size() + " total=" + items.size()
                 + " raw=" + p.rawCount + " src=" + p.source + " has_next=" + hasNext);
         if (items.isEmpty()) {

@@ -68,7 +68,16 @@ public class FreeCatalogLayoutTest {
         assertNotNull(a.findViewById(R.id.free_search));
         assertNotNull(a.findViewById(R.id.empty_sources));
         assertNotNull(a.findViewById(R.id.btn_show_all_sources));
+        assertNotNull(a.findViewById(R.id.empty_message));
+        assertEquals("Сбросить фильтры", ((android.widget.Button)
+                a.findViewById(R.id.btn_show_all_sources)).getText().toString());
         assertNotNull(a.findViewById(R.id.source_blender));
+        assertEquals("Все", ((com.google.android.material.button.MaterialButton)
+                a.findViewById(R.id.source_all)).getText().toString());
+        assertEquals("Викимедиа", ((com.google.android.material.button.MaterialButton)
+                a.findViewById(R.id.source_commons)).getText().toString());
+        assertTrue("intro should be a concise summary; details belong in the explanation dialog",
+                FreeFilm.intro(RuntimeEnvironment.getApplication()).length() < 100);
         a.finish();
     }
 

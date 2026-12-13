@@ -34,8 +34,8 @@ public class AllShowsActivity extends AppCompatActivity {
     private final List<ShowItem> items = new ArrayList<>();
     private final List<ShowItem> allItems = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
-            new ShowItem("movie_frozen", "Холодное сердце · официальный просмотр", "movie",
-                    "55ba95d015ac6cff13caf235157de1c8", "", "OFFICIAL", 12, true, "", "", "7-12")
+            new ShowItem("movie_frozen", "Холодное сердце (2013) · страница Wink", "movie",
+                    "", "", "OFFICIAL", 0, true, "", "", "7-12")
     );
     private String selectedBand = "";
     private String query = "";
@@ -225,7 +225,9 @@ public class AllShowsActivity extends AppCompatActivity {
             ShowItem s = items.get(position);
             ImageView poster = h.itemView.findViewById(R.id.poster);
             TextView name = h.itemView.findViewById(R.id.name);
-            h.itemView.setContentDescription(s.title);
+            h.itemView.setContentDescription("movie_frozen".equals(s.id)
+                    ? "Холодное сердце (2013), 0+. Страница фильма в Wink; фильм сейчас недоступен"
+                    : s.title);
             // В каталоге название и возраст — отдельная полезная информация.
             // Общий шаблон главной рассчитан на две строки и обрезал 12+ у
             // длинных полнометражных названий.
@@ -235,7 +237,7 @@ public class AllShowsActivity extends AppCompatActivity {
             if ("movie_frozen".equals(s.id)) {
                 // Длинная служебная подпись раньше вытесняла возрастную
                 // отметку и превращалась в многоточие на карточке.
-                name.setText("Холодное сердце\n12+ · официальный просмотр");
+                name.setText("Холодное сердце (2013)\n0+ · проверить Wink");
             } else {
                 name.setText(s.title + "\n" + ageLabel(s));
             }
@@ -259,18 +261,20 @@ public class AllShowsActivity extends AppCompatActivity {
                 Chime.play();
                 if ("movie".equals(s.type)) {
                     if ("movie_frozen".equals(s.id)) {
-                        // Полный фильм принадлежит правообладателю. Открываем
-                        // официальный просмотр, не копируя поток в приложение.
+                        // Карточка открывает страницу провайдера; видео в приложении не воспроизводится.
                         ParentGate.ask(AllShowsActivity.this, () -> {
                             new androidx.appcompat.app.AlertDialog.Builder(AllShowsActivity.this)
-                                    .setTitle("Холодное сердце · 12+")
-                                    .setMessage("Это официальный внешний просмотр. Фильм откроется на странице правообладателя вне приложения; доступность и условия просмотра определяет правообладатель.")
+                                    .setTitle("Холодное сердце (2013) · 0+")
+                                    .setMessage("На странице Wink сейчас указано, что фильм недоступен. В приложении фильма нет: откроется карточка полнометражного фильма, не трейлер. Проверьте там его актуальную доступность и условия просмотра.")
                                     .setNegativeButton("Отмена", null)
-                                    .setPositiveButton("Открыть официальный просмотр", (d, w) -> {
+                                    .setPositiveButton("Проверить на Wink", (d, w) -> {
                                         try {
                                             startActivity(new Intent(Intent.ACTION_VIEW,
                                                     Uri.parse("https://wink.ru/movies/kholodnoe-serdtse-year-2013-74292626")));
-                                        } catch (Exception ignored) {}
+                                        } catch (Exception ignored) {
+                                            android.widget.Toast.makeText(AllShowsActivity.this,
+                                                    "Не удалось открыть страницу Wink", android.widget.Toast.LENGTH_SHORT).show();
+                                        }
                                     })
                                     .show();
                         });
