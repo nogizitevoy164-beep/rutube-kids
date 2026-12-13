@@ -48,33 +48,40 @@ public class DistanceSettingsActivity extends AppCompatActivity {
                 Toast.makeText(this, R.string.distance_row_off, Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (lastCm > 8 && lastCm < 80) {
+            if (DistanceCalibrationPolicy.acceptsSample(lastCm)) {
                 DistanceMonitor.calibrateArm(this, lastCm);
-                status.setText("Калибровка сохранена. Оценка около 35 см на вытянутой руке.");
+                status.setText(DistanceCalibrationPolicy.savedStatus());
             } else {
-                status.setText("Включите опцию, вытяните руку с телефоном и нажмите ещё раз через пару секунд.");
+                status.setText(lastCm > 0
+                        ? "Для калибровки нужен устойчивый замер от 8 до 80 см. Держите телефон на вытянутой руке и попробуйте снова."
+                        : "Ждём замер лица. Включите камеру, удерживайте телефон на вытянутой руке и попробуйте снова.");
             }
         });
         if (Math.abs(Prefs.distanceScale(this) - 1f) > 0.02f) {
-            status.setText("Калибровка уже сохранена. Оценка будет уточняться по лицу во время просмотра.");
+            status.setText("Калибровка уже сохранена. Включите измерение, чтобы увидеть текущую оценку расстояния.");
         } else {
-            status.setText("Калибровка ещё не выполнена. Включите опцию, держите телефон на вытянутой руке и нажмите кнопку.");
+            status.setText("Калибровка ещё не выполнена. Включите измерение и дождитесь оценки лица около 35 см.");
         }
     }
 
     private void startCalibrationMonitor() {
         if (monitor != null) return;
         monitor = new DistanceMonitor(this, this, new DistanceMonitor.Listener() {
+            @Override public void onDistanceSample(float cm) {
+                lastCm = cm;
+                status.setText(DistanceCalibrationPolicy.liveStatus(cm));
+            }
             @Override public void onTooClose(float cm, boolean pause) {
                 lastCm = cm;
-                status.setText(String.format(java.util.Locale.US, "Сейчас примерно %.0f см. Отодвиньте телефон и нажмите калибровку.", cm));
+                status.setText(DistanceCalibrationPolicy.liveStatus(cm)
+                        + " Для комфортной дистанции немного отодвиньте телефон.");
             }
             @Override public void onComfortable() {
-                if (lastCm <= 0) status.setText("Камера видит лицо. Держите телефон на расстоянии вытянутой руки.");
+                if (lastCm <= 0) status.setText(DistanceCalibrationPolicy.liveStatus(0f));
             }
         });
         monitor.start(this);
-        status.setText("Камера включена только на этом экране и ничего не сохраняет…");
+        status.setText("Камера включена только на этом экране. Наведите её на лицо и дождитесь замера…");
     }
 
     private void stopCalibrationMonitor() {

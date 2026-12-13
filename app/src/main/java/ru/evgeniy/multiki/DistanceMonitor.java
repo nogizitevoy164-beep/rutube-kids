@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class DistanceMonitor {
     public interface Listener {
+        /** Called for every valid face-distance estimate, including comfortable distances. */
+        default void onDistanceSample(float cm) {}
         void onTooClose(float cm, boolean pause);
         void onComfortable();
     }
@@ -135,6 +137,10 @@ public final class DistanceMonitor {
         float cm = (iodMm * focal / iodPx) / 10f;
         cm *= Prefs.distanceScale(app);
         if (cm <= 0 || cm > 200) return;
+        if (listener != null) {
+            final float sampleCm = cm;
+            ContextCompat.getMainExecutor(app).execute(() -> listener.onDistanceSample(sampleCm));
+        }
         boolean pause = cm < PAUSE_CM;
         boolean hint = cm < HINT_CM;
         if (hint) {
