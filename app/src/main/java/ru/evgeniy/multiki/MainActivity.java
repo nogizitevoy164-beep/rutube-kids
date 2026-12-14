@@ -401,7 +401,7 @@ public class MainActivity extends AppCompatActivity {
                     if (!p.items.isEmpty()) {
                         List<Episode> tagged = new ArrayList<>();
                         for (Episode e : Dedup.unique(p.items)) tagged.add(e.withShow(s.id));
-                        Recommend.Library.put(MainActivity.this, s.id, tagged);
+                        Recommend.Library.mergeFirstPage(MainActivity.this, s.id, tagged);
                     }
                     if (n != null) Prefs.setHasVideos(MainActivity.this, s.id, n);
                 } catch (Exception e) {

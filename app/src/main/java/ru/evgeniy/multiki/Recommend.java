@@ -207,6 +207,23 @@ public class Recommend {
             }
         }
 
+        /** Refreshes page one while retaining cached pages that the user has already opened. */
+        public static void mergeFirstPage(Context c, String showId, List<Episode> firstPage) {
+            if (c == null || showId == null || firstPage == null || firstPage.isEmpty()) return;
+            synchronized (CACHE_LOCK) {
+                Map<String, Episode> merged = new java.util.LinkedHashMap<>();
+                for (Episode e : firstPage) {
+                    if (e != null && e.id != null && !e.id.isEmpty()) merged.put(e.id, e);
+                }
+                if (merged.isEmpty()) return;
+                for (Episode cached : of(c, showId)) {
+                    if (cached != null && cached.id != null && !cached.id.isEmpty())
+                        merged.putIfAbsent(cached.id, cached);
+                }
+                put(c, showId, new ArrayList<>(merged.values()));
+            }
+        }
+
         public static List<Episode> of(Context c, String showId) {
             if (c == null || showId == null || showId.isEmpty()) return new ArrayList<>();
             synchronized (CACHE_LOCK) {

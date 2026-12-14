@@ -82,7 +82,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         ((TextView) findViewById(R.id.intro)).setText(FreeFilm.intro(this));
         TextView honesty = findViewById(R.id.honesty);
-        honesty.setText("Почему список короткий? · Подробнее");
+        honesty.setText(R.string.free_catalog_honesty_link);
         honesty.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("Почему список короткий?")
                 .setMessage(FreeFilm.honesty(this))
@@ -296,13 +296,17 @@ public class FreeCatalogActivity extends AppCompatActivity {
         @Override public void onBindViewHolder(@NonNull H h, int position) {
             FreeFilm f = visibleFilms().get(position);
             h.name.setText(f.title);
-            h.ageRating.setText("Маркировка · " + ratingLabel(f.ageRating));
+            String age = AgeBand.shortLabel(f.ageBand);
+            h.ageRating.setText("Возраст " + age);
+            h.ageRating.setContentDescription("Рекомендация приложения: " + age
+                    + ". Официальная возрастная отметка: " + ratingLabel(f.ageRating));
             String size = f.bytes > 0 ? String.format(Locale.US, "%.0f МБ", f.bytes / 1_000_000.0) : "";
-            h.meta.setText(f.year + " · " + f.language + " · " + AgeBand.shortLabel(f.ageBand)
+            h.meta.setText(f.year + " · " + f.language
                     + (size.isEmpty() ? "" : " · " + size));
             // На карточке оставляем только ориентир; полная атрибуция и
             // ссылка открываются отдельным диалогом по нажатию.
             h.license.setText(f.license + " · " + f.sourceName);
+            h.license.setContentDescription("Сведения о лицензии и источнике для " + f.title);
             h.license.setOnClickListener(v -> showFilmDetails(f));
             h.note.setText(f.note);
             ImageLoader.get().load(h.poster, f.poster);
@@ -391,7 +395,9 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
     private void showFilmDetails(FreeFilm film) {
         TextView details = new TextView(this);
-        details.setText("Лицензия: " + film.license + "\n" + film.licenseUrl
+        details.setText("Возраст: рекомендация приложения — " + AgeBand.shortLabel(film.ageBand)
+                + ". Официальная возрастная отметка источника: " + ratingLabel(film.ageRating)
+                + "\n\nЛицензия: " + film.license + "\n" + film.licenseUrl
                 + (film.licenseNote.isEmpty() ? "" : "\n\nУточнение источника:\n" + film.licenseNote)
                 + "\n\nПравообладатель: " + film.licensor
                 + "\n" + film.attribution

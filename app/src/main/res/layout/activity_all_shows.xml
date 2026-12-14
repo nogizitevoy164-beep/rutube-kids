@@ -64,6 +64,7 @@
             android:textSize="16sp" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/sort_shows"
+            style="@style/Multiki.SortButton"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
@@ -89,7 +90,7 @@
             app:selectionRequired="true">
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_all"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="60dp"
                 android:layout_height="48dp"
                 android:paddingLeft="12dp"
@@ -101,7 +102,7 @@
                 />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_toddlers"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="60dp"
                 android:layout_height="48dp"
                 android:paddingLeft="12dp"
@@ -113,7 +114,7 @@
                 />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_preschool"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="60dp"
                 android:layout_height="48dp"
                 android:paddingLeft="12dp"
@@ -125,7 +126,7 @@
                 />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_kids"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="60dp"
                 android:layout_height="48dp"
                 android:paddingLeft="12dp"
@@ -137,7 +138,7 @@
                 />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/category_family"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="60dp"
                 android:layout_height="48dp"
                 android:paddingLeft="12dp"
@@ -158,7 +159,7 @@
         android:paddingBottom="6dp">
         <com.google.android.material.button.MaterialButton
             android:id="@+id/quick_favorites"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Multiki.ChildOutlinedButton"
             android:layout_width="0dp"
             android:layout_height="42dp"
             android:layout_weight="1"
@@ -173,7 +174,7 @@
             app:iconTint="@color/accent" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/quick_continue"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Multiki.ChildOutlinedButton"
             android:layout_width="0dp"
             android:layout_height="42dp"
             android:layout_marginStart="8dp"
@@ -199,12 +200,20 @@
         android:textAllCaps="false"
         android:maxLines="2"
         android:text="@string/official_movies_button"
+        android:textColor="@color/tree"
         android:textSize="16sp"
+        app:backgroundTint="@color/tree_soft"
+        app:cornerRadius="16dp"
+        app:icon="@drawable/ic_movie_library"
+        app:iconGravity="textStart"
+        app:iconPadding="8dp"
+        app:iconSize="22dp"
+        app:iconTint="@null"
         />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/open_free_movies"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        style="@style/Multiki.ChildOutlinedButton"
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:layout_marginLeft="12dp"
@@ -213,7 +222,12 @@
         android:textAllCaps="false"
         android:maxLines="2"
         android:text="@string/free_movies_child"
-        android:textSize="14sp" />
+        android:textSize="14sp"
+        app:icon="@drawable/ic_legal_download"
+        app:iconGravity="textStart"
+        app:iconPadding="8dp"
+        app:iconSize="20dp"
+        app:iconTint="@null" />
 
     <FrameLayout
         android:layout_width="match_parent"

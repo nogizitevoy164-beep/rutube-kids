@@ -60,6 +60,28 @@ public class EpisodeLibraryCacheTest {
         assertEquals(125, Recommend.Library.all(context).size());
     }
 
+    @Test public void refreshingFirstPageKeepsCachedLaterPagesAndPrefersFreshMetadata() {
+        List<Episode> cached = new ArrayList<>();
+        for (int i = 1; i <= 125; i++) {
+            cached.add(new Episode("episode-" + i, "Серия " + i, "old-poster", 600,
+                    0, 1, i, "long-show"));
+        }
+        Recommend.Library.put(context, "long-show", cached);
+
+        List<Episode> freshPage = new ArrayList<>();
+        freshPage.add(new Episode("episode-1", "Обновлённая серия 1", "new-poster", 600,
+                0, 1, 1, "long-show"));
+        freshPage.add(new Episode("episode-new", "Новая серия", "new-poster", 600,
+                0, 1, 2, "long-show"));
+        Recommend.Library.mergeFirstPage(context, "long-show", freshPage);
+
+        List<Episode> merged = Recommend.Library.of(context, "long-show");
+        assertEquals(126, merged.size());
+        assertEquals("Обновлённая серия 1", merged.get(0).title);
+        assertEquals("new-poster", merged.get(0).thumbnail);
+        assertEquals("episode-125", merged.get(125).id);
+    }
+
     @Test public void legacyCacheMigratesPerShowWithoutDroppingEpisodesAgeOrProgress() throws Exception {
         JSONArray legacyEpisodes = new JSONArray();
         for (int i = 1; i <= 67; i++) {

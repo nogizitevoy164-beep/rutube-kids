@@ -46,6 +46,7 @@
     <string name="row_shows">Сериалы</string>
     <string name="search_results">Нашли</string>
     <string name="free_legal">Свободные мультфильмы</string>
+    <string name="free_catalog_honesty_link">Права и возраст · подробнее</string>
     <string name="free_landscape_title">Бесплатные мультфильмы</string>
     <string name="free_movies_child">Бесплатные легальные фильмы</string>
     <string name="download">Скачать</string>
@@ -201,6 +202,7 @@
     <string name="frozen_external_title">Холодное сердце (2013) · 0+</string>
     <string name="frozen_external_notice">Откроется официальная страница фильма в Кинопоиске. Доступность, вход и условия оплаты покажет сам сервис. Само видео остаётся в плеере Кинопоиска.</string>
     <string name="open_kinopoisk">Открыть Кинопоиск</string>
+    <string name="frozen_open_failed">Не удалось открыть страницу Кинопоиска</string>
     <string name="garden_story_action">Выбрать историю</string>
     <string name="garden_item_options">Действия с мультфильмом</string>
     <string name="garden_add_action">Добавить</string>
