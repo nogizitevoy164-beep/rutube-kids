@@ -12,6 +12,7 @@
         android:layout_weight="1"
         android:background="@color/card"
         android:fillViewport="true"
+        android:scrollbars="none"
         android:padding="12dp">
         <LinearLayout
             android:layout_width="match_parent"
@@ -90,6 +91,7 @@
         android:layout_weight="1"
         android:background="@color/card"
         android:fillViewport="true"
+        android:scrollbars="none"
         android:padding="12dp">
         <LinearLayout
             android:layout_width="match_parent"
