@@ -5,8 +5,10 @@ import android.content.SharedPreferences;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 
 public class Prefs {
@@ -340,17 +342,25 @@ public class Prefs {
         return out;
     }
 
-    /**
-     * Все записи проверки каталога ещё свежие. Это не запрещает ручное
-     * обновление: метод нужен только для того, чтобы каждый вход на главную
-     * не запускал одинаковые сетевые запросы и не менял карточки на глазах.
-     */
-    public static boolean catalogProbeFresh(Context c, java.util.List<ShowItem> shows) {
+    /** Все записи каталога ещё свежие; ручное обновление в любом случае может быть принудительным. */
+    public static boolean catalogProbeFresh(Context c, List<ShowItem> shows) {
         if (shows == null || shows.isEmpty()) return true;
-        for (ShowItem s : shows) {
-            if (s == null || cachedHasVideos(c, s.id) == null) return false;
+        for (ShowItem show : shows) {
+            if (show == null || cachedHasVideos(c, show.id) == null) return false;
         }
         return true;
+    }
+
+    /** Возвращает только отсутствующие/устаревшие записи; force нужен для ручного обновления. */
+    public static List<ShowItem> catalogShowsNeedingProbe(Context c, List<ShowItem> shows,
+                                                           boolean force) {
+        List<ShowItem> result = new ArrayList<>();
+        if (shows == null) return result;
+        for (ShowItem show : shows) {
+            if (show == null) continue;
+            if (force || cachedHasVideos(c, show.id) == null) result.add(show);
+        }
+        return result;
     }
 
 

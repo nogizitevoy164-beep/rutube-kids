@@ -377,13 +377,13 @@ public class MainActivity extends AppCompatActivity {
         // В офлайне не заменяем рабочий кэш пустыми результатами и не создаём
         // лишних сетевых задач при каждом входе на главный экран.
         if (!Connectivity.online(this)) return;
-        // Проверка каналов имеет TTL в Prefs. Пока все записи свежие, повторный
-        // вход не должен запускать фоновые запросы и менять раскладку карточек.
-        if (!force && Prefs.catalogProbeFresh(this, catalog.shows)) return;
-        if (catalog.shows.isEmpty() || !probeRunning.compareAndSet(false, true)) return;
+        // Проверка каналов имеет TTL в Prefs. Запрашиваем только отсутствующие
+        // или устаревшие записи; восстановление сети принудительно обновляет весь каталог.
+        List<ShowItem> toProbe = Prefs.catalogShowsNeedingProbe(this, catalog.shows, force);
+        if (toProbe.isEmpty() || !probeRunning.compareAndSet(false, true)) return;
         final Set<String> official = catalog.officialChannelIds();
-        final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
-        for (final ShowItem s : catalog.shows) {
+        final AtomicInteger remaining = new AtomicInteger(toProbe.size());
+        for (final ShowItem s : toProbe) {
             pool.execute(() -> {
                 try {
                     RutubeApi.Page p = RutubeApi.loadShowPage(s, 1, null, official);

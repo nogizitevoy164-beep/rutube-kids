@@ -236,10 +236,14 @@ public class ParentCatalogActivity extends AppCompatActivity {
 
     private void probeEmpty() {
         if (!Connectivity.online(this)) return;
+        // Главный экран уже проверяет те же каналы и сохраняет их результат
+        // с общим TTL. Запрашиваем только записи, у которых кэш отсутствует/устарел.
+        final List<ShowItem> toProbe = Prefs.catalogShowsNeedingProbe(
+                this, catalog.shows, false);
+        if (toProbe.isEmpty()) return;
         final Set<String> official = catalog.officialChannelIds();
-        final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
-        if (catalog.shows.isEmpty()) return;
-        for (final ShowItem s : catalog.shows) {
+        final AtomicInteger remaining = new AtomicInteger(toProbe.size());
+        for (final ShowItem s : toProbe) {
             pool.execute(() -> {
                 try {
                     RutubeApi.Page p = RutubeApi.loadShowPage(s, 1, null, official);

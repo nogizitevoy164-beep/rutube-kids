@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Set;
 
@@ -62,5 +63,34 @@ public class CatalogProbePolicyTest {
         Set<String> empty = Prefs.knownEmptyShows(context);
         assertTrue(empty.contains("verified-empty"));
         assertFalse(empty.contains("bad-old-channel"));
+    }
+
+    @Test public void catalogProbeFreshRequiresEveryShowToHaveFreshAvailability() throws Exception {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        Prefs.get(context).edit().clear().commit();
+        ShowItem first = new ShowItem("first", "Первый", "channel", "", "", "", 0,
+                true, "", "");
+        ShowItem second = new ShowItem("second", "Второй", "channel", "", "", "", 0,
+                true, "", "");
+        java.util.List<ShowItem> catalog = Arrays.asList(first, second);
+
+        assertFalse(Prefs.catalogProbeFresh(context, catalog));
+        Prefs.setHasVideos(context, first.id, 3);
+        assertFalse(Prefs.catalogProbeFresh(context, catalog));
+        assertEquals(Collections.singletonList(second),
+                Prefs.catalogShowsNeedingProbe(context, catalog, false));
+        Prefs.setHasVideos(context, second.id, 0);
+        assertTrue(Prefs.catalogProbeFresh(context, catalog));
+        assertTrue(Prefs.catalogShowsNeedingProbe(context, catalog, false).isEmpty());
+        assertEquals(2, Prefs.catalogShowsNeedingProbe(context, catalog, true).size());
+
+        Prefs.get(context).edit().putString("empty_probe_v2", new JSONObject()
+                .put(first.id, new JSONObject().put("n", 3)
+                        .put("t", System.currentTimeMillis() - 7L * 60 * 60 * 1000))
+                .put(second.id, new JSONObject().put("n", 0)
+                        .put("t", System.currentTimeMillis())).toString()).commit();
+        assertFalse(Prefs.catalogProbeFresh(context, catalog));
+        assertEquals(Collections.singletonList(first),
+                Prefs.catalogShowsNeedingProbe(context, catalog, false));
     }
 }
