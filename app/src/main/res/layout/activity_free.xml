@@ -101,7 +101,7 @@
             app:selectionRequired="true">
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/source_all"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:minWidth="0dp"
@@ -112,7 +112,7 @@
                 android:textSize="12sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/source_archive"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:minWidth="0dp"
@@ -123,7 +123,7 @@
                 android:textSize="12sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/source_commons"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:minWidth="0dp"
@@ -134,7 +134,7 @@
                 android:textSize="12sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/source_blender"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:minWidth="0dp"
@@ -170,7 +170,7 @@
             app:selectionRequired="true">
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/format_all"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:minWidth="0dp"
@@ -181,7 +181,7 @@
                 android:textSize="13sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/format_short"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:minWidth="0dp"
@@ -192,7 +192,7 @@
                 android:textSize="13sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/format_classic"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:minWidth="0dp"
@@ -203,7 +203,7 @@
                 android:textSize="13sp" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/format_silent"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Multiki.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:minWidth="0dp"

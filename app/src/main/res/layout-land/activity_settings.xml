@@ -11,7 +11,7 @@
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:fontFamily="@font/nunito_extrabold" android:text="@string/settings" android:textColor="@color/text" android:textSize="20sp" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-        <ScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clipToPadding="false" android:paddingRight="8dp" android:scrollbars="none">
+        <ScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clipToPadding="false" android:paddingRight="8dp" android:scrollbars="vertical" android:fadeScrollbars="false" android:scrollbarStyle="insideInset">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="10dp">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/nunito_extrabold" android:text="@string/timer_label" android:textColor="@color/text" android:textSize="15sp" />
                 <RadioGroup android:id="@+id/timer_group" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
@@ -38,7 +38,7 @@
             </LinearLayout>
         </ScrollView>
         <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="6dp" android:layout_marginBottom="6dp" android:background="@color/line" />
-        <ScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clipToPadding="false" android:paddingLeft="8dp" android:scrollbars="none">
+        <ScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:clipToPadding="false" android:paddingLeft="8dp" android:scrollbars="vertical" android:fadeScrollbars="false" android:scrollbarStyle="insideInset">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="10dp">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/nunito_extrabold" android:text="@string/eye_section" android:textColor="@color/text" android:textSize="15sp" />
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/eye_explain" android:textColor="@color/muted" android:textSize="11sp" />
@@ -59,7 +59,9 @@
                     <TextView android:id="@+id/xtts_status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/xtts_status_unknown" android:textColor="@color/muted" android:textSize="11sp" />
                 </LinearLayout>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="@font/nunito_extrabold" android:text="@string/profiles_title" android:textColor="@color/text" android:textSize="15sp" />
-                <LinearLayout android:id="@+id/profile_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="4dp" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:fillViewport="true" android:scrollbars="horizontal" android:fadeScrollbars="false">
+                    <LinearLayout android:id="@+id/profile_row" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="4dp" />
+                </HorizontalScrollView>
                 <Button android:id="@+id/btn_add_profile" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginTop="2dp" android:backgroundTint="@color/accent" android:text="@string/profile_add" android:textColor="@color/text_light" android:textSize="12sp" />
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="@font/nunito_extrabold" android:text="@string/autoplay_section" android:textColor="@color/text" android:textSize="15sp" />
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/autoplay_explain" android:textColor="@color/muted" android:textSize="11sp" />

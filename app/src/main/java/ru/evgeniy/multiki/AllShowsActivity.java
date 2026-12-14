@@ -280,7 +280,7 @@ public class AllShowsActivity extends AppCompatActivity {
             ImageView poster = h.itemView.findViewById(R.id.poster);
             TextView name = h.itemView.findViewById(R.id.name);
             h.itemView.setContentDescription("movie_frozen".equals(s.id)
-                    ? "Холодное сердце (2013), полнометражный мультфильм, 0+. Официальная страница Кинопоиска"
+                    ? "Холодное сердце (2013), полнометражный фильм. Откроется официальная страница Кинопоиска; видео не запускается в приложении."
                     : s.title);
             // В каталоге название и возраст — отдельная полезная информация.
             // Общий шаблон главной рассчитан на две строки и обрезал 12+ у
@@ -291,7 +291,7 @@ public class AllShowsActivity extends AppCompatActivity {
             if ("movie_frozen".equals(s.id)) {
                 // Длинная служебная подпись раньше вытесняла возрастную
                 // отметку и превращалась в многоточие на карточке.
-                name.setText("Холодное сердце (2013)\n0+ · 1 ч 42 мин");
+                name.setText("Холодное сердце (2013)\n0+ · 1 ч 42 мин\nОткроется в Кинопоиске");
             } else {
                 name.setText(s.title + "\n" + ageLabel(s));
             }
@@ -327,7 +327,7 @@ public class AllShowsActivity extends AppCompatActivity {
                                                     Uri.parse("https://www.kinopoisk.ru/film/493208/")));
                                         } catch (Exception ignored) {
                                             android.widget.Toast.makeText(AllShowsActivity.this,
-                                                    "Не удалось открыть страницу Wink", android.widget.Toast.LENGTH_SHORT).show();
+                                            R.string.frozen_open_failed, android.widget.Toast.LENGTH_SHORT).show();
                                         }
                                     })
                                     .show();
