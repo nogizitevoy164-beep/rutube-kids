@@ -50,9 +50,10 @@
                 android:layout_height="48dp"
                 android:layout_gravity="top|end"
                 android:layout_margin="6dp"
-                android:background="@drawable/bg_icon_btn"
+                android:background="@drawable/bg_episode_action"
                 android:contentDescription="@string/add_to_collection"
-                android:padding="8dp"
+                android:elevation="2dp"
+                android:padding="12dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_add_collection"
                 android:visibility="gone" />
