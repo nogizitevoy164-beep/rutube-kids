@@ -16,10 +16,14 @@ public class LegalDownloads {
     private static final String PART_SUFFIX = ".download-part";
 
     public static File targetFile(FreeFilm film) {
+        if (film == null || !FreeFilmLicensePolicy.isSafeFilename(film.filename))
+            throw new IllegalArgumentException("Некорректное имя файла мультфильма");
         return new File(LocalFiles.defaultDir(), film.filename);
     }
 
     static File partialFile(FreeFilm film) {
+        if (film == null || !FreeFilmLicensePolicy.isSafeFilename(film.filename))
+            throw new IllegalArgumentException("Некорректное имя файла мультфильма");
         return new File(LocalFiles.defaultDir(), film.filename + PART_SUFFIX);
     }
 
@@ -28,6 +32,7 @@ public class LegalDownloads {
     }
 
     public static boolean isDownloaded(Context c, FreeFilm film) {
+        if (!FreeFilmLicensePolicy.canDownload(film)) return false;
         long id = savedJob(c, film);
         DownloadState state = query(c, id);
         if (state == null || state.status != DownloadManager.STATUS_SUCCESSFUL) return false;
@@ -35,6 +40,8 @@ public class LegalDownloads {
     }
 
     public static long enqueue(Context c, FreeFilm film) {
+        if (!FreeFilmLicensePolicy.canDownload(film))
+            throw new IllegalStateException("Не подтверждены лицензия или официальный источник файла");
         File dir = LocalFiles.defaultDir();
         if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("не удалось создать папку загрузок");
         DownloadManager dm = (DownloadManager) c.getSystemService(Context.DOWNLOAD_SERVICE);
@@ -71,6 +78,7 @@ public class LegalDownloads {
     }
 
     public static String statusText(Context c, FreeFilm film, long id) {
+        if (!FreeFilmLicensePolicy.canDownload(film)) return "";
         DownloadState state = query(c, id);
         if (state == null) return "";
         if (state.status == DownloadManager.STATUS_SUCCESSFUL) {

@@ -61,6 +61,7 @@ public class Speaker {
     /** Stops an in-progress hint when a child leaves the activity. */
     public void stop() {
         requestSerial++;
+        xtts.cancelPending();
         stopWav();
         if (fallback != null) {
             try { fallback.stop(); } catch (Exception ignored) {}
@@ -68,9 +69,13 @@ public class Speaker {
     }
 
     public void speak(String text) {
-        if (!Prefs.ttsEnabled(app)) return;
+        if (!Prefs.ttsEnabled(app)) {
+            stop();
+            return;
+        }
         if (text == null || text.trim().isEmpty()) return;
         final long request = ++requestSerial;
+        xtts.cancelPending();
         stopWav();
         if (fallback != null) {
             try { fallback.stop(); } catch (Exception ignored) {}
@@ -152,6 +157,7 @@ public class Speaker {
     /** Plays the audio already returned by XTTS diagnostics without another synthesis request. */
     public void playTestAudio(byte[] audio, String contentType, TestPlaybackCallback callback) {
         requestSerial++;
+        xtts.cancelPending();
         stopWav();
         playAudio(audio, contentType, callback);
     }

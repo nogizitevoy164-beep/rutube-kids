@@ -62,6 +62,19 @@ public class ParentCatalogAccessTest {
         activity.finish();
     }
 
+    @Test public void emptyConfiguredAllowListBlocksEverythingUntilParentResetsIt() {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        String showId = Catalog.load(context).shows.get(0).id;
+        Prefs.setAllowedShows(context, Collections.emptySet());
+
+        assertTrue(Prefs.whitelistConfigured(context));
+        assertFalse(Prefs.isShowAllowed(context, showId));
+
+        Prefs.clearAllowedShows(context);
+        assertFalse(Prefs.whitelistConfigured(context));
+        assertTrue(Prefs.isShowAllowed(context, showId));
+    }
+
     @Test public void cardShowsReadableAccessStatusAndActionAndFirstDenyKeepsOthersAllowed() {
         android.content.Context context = RuntimeEnvironment.getApplication();
         Catalog catalog = Catalog.load(context);

@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -10,6 +11,8 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.Map;
+
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = MultikiApp.class)
 public class ImageLoaderCacheTest {
@@ -17,13 +20,21 @@ public class ImageLoaderCacheTest {
         assertEquals(64L * 1024 * 1024, MultikiGlideModule.DISK_CACHE_BYTES);
     }
 
-    @Test public void rutubeHeadersRemainPartOfGlideCacheKey() {
+    @Test public void headersAndGlideCacheKeysMatchTheirImageSource() {
         String url = "https://example.test/poster.jpg";
         Key first = ImageLoader.glideUrl(url);
         Key sameRequest = ImageLoader.glideUrl(url);
         assertEquals(diskKey(first), diskKey(sameRequest));
         assertNotEquals("header-aware key must differ from a bare URL key",
                 diskKey(new com.bumptech.glide.load.model.GlideUrl(url)), diskKey(first));
+
+        Map<String, String> rutube = ImageLoader.glideUrl("https://pic.rtbcdn.ru/poster.jpg").getHeaders();
+        assertEquals(RutubeApi.UA, rutube.get("User-Agent"));
+        assertEquals("https://rutube.ru/", rutube.get("Referer"));
+
+        Map<String, String> external = ImageLoader.glideUrl("https://video.blender.org/poster.jpg").getHeaders();
+        assertEquals(RutubeApi.UA, external.get("User-Agent"));
+        assertFalse("external hosts must not receive RUTUBE's referer", external.containsKey("Referer"));
     }
 
     private static String diskKey(Key key) {

@@ -338,11 +338,16 @@ public class MainActivity extends AppCompatActivity {
 
     private void openEpisode(Episode e) {
         if (e == null) return;
+        int blockedMessage = ChildPlaybackPolicy.blockMessage(this, e);
+        if (blockedMessage != 0 && !ChildPlaybackPolicy.canOpen(this, e, false)) {
+            android.widget.Toast.makeText(this, blockedMessage, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         ShowItem show = catalog == null ? null : catalog.byId(e.showId);
         String reviewedShowId = show == null ? null : show.id;
         Runnable ageReview = () -> EpisodeSafety.askIfNeeded(this, show, e,
                 () -> openEpisodeNow(e, reviewedShowId));
-        if (WatchTimer.get(this).isExpired()) {
+        if (WatchTimer.get(this).isExpired() || !AccessGuard.canWatch(this)) {
             ParentGate.ask(this, () -> {
                 WatchTimer.get(this).reset();
                 ageReview.run();

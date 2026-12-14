@@ -19,8 +19,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.io.InterruptedIOException;
 
 /** Local XTTS HTTP client. Supports the common 8020 XTTS API server and Coqui TTS. */
 public final class XttsClient {
@@ -40,60 +43,73 @@ public final class XttsClient {
         void onResult(boolean ok, List<String> speakers, String message);
     }
 
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final Object callLock = new Object();
+    private final ThreadPoolExecutor io = new ThreadPoolExecutor(1, 1, 0L,
+            TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
     private final Handler main = new Handler(Looper.getMainLooper());
+    private long callGeneration;
+    private ActiveCall activeCall;
 
     public void synthesize(String endpoint, String speaker, String text, Callback callback) {
         if (callback == null) return;
+        ActiveCall call = beginCall();
         final RequestSpec request;
         try {
             request = requestSpec(endpoint, speaker, text);
         } catch (Exception e) {
-            main.post(() -> callback.onError(friendlyError(e)));
+            deliver(call, () -> callback.onError(friendlyError(e)));
+            finishCall(call);
             return;
         }
-        io.execute(() -> {
+        execute(call, () -> {
             try {
-                AudioResponse response = post(request);
+                AudioResponse response = post(call, request);
                 byte[] audio = decodeAudio(response.body, response.contentType);
                 if (audio.length < 16) throw new IllegalStateException("Сервис XTTS вернул пустой звук");
-                main.post(() -> callback.onAudio(audio, response.contentType));
+                deliver(call, () -> callback.onAudio(audio, response.contentType));
             } catch (Exception e) {
+                if (!isCurrent(call)) return;
                 String message = friendlyError(e);
-                main.post(() -> callback.onError(message));
+                deliver(call, () -> callback.onError(message));
             }
-        });
+        }, () -> callback.onError("XTTS-клиент остановлен"));
     }
 
     public void diagnose(String endpoint, String speaker, DiagnosticCallback callback) {
         if (callback == null) return;
+        ActiveCall call = beginCall();
         final RequestSpec request;
         try {
             request = requestSpec(endpoint, speaker, "Проверка голоса");
         } catch (Exception e) {
-            main.post(() -> callback.onResult(false, friendlyError(e), null, null));
+            String message = friendlyError(e);
+            deliver(call, () -> callback.onResult(false, message, null, null));
+            finishCall(call);
             return;
         }
-        io.execute(() -> {
+        execute(call, () -> {
             try {
-                AudioResponse response = post(request);
+                AudioResponse response = post(call, request);
                 byte[] audio = decodeAudio(response.body, response.contentType);
                 boolean ok = audio.length > 16;
                 String message = ok
                         ? "XTTS ответил: " + audio.length + " байт аудио"
                         : "XTTS не вернул звук";
-                main.post(() -> callback.onResult(ok, message, ok ? audio : null,
-                        ok ? response.contentType : null));
+                byte[] resultAudio = ok ? audio : null;
+                String resultType = ok ? response.contentType : null;
+                deliver(call, () -> callback.onResult(ok, message, resultAudio, resultType));
             } catch (Exception e) {
+                if (!isCurrent(call)) return;
                 String message = friendlyError(e);
-                main.post(() -> callback.onResult(false, message, null, null));
+                deliver(call, () -> callback.onResult(false, message, null, null));
             }
-        });
+        }, () -> callback.onResult(false, "XTTS-клиент остановлен", null, null));
     }
 
     /** Loads the configured voice names from xtts-api-server's /speakers_list route. */
     public void loadSpeakers(String endpoint, SpeakersCallback callback) {
         if (callback == null) return;
+        ActiveCall call = beginCall();
         final String url;
         try {
             if (!XttsConfig.isXttsApiServer(endpoint)) {
@@ -101,33 +117,142 @@ public final class XttsClient {
             }
             url = XttsConfig.speakersEndpoint(endpoint);
         } catch (Exception e) {
-            main.post(() -> callback.onResult(false, Collections.emptyList(), friendlyError(e)));
+            String message = friendlyError(e);
+            deliver(call, () -> callback.onResult(false, Collections.emptyList(), message));
+            finishCall(call);
             return;
         }
-        io.execute(() -> {
+        execute(call, () -> {
             HttpURLConnection connection = null;
             try {
-                connection = (HttpURLConnection) new URL(url).openConnection();
+                connection = openConnection(call, url);
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
                 connection.setReadTimeout(READ_TIMEOUT_MS);
+                checkCurrent(call);
                 int code = connection.getResponseCode();
                 byte[] body = read(code >= 200 && code < 300
                         ? connection.getInputStream() : connection.getErrorStream());
                 if (code < 200 || code >= 300) throw httpError(code, body);
                 List<String> speakers = parseSpeakers(body);
                 if (speakers.isEmpty()) throw new IllegalStateException("Сервер не нашёл WAV-голоса в папке speakers");
-                main.post(() -> callback.onResult(true, speakers, "Найдено голосов: " + speakers.size()));
+                deliver(call, () -> callback.onResult(true, speakers, "Найдено голосов: " + speakers.size()));
             } catch (Exception e) {
+                if (!isCurrent(call)) return;
                 String message = friendlyError(e);
-                main.post(() -> callback.onResult(false, Collections.emptyList(), message));
+                deliver(call, () -> callback.onResult(false, Collections.emptyList(), message));
             } finally {
-                if (connection != null) connection.disconnect();
+                disconnect(call, connection);
             }
+        }, () -> callback.onResult(false, Collections.emptyList(), "XTTS-клиент остановлен"));
+    }
+
+    /** Cancels stale speech or diagnostics so the next voice request can start immediately. */
+    public void cancelPending() {
+        synchronized (callLock) {
+            callGeneration++;
+            if (activeCall != null) {
+                cancelCall(activeCall);
+                activeCall = null;
+            }
+        }
+    }
+
+    public void close() {
+        cancelPending();
+        io.shutdownNow();
+    }
+
+    private ActiveCall beginCall() {
+        synchronized (callLock) {
+            if (activeCall != null) cancelCall(activeCall);
+            ActiveCall call = new ActiveCall(++callGeneration);
+            activeCall = call;
+            return call;
+        }
+    }
+
+    private void execute(ActiveCall call, Runnable task, Runnable rejected) {
+        Future<?> future;
+        try {
+            future = io.submit(() -> {
+                try {
+                    if (isCurrent(call)) task.run();
+                } finally {
+                    finishCall(call);
+                }
+            });
+        } catch (RuntimeException e) {
+            finishCall(call);
+            deliver(call, rejected);
+            return;
+        }
+        synchronized (callLock) {
+            if (activeCall == call && !call.cancelled) call.future = future;
+            else {
+                future.cancel(true);
+                io.remove((Runnable) future);
+            }
+        }
+    }
+
+    private void cancelCall(ActiveCall call) {
+        call.cancel();
+        Future<?> task = call.future;
+        if (task != null) io.remove((Runnable) task);
+    }
+
+    private boolean isCurrent(ActiveCall call) {
+        synchronized (callLock) {
+            return call != null && activeCall == call && !call.cancelled;
+        }
+    }
+
+    private boolean isLatest(ActiveCall call) {
+        synchronized (callLock) {
+            return call != null && call.generation == callGeneration && !call.cancelled;
+        }
+    }
+
+    private void deliver(ActiveCall call, Runnable callback) {
+        main.post(() -> {
+            if (isLatest(call)) callback.run();
         });
     }
 
-    public void close() { io.shutdownNow(); }
+    private void finishCall(ActiveCall call) {
+        synchronized (callLock) {
+            if (activeCall == call) activeCall = null;
+            call.connection = null;
+            call.future = null;
+        }
+    }
+
+    private HttpURLConnection openConnection(ActiveCall call, String url) throws Exception {
+        checkCurrent(call);
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        synchronized (callLock) {
+            if (activeCall != call || call.cancelled || Thread.currentThread().isInterrupted()) {
+                connection.disconnect();
+                throw new InterruptedIOException("XTTS request cancelled");
+            }
+            call.connection = connection;
+        }
+        return connection;
+    }
+
+    private void checkCurrent(ActiveCall call) throws InterruptedIOException {
+        if (Thread.currentThread().isInterrupted() || !isCurrent(call))
+            throw new InterruptedIOException("XTTS request cancelled");
+    }
+
+    private void disconnect(ActiveCall call, HttpURLConnection connection) {
+        if (connection == null) return;
+        connection.disconnect();
+        synchronized (callLock) {
+            if (call.connection == connection) call.connection = null;
+        }
+    }
 
     /** Creates the exact wire request for tests and the configured server. */
     static RequestSpec requestSpec(String endpoint, String speaker, String text) throws Exception {
@@ -214,10 +339,10 @@ public final class XttsClient {
                 ? message : "Ошибка XTTS: " + message;
     }
 
-    private static AudioResponse post(RequestSpec request) throws Exception {
+    private AudioResponse post(ActiveCall call, RequestSpec request) throws Exception {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(request.url).openConnection();
+            connection = openConnection(call, request.url);
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
             connection.setReadTimeout(READ_TIMEOUT_MS);
@@ -226,14 +351,33 @@ public final class XttsClient {
             byte[] payload = request.body.getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(payload.length);
             try (OutputStream out = connection.getOutputStream()) { out.write(payload); }
+            checkCurrent(call);
             int code = connection.getResponseCode();
             String contentType = connection.getContentType();
             byte[] response = read(code >= 200 && code < 300
                     ? connection.getInputStream() : connection.getErrorStream());
+            checkCurrent(call);
             if (code < 200 || code >= 300) throw httpError(code, response);
             return new AudioResponse(response, contentType);
         } finally {
-            if (connection != null) connection.disconnect();
+            disconnect(call, connection);
+        }
+    }
+
+    private static final class ActiveCall {
+        final long generation;
+        volatile boolean cancelled;
+        volatile Future<?> future;
+        volatile HttpURLConnection connection;
+
+        ActiveCall(long generation) { this.generation = generation; }
+
+        void cancel() {
+            cancelled = true;
+            HttpURLConnection current = connection;
+            if (current != null) current.disconnect();
+            Future<?> task = future;
+            if (task != null) task.cancel(true);
         }
     }
 

@@ -1,6 +1,7 @@
 package ru.evgeniy.multiki;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -48,7 +50,13 @@ public class CollectionsActivity extends AppCompatActivity {
             empty.setVisibility(View.GONE);
         }
         RecyclerView list = findViewById(R.id.list);
-        list.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            int widthDp = getResources().getConfiguration().screenWidthDp;
+            int columns = Math.max(2, Math.min(4, Math.max(1, widthDp - 260) / 170));
+            list.setLayoutManager(new GridLayoutManager(this, columns));
+        } else {
+            list.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        }
         final String t = topic;
         list.setAdapter(new RecyclerView.Adapter<VH>() {
             @NonNull @Override public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {

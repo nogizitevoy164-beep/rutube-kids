@@ -32,7 +32,9 @@ public class FreeFilm {
     public final String streamUrl;
     public final String filename;
     public final long bytes;
+    /** Cached poster URI for offline catalog display; remote poster stays as fallback. */
     public final String poster;
+    public final String posterAttribution;
     public final String attribution;
     public final String licenseNote;
     public final String note;
@@ -57,7 +59,11 @@ public class FreeFilm {
         streamUrl = o.optString("stream_url").trim();
         filename = o.optString("filename");
         bytes = o.optLong("bytes");
-        poster = o.optString("poster");
+        String remotePoster = o.optString("poster");
+        String localPoster = o.optString("poster_local").trim();
+        poster = localPoster.isEmpty() ? remotePoster
+                : "file:///android_asset/" + localPoster.replaceFirst("^/+", "");
+        posterAttribution = o.optString("poster_attribution");
         attribution = o.optString("attribution");
         licenseNote = o.optString("license_note");
         note = o.optString("note");

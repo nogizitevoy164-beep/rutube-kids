@@ -67,30 +67,39 @@ public class Prefs {
         get(c).edit().remove("watched").remove("progress").apply();
     }
 
-    /** Белый список родителя. Пустой список = режим без ограничений. */
+    /** Белый список родителя. Отдельный флаг отличает «всё запрещено» от «фильтр сброшен». */
     public static Set<String> allowedShows(Context c) {
         return new HashSet<>(get(c).getStringSet("allowed_shows", new HashSet<>()));
     }
 
     public static boolean whitelistConfigured(Context c) {
-        return WhitelistPolicy.configured(allowedShows(c));
+        SharedPreferences prefs = get(c);
+        return WhitelistPolicy.configured(allowedShows(c),
+                prefs.getBoolean("allowed_shows_configured", false));
     }
 
     public static boolean isShowAllowed(Context c, String id) {
-        return WhitelistPolicy.allowed(allowedShows(c), id);
+        return WhitelistPolicy.allowed(allowedShows(c), id, whitelistConfigured(c));
     }
 
     public static void setShowAllowed(Context c, String id, boolean allowed) {
         if (id == null || id.isEmpty()) return;
         Set<String> ids = allowedShows(c);
         if (allowed) ids.add(id); else ids.remove(id);
-        get(c).edit().putStringSet("allowed_shows", ids).commit();
+        get(c).edit().putStringSet("allowed_shows", ids)
+                .putBoolean("allowed_shows_configured", true).commit();
     }
 
     public static void setAllowedShows(Context c, Set<String> ids) {
         Set<String> safe = new HashSet<>();
         if (ids != null) for (String id : ids) if (id != null && !id.isEmpty()) safe.add(id);
-        get(c).edit().putStringSet("allowed_shows", safe).commit();
+        get(c).edit().putStringSet("allowed_shows", safe)
+                .putBoolean("allowed_shows_configured", true).commit();
+    }
+
+    /** Explicit parent action that removes the allow-list restriction entirely. */
+    public static void clearAllowedShows(Context c) {
+        get(c).edit().remove("allowed_shows").remove("allowed_shows_configured").commit();
     }
 
     public static JSONObject progress(Context c) {
@@ -230,9 +239,13 @@ public class Prefs {
         get(c).edit().putBoolean("ads_free_only", v).apply();
     }
 
-    /** Removes the obsolete direct-stream preference left by older versions. */
-    public static void clearLegacyHlsPlaybackDefault(Context c) {
-        get(c).edit().remove("hls_by_default").apply();
+    /** Parent-only preference for the experimental Media3 HLS route for RUTUBE IDs. */
+    public static boolean hlsByDefault(Context c) {
+        return get(c).getBoolean("hls_by_default", false);
+    }
+
+    public static void setHlsByDefault(Context c, boolean enabled) {
+        get(c).edit().putBoolean("hls_by_default", enabled).apply();
     }
 
     public static JSONObject stats(Context c) {
@@ -296,6 +309,21 @@ public class Prefs {
         // завершении процесса: это кэш офлайн-доступности серий.
         get(c).edit().putString("ep_cache", o == null ? "{}" : o.toString())
                 .putInt("ep_cache_schema", EPISODE_CACHE_SCHEMA).commit();
+    }
+
+    /** Time when a complete episode catalog was checked, separate from partial home previews. */
+    public static long episodeCatalogSyncedAt(Context c, String showId) {
+        if (showId == null || showId.isEmpty()) return 0L;
+        return get(c).getLong("episode_catalog_sync_" + showId, 0L);
+    }
+
+    public static void setEpisodeCatalogSyncedAt(Context c, String showId, long timestamp) {
+        if (showId == null || showId.isEmpty()) return;
+        SharedPreferences.Editor editor = get(c).edit();
+        String key = "episode_catalog_sync_" + showId;
+        if (timestamp <= 0L) editor.remove(key);
+        else editor.putLong(key, timestamp);
+        editor.apply();
     }
 
     /** n > 0 — есть серии; n == 0 — пусто. Устаревшие записи игнорируем. */

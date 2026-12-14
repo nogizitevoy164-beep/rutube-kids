@@ -35,7 +35,7 @@ public class AllShowsActivity extends AppCompatActivity {
     private final List<ShowItem> items = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
             new ShowItem("movie_frozen", "Холодное сердце (2013) · Кинопоиск", "movie",
-                    "", "", "OFFICIAL", 0, true, "", "", "7-12")
+                    "", "", "OFFICIAL", -1, true, "", "", "7-12")
     );
     private String selectedBand = "";
     private String query = "";
@@ -244,7 +244,7 @@ public class AllShowsActivity extends AppCompatActivity {
             if (show == null || ChildAgePolicy.showVisibleToChild(this, show)) ageAllowed.add(candidate);
         }
         Episode episode = AllShowsFilterPolicy.firstResumable(
-                ageAllowed, Prefs.allowedShows(this), Prefs.adsFreeOnly(this));
+                ageAllowed, Prefs.allowedShows(this), Prefs.whitelistConfigured(this), Prefs.adsFreeOnly(this));
         if (episode == null) {
             android.widget.Toast.makeText(this, R.string.no_continue_episode, android.widget.Toast.LENGTH_SHORT).show();
             return;
@@ -289,9 +289,10 @@ public class AllShowsActivity extends AppCompatActivity {
             name.setMinLines(3);
             name.setTextSize(15);
             if ("movie_frozen".equals(s.id)) {
-                // Длинная служебная подпись раньше вытесняла возрастную
-                // отметку и превращалась в многоточие на карточке.
-                name.setText("Холодное сердце (2013)\n0+ · 1 ч 42 мин\nОткроется в Кинопоиске");
+                // У источника не подтверждён возрастной рейтинг. Показываем
+                // рекомендацию приложения отдельно и не выдаём её за 0+.
+                name.setTextSize(13);
+                name.setText("Холодное сердце\nРекомендация: 7–12 лет\nОткроется в Кинопоиске");
             } else {
                 name.setText(s.title + "\n" + ageLabel(s));
             }

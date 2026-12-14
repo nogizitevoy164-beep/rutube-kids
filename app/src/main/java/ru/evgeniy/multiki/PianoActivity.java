@@ -25,11 +25,14 @@ public class PianoActivity extends AppCompatActivity {
     private KidSoundEngine sound;
     private TextView status;
     private GridLayout pianoKeys;
-    private GridLayout childKeys;
+    private LinearLayout childKeys;
+    private GridLayout childAnimalKeys;
+    private GridLayout childEffectKeys;
     private MaterialButton pianoMode;
     private MaterialButton childMode;
     private boolean childSounds;
     private int keyColumns;
+    private int effectColumns;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -41,6 +44,8 @@ public class PianoActivity extends AppCompatActivity {
         status = findViewById(R.id.piano_status);
         pianoKeys = findViewById(R.id.piano_keys);
         childKeys = findViewById(R.id.child_keys);
+        childAnimalKeys = findViewById(R.id.child_animal_keys);
+        childEffectKeys = findViewById(R.id.child_effect_keys);
         pianoMode = findViewById(R.id.mode_piano);
         childMode = findViewById(R.id.mode_children);
 
@@ -96,8 +101,10 @@ public class PianoActivity extends AppCompatActivity {
         if (compactHeight) {
             // On a short screen the instrument gets the space; instructions
             // remain implicit in the two clearly labelled modes and the header.
-            findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
-            findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
+            if (!landscape) {
+                findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
+                findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
+            }
             View bottomNav = findViewById(R.id.bottom_nav);
             if (bottomNav != null) {
                 bottomNav.setVisibility(View.GONE);
@@ -110,10 +117,13 @@ public class PianoActivity extends AppCompatActivity {
         keyHeightDp = compactHeight
                 ? (landscape ? (keyColumns >= 6 ? 80 : (keyColumns == 4 ? 60 : 52)) : 94)
                 : 106;
-        for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {
-            grid.setColumnCount(keyColumns);
-            grid.setRowCount((PianoModel.NOTE_NAMES.length + keyColumns - 1) / keyColumns);
-        }
+        effectColumns = Math.min(keyColumns, 4);
+        pianoKeys.setColumnCount(keyColumns);
+        childAnimalKeys.setColumnCount(keyColumns);
+        childEffectKeys.setColumnCount(effectColumns);
+        pianoKeys.setRowCount((PianoModel.NOTE_NAMES.length + keyColumns - 1) / keyColumns);
+        childAnimalKeys.setRowCount((8 + keyColumns - 1) / keyColumns);
+        childEffectKeys.setRowCount((4 + effectColumns - 1) / effectColumns);
     }
 
     private void buildPianoKeys() {
@@ -123,18 +133,26 @@ public class PianoActivity extends AppCompatActivity {
                     R.drawable.ic_music_note, noteColor(i), false,
                     PianoModel.noteAccessibleLabel(i));
             key.setOnClickListener(v -> playNote(index, key));
-            pianoKeys.addView(key, keyParams(i));
+            pianoKeys.addView(key, keyParams(i, keyColumns));
         }
     }
 
     private void buildChildKeys() {
-        for (int i = 0; i < PianoModel.CHILD_SOUND_NAMES.length; i++) {
+        for (int i = 0; i < 8; i++) {
             final int index = i;
             View key = keyTile(PianoModel.childDisplayLabel(i), animalSoundHint(i),
                     animalIcon(i), effectColor(i), true,
                     PianoModel.soundAccessibleLabel(i));
             key.setOnClickListener(v -> playChild(index, key));
-            childKeys.addView(key, keyParams(i));
+            childAnimalKeys.addView(key, keyParams(i, keyColumns));
+        }
+        for (int i = 8; i < PianoModel.CHILD_SOUND_NAMES.length; i++) {
+            final int index = i;
+            View key = keyTile(PianoModel.childDisplayLabel(i), animalSoundHint(i),
+                    effectIcon(i - 8), effectColor(i), true,
+                    PianoModel.soundAccessibleLabel(i));
+            key.setOnClickListener(v -> playChild(index, key));
+            childEffectKeys.addView(key, keyParams(i - 8, effectColumns));
         }
     }
 
@@ -160,7 +178,7 @@ public class PianoActivity extends AppCompatActivity {
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         // The illustration is the main cue for children. Give it a complete,
         // readable badge on both orientations while preserving room for labels.
-        int iconSize = compactLandscape ? (keyColumns >= 6 ? 26 : 24) : 44;
+        int iconSize = compactLandscape ? 34 : 44;
         int iconInset = compactLandscape ? 1 : 3;
         icon.setBackgroundResource(R.drawable.bg_music_icon);
         icon.setPadding(dp(iconInset), dp(iconInset), dp(iconInset), dp(iconInset));
@@ -172,8 +190,7 @@ public class PianoActivity extends AppCompatActivity {
         TextView title = new TextView(this);
         title.setText(label);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(compactLandscape
-                ? (keyColumns >= 6 ? 10 : 9) : (effects ? 12 : 14));
+        title.setTextSize(compactLandscape ? 12 : (effects ? 12 : 14));
         title.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
                 this, R.font.nunito_extrabold));
         title.setGravity(Gravity.CENTER);
@@ -182,14 +199,12 @@ public class PianoActivity extends AppCompatActivity {
         tile.addView(title, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        if (compactLandscape && keyColumns < 6) return tile;
-
         TextView detail = new TextView(this);
         detail.setText(subtitle);
         detail.setTextColor(0xFFF9F7F1);
         detail.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
                 this, R.font.nunito_semibold));
-        detail.setTextSize(compactLandscape ? 9 : 10);
+        detail.setTextSize(10);
         detail.setGravity(Gravity.CENTER);
         detail.setMaxLines(1);
         detail.setIncludeFontPadding(false);
@@ -211,15 +226,16 @@ public class PianoActivity extends AppCompatActivity {
     private String animalSoundHint(int index) {
         return PianoModel.childSoundHint(index);
     }
-    private GridLayout.LayoutParams keyParams(int index) {
+    private GridLayout.LayoutParams keyParams(int index, int columns) {
         boolean compactLandscape = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE
                 && getResources().getConfiguration().screenHeightDp <= 480;
         int gap = dp(compactLandscape ? 1 : 4);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                GridLayout.spec(index / keyColumns), GridLayout.spec(index % keyColumns, 1f));
+                GridLayout.spec(index / columns, compactLandscape ? 1f : 0f),
+                GridLayout.spec(index % columns, 1f));
         lp.width = 0;
-        lp.height = dp(keyHeightDp);
+        lp.height = compactLandscape ? 0 : dp(keyHeightDp);
         lp.setMargins(gap, gap, gap, gap);
         return lp;
     }
@@ -256,7 +272,11 @@ public class PianoActivity extends AppCompatActivity {
             String keys = "asdfghjklzxc";
             int index = keys.indexOf(Character.toLowerCase((char) event.getUnicodeChar()));
             if (index >= 0) {
-                if (childSounds) playChild(index, childKeys.getChildAt(index));
+                if (childSounds) {
+                    View key = index < 8 ? childAnimalKeys.getChildAt(index)
+                            : childEffectKeys.getChildAt(index - 8);
+                    playChild(index, key);
+                }
                 else playNote(index, pianoKeys.getChildAt(index));
                 return true;
             }
@@ -289,8 +309,12 @@ public class PianoActivity extends AppCompatActivity {
         int[] icons = {R.drawable.ic_animal_cat, R.drawable.ic_animal_dog,
                 R.drawable.ic_animal_frog, R.drawable.ic_animal_bird,
                 R.drawable.ic_animal_cow, R.drawable.ic_animal_pig,
-                R.drawable.ic_animal_lion, R.drawable.ic_animal_elephant,
-                R.drawable.ic_sound_bell, R.drawable.ic_sound_drum,
+                R.drawable.ic_animal_lion, R.drawable.ic_animal_elephant};
+        return icons[index];
+    }
+
+    private int effectIcon(int index) {
+        int[] icons = {R.drawable.ic_sound_bell, R.drawable.ic_sound_drum,
                 R.drawable.ic_sound_bubbles, R.drawable.ic_sound_rocket};
         return icons[index];
     }

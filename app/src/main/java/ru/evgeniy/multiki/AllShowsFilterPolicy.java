@@ -18,13 +18,19 @@ final class AllShowsFilterPolicy {
 
     /** Input is ordered newest progress first; return the first episode this child may resume. */
     static Episode firstResumable(List<Episode> episodes, Set<String> allowedShows, boolean adsFreeOnly) {
+        return firstResumable(episodes, allowedShows, WhitelistPolicy.configured(allowedShows), adsFreeOnly);
+    }
+
+    static Episode firstResumable(List<Episode> episodes, Set<String> allowedShows,
+                                  boolean whitelistConfigured, boolean adsFreeOnly) {
         if (episodes == null) return null;
         for (Episode episode : episodes) {
             if (episode == null || episode.id == null || episode.id.isEmpty()) continue;
             boolean local = episode.isLocal() || "local".equals(episode.showId);
             if (adsFreeOnly && !local) continue;
-            if (!local && WhitelistPolicy.configured(allowedShows)
-                    && (episode.showId == null || !allowedShows.contains(episode.showId))) continue;
+            if (!local && whitelistConfigured
+                    && (allowedShows == null || episode.showId == null
+                    || !allowedShows.contains(episode.showId))) continue;
             return episode;
         }
         return null;

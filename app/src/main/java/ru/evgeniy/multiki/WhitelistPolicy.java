@@ -12,8 +12,16 @@ public final class WhitelistPolicy {
         return ids != null && !ids.isEmpty();
     }
 
+    public static boolean configured(Set<String> ids, boolean explicitlyConfigured) {
+        return explicitlyConfigured || configured(ids);
+    }
+
     public static boolean allowed(Set<String> ids, String id) {
         return !configured(ids) || (id != null && ids.contains(id));
+    }
+
+    public static boolean allowed(Set<String> ids, String id, boolean explicitlyConfigured) {
+        return !configured(ids, explicitlyConfigured) || (id != null && ids.contains(id));
     }
 
     public static Set<String> copy(Set<String> ids) {

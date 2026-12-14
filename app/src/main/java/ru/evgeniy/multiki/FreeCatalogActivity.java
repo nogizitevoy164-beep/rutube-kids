@@ -63,7 +63,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
             });
     private final Runnable poll = new Runnable() {
         @Override public void run() {
-            adapter.notifyDataSetChanged();
+            if (adapter != null) adapter.refreshDownloadStates();
             if (hasActiveDownloads()) main.postDelayed(this, 1000);
         }
     };
@@ -195,7 +195,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
                 Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show();
                 main.removeCallbacks(poll);
                 main.post(poll);
-                adapter.notifyDataSetChanged();
+                if (adapter != null) adapter.refreshDownloadStates();
             } catch (Exception e) {
                 Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show();
             }
@@ -306,16 +306,50 @@ public class FreeCatalogActivity extends AppCompatActivity {
             // На карточке оставляем только ориентир; полная атрибуция и
             // ссылка открываются отдельным диалогом по нажатию.
             h.license.setText(f.license + " · " + f.sourceName);
-            h.license.setContentDescription("Сведения о лицензии и источнике для " + f.title);
+            h.license.setContentDescription("Открыть полные сведения о лицензии и источнике для " + f.title);
             h.license.setOnClickListener(v -> showFilmDetails(f));
             h.note.setText(f.note);
+            h.details.setOnClickListener(v -> showFilmDetails(f));
+            h.details.setContentDescription("Полное описание, возраст и лицензия: " + f.title);
             ImageLoader.get().load(h.poster, f.poster);
-            boolean have = LegalDownloads.isDownloaded(FreeCatalogActivity.this, f);
-            Long job = jobs.get(f.id);
-            String st = job == null ? "" : LegalDownloads.statusText(FreeCatalogActivity.this, f, job);
+            bindDownloadState(h, f);
+        }
+
+        /** Refreshes just progress controls; re-binding posters every second made the list flicker. */
+        void refreshDownloadStates() {
+            RecyclerView list = findViewById(R.id.list);
+            if (list == null) return;
+            List<FreeFilm> visible = visibleFilms();
+            for (int childIndex = 0; childIndex < list.getChildCount(); childIndex++) {
+                View child = list.getChildAt(childIndex);
+                RecyclerView.ViewHolder holder;
+                try { holder = list.getChildViewHolder(child); }
+                catch (IllegalArgumentException ignored) { continue; }
+                int position = holder.getBindingAdapterPosition();
+                if (holder instanceof H && position >= 0 && position < visible.size()) {
+                    bindDownloadState((H) holder, visible.get(position));
+                }
+            }
+        }
+
+        private void bindDownloadState(H h, FreeFilm f) {
             h.progress.setVisibility(View.GONE);
             h.status.setVisibility(View.GONE);
             h.status.setText("");
+            h.btn.setEnabled(true);
+            if (!FreeFilmLicensePolicy.canDownload(f)) {
+                h.watchOnline.setVisibility(View.GONE);
+                h.watchOnline.setOnClickListener(null);
+                h.btn.setText(R.string.free_download_unverified);
+                h.btn.setOnClickListener(null);
+                h.btn.setEnabled(false);
+                h.status.setText(R.string.free_download_unverified_hint);
+                h.status.setVisibility(View.VISIBLE);
+                return;
+            }
+            boolean have = LegalDownloads.isDownloaded(FreeCatalogActivity.this, f);
+            Long job = jobs.get(f.id);
+            String st = job == null ? "" : LegalDownloads.statusText(FreeCatalogActivity.this, f, job);
             h.watchOnline.setVisibility(f.hasOfficialOnlineStream() ? View.VISIBLE : View.GONE);
             if (f.hasOfficialOnlineStream()) {
                 h.watchOnline.setText(R.string.watch_online);
@@ -367,7 +401,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
 
         class H extends RecyclerView.ViewHolder {
             final ImageView poster;
-            final TextView name, ageRating, meta, license, note, status;
+            final TextView name, ageRating, meta, license, note, details, status;
             final android.widget.ProgressBar progress;
             final Button btn, watchOnline;
             H(View v) {
@@ -378,6 +412,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
                 meta = v.findViewById(R.id.meta);
                 license = v.findViewById(R.id.license);
                 note = v.findViewById(R.id.note);
+                details = v.findViewById(R.id.details);
                 status = v.findViewById(R.id.download_status);
                 progress = v.findViewById(R.id.download_progress);
                 btn = v.findViewById(R.id.btn_download);
@@ -401,6 +436,7 @@ public class FreeCatalogActivity extends AppCompatActivity {
                 + (film.licenseNote.isEmpty() ? "" : "\n\nУточнение источника:\n" + film.licenseNote)
                 + "\n\nПравообладатель: " + film.licensor
                 + "\n" + film.attribution
+                + (film.posterAttribution.isEmpty() ? "" : "\n\nОбложка: " + film.posterAttribution)
                 + (film.note.isEmpty() ? "" : "\n\nО видео:\n" + film.note)
                 + "\n\nСтраница фильма:\n" + film.officialPage
                 + "\n\nИсточник загрузки:\n" + film.sourcePage);

@@ -55,8 +55,10 @@ public class HiddenSettingsTest {
         assertNotNull("hidden menu should explain and expose the local/free catalog filter", filter);
         filter.performClick();
         assertTrue("catalog filter selection should be saved", Prefs.adsFreeOnly(activity));
-        assertNull("obsolete direct HLS playback must not be offered", findCheckBox(decor,
-                "Открывать совместимые серии через Media3 (HLS) по умолчанию"));
+        CheckBox hls = findCheckBox(decor, "HLS-плеер по умолчанию для серий RUTUBE");
+        assertNotNull("hidden menu should expose the parent-controlled HLS preference", hls);
+        hls.performClick();
+        assertTrue("HLS preference should be saved", Prefs.hlsByDefault(activity));
         activity.finish();
     }
 
@@ -73,15 +75,18 @@ public class HiddenSettingsTest {
         CheckBox filter = findCheckBox(((AlertDialog) dialog).getWindow().getDecorView(),
                 "Показывать только локальные и свободные видео");
         assertNotNull("hidden menu should expose the local/free catalog filter", filter);
+        assertNotNull("settings version menu should expose HLS preference", findCheckBox(
+                ((AlertDialog) dialog).getWindow().getDecorView(),
+                "HLS-плеер по умолчанию для серий RUTUBE"));
         activity.finish();
     }
 
-    @Test public void hiddenMenuHasNoHlsControl() {
+    @Test public void hiddenMenuExposesHlsControl() {
         SettingsActivity activity = Robolectric.buildActivity(SettingsActivity.class).setup().get();
         TextView version = findVersionText(activity.getWindow().getDecorView());
         for (int i = 0; i < 5; i++) version.performClick();
         View decor = ((AlertDialog) ShadowDialog.getLatestDialog()).getWindow().getDecorView();
-        assertNull(findCheckBox(decor, "Открывать совместимые серии через Media3 (HLS) по умолчанию"));
+        assertNotNull(findCheckBox(decor, "HLS-плеер по умолчанию для серий RUTUBE"));
         activity.finish();
     }
 

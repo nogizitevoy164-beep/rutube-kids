@@ -63,19 +63,28 @@ public final class ImageLoader {
 
     static GlideUrl glideUrl(String url) {
         String userAgent = RutubeApi.UA;
-        String referer = "https://rutube.ru/";
-        return new GlideUrl(url, new LazyHeaders.Builder()
-                .addHeader("User-Agent", userAgent)
-                .addHeader("Referer", referer)
-                .build()) {
+        String referer = isRutubeHost(Uri.parse(url).getHost()) ? "https://rutube.ru/" : "";
+        LazyHeaders.Builder headers = new LazyHeaders.Builder().addHeader("User-Agent", userAgent);
+        if (!referer.isEmpty()) headers.addHeader("Referer", referer);
+        return new GlideUrl(url, headers.build()) {
             @Override public void updateDiskCacheKey(MessageDigest messageDigest) {
                 super.updateDiskCacheKey(messageDigest);
                 messageDigest.update((byte) 0);
                 messageDigest.update(userAgent.getBytes(StandardCharsets.UTF_8));
-                messageDigest.update((byte) 0);
-                messageDigest.update(referer.getBytes(StandardCharsets.UTF_8));
+                if (!referer.isEmpty()) {
+                    messageDigest.update((byte) 0);
+                    messageDigest.update(referer.getBytes(StandardCharsets.UTF_8));
+                }
             }
         };
+    }
+
+    private static boolean isRutubeHost(String host) {
+        if (host == null) return false;
+        String normalized = host.toLowerCase(java.util.Locale.ROOT);
+        return normalized.equals("rutube.ru") || normalized.endsWith(".rutube.ru")
+                || normalized.equals("rtbcdn.ru") || normalized.endsWith(".rtbcdn.ru")
+                || normalized.equals("rutubelist.ru") || normalized.endsWith(".rutubelist.ru");
     }
 
     private static RequestBuilder<Drawable> request(

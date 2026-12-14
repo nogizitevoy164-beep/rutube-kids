@@ -86,6 +86,18 @@
                 android:textSize="12sp" />
 
             <TextView
+                android:id="@+id/details"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:gravity="center_vertical"
+                android:minWidth="48dp"
+                android:text="@string/free_film_details_action"
+                android:textColor="@color/accent"
+                android:textSize="12sp"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
                 android:id="@+id/download_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

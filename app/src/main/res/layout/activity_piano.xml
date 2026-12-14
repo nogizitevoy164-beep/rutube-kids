@@ -153,15 +153,52 @@
                 android:rowCount="3"
                 android:useDefaultMargins="false" />
 
-            <GridLayout
+            <LinearLayout
                 android:id="@+id/child_keys"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+            <TextView
+                android:id="@+id/animal_heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/nunito_extrabold"
+                android:text="Животные"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
+
+            <GridLayout
+                android:id="@+id/child_animal_keys"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:columnCount="4"
-                android:rowCount="3"
-                android:useDefaultMargins="false"
-                android:visibility="gone" />
+                android:rowCount="2"
+                android:useDefaultMargins="false" />
+
+            <TextView
+                android:id="@+id/effect_heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/nunito_extrabold"
+                android:text="Звуковые эффекты"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
+
+            <GridLayout
+                android:id="@+id/child_effect_keys"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="4"
+                android:rowCount="1"
+                android:useDefaultMargins="false" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/piano_keyboard_hint"

@@ -8,7 +8,7 @@
 
     <include
         layout="@layout/include_bottom_nav"
-        android:layout_width="80dp"
+        android:layout_width="@dimen/navigation_rail_width"
         android:layout_height="match_parent" />
 
     <LinearLayout

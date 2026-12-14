@@ -9,6 +9,7 @@ import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -32,7 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Детская коллекция мультфильмов и понятный переход к следующему занятию. */
+/** Истории на интерактивной дорожке и отдельный список выбранных мультфильмов. */
 public class GardenActivity extends AppCompatActivity {
     /**
      * Геометрия коллекции не зависит от количества мультфильмов. Карточка имеет
@@ -53,20 +54,6 @@ public class GardenActivity extends AppCompatActivity {
             int available = Math.max(0, widthDp - LIST_HORIZONTAL_PADDING_DP);
             int columnWidth = MIN_CARD_WIDTH_DP + CARD_HORIZONTAL_MARGIN_DP;
             return Math.max(1, Math.min(MAX_COLUMNS, available / columnWidth));
-        }
-
-        static boolean storyVisible(int orientation) {
-            return true;
-        }
-
-        /**
-         * The empty state is centered inside the content viewport. Keeping a
-         * small vertical inset on compact screens prevents the illustration
-         * and copy from being clipped when the header and navigation consume
-         * most of the height.
-         */
-        static int emptyInsetDp(int heightDp) {
-            return heightDp > 0 && heightDp < 600 ? 4 : 10;
         }
 
         static int compareItems(Favorites.Item a, Favorites.Item b) {
@@ -92,16 +79,30 @@ public class GardenActivity extends AppCompatActivity {
             if (value == null) return "";
             return value.trim();
         }
+
+        static String poster(String savedThumb, String catalogPoster) {
+            String saved = savedThumb == null ? "" : savedThumb.trim();
+            String catalog = catalogPoster == null ? "" : catalogPoster.trim();
+            if (catalog.startsWith("file:///android_asset/covers/")) return catalog;
+            return saved.isEmpty() ? catalog : saved;
+        }
     }
 
     private Catalog catalog;
     private RecyclerView collectionList;
     private GardenAdapter adapter;
     private TextView summary;
+    private TextView sectionTitle;
     private TextView storyTitle;
     private TextView storyNext;
     private View storyCard;
     private View empty;
+    private View collectionEmpty;
+    private android.widget.FrameLayout mapNodes;
+    private View gardenScene;
+    private MaterialButton collectionToggle;
+    private boolean collectionMode;
+    private final List<Favorites.Item> visibleItems = new ArrayList<>();
     private BottomSheetDialog pickerDialog;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -114,20 +115,32 @@ public class GardenActivity extends AppCompatActivity {
         ChildChrome.bind(this, ChildChrome.GARDEN);
         collectionList = findViewById(R.id.garden);
         summary = findViewById(R.id.garden_summary);
+        sectionTitle = findViewById(R.id.garden_section_title);
         storyTitle = findViewById(R.id.story_title);
         storyNext = findViewById(R.id.story_next);
         storyCard = findViewById(R.id.story_card);
         empty = findViewById(R.id.garden_empty);
+        collectionEmpty = findViewById(R.id.garden_collection_empty);
+        gardenScene = findViewById(R.id.garden_scene);
+        mapNodes = findViewById(R.id.garden_map_nodes);
+        collectionToggle = findViewById(R.id.btn_collection);
 
         collectionList.setLayoutManager(new LinearLayoutManager(this));
         collectionList.setItemAnimator(null);
         collectionList.setHasFixedSize(true);
+        collectionList.setVisibility(View.GONE);
         adapter = new GardenAdapter();
         collectionList.setAdapter(adapter);
         adaptLayout(this);
 
         findViewById(R.id.btn_add).setOnClickListener(v -> openPicker());
         findViewById(R.id.btn_story_next).setOnClickListener(v -> openStoryAction());
+        collectionToggle.setOnClickListener(v -> setCollectionMode(!collectionMode));
+        mapNodes.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                             oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop)
+                updateMapNodes();
+        });
     }
 
     @Override protected void onResume() {
@@ -152,10 +165,7 @@ public class GardenActivity extends AppCompatActivity {
 
         TextView summary = activity.findViewById(R.id.garden_summary);
         if (summary != null) summary.setVisibility(View.VISIBLE);
-        View story = activity.findViewById(R.id.story_card);
-        if (story != null) story.setVisibility(LayoutPolicy.storyVisible(configuration.orientation)
-                ? View.VISIBLE : View.GONE);
-        View section = activity.findViewById(R.id.garden_section_title);
+        TextView section = activity.findViewById(R.id.garden_section_title);
         if (section != null) section.setVisibility(View.VISIBLE);
 
         View add = activity.findViewById(R.id.btn_add);
@@ -178,27 +188,6 @@ public class GardenActivity extends AppCompatActivity {
                 ((MaterialButton) add).setMinHeight(lp.height);
         }
 
-        View empty = activity.findViewById(R.id.garden_empty);
-        if (empty instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) empty;
-            int inset = dp(activity, LayoutPolicy.emptyInsetDp(configuration.screenHeightDp));
-            group.setPadding(group.getPaddingLeft(), inset, group.getPaddingRight(), inset);
-            if (group.getChildCount() > 0 && group.getChildAt(0) instanceof ImageView) {
-                View icon = group.getChildAt(0);
-                ViewGroup.LayoutParams lp = icon.getLayoutParams();
-                lp.width = landscape
-                        ? activity.getResources().getDimensionPixelSize(R.dimen.garden_land_empty_icon_width)
-                        : dp(activity, 112);
-                lp.height = landscape
-                        ? activity.getResources().getDimensionPixelSize(R.dimen.garden_land_empty_icon_height)
-                        : dp(activity, configuration.screenHeightDp > 0 && configuration.screenHeightDp < 600 ? 80 : 88);
-                icon.setLayoutParams(lp);
-            }
-            if (group.getChildCount() > 1 && group.getChildAt(1) instanceof TextView)
-                ((TextView) group.getChildAt(1)).setTextSize(landscape ? 16 : 21);
-            if (group.getChildCount() > 2 && group.getChildAt(2) instanceof TextView)
-                ((TextView) group.getChildAt(2)).setTextSize(landscape ? 12 : 14);
-        }
         if (landscape) {
             int contentWidth = Math.max(0, widthDp - 72 - 250);
             list.setLayoutManager(new GridLayoutManager(activity,
@@ -221,6 +210,8 @@ public class GardenActivity extends AppCompatActivity {
             if (show == null || ChildAgePolicy.showVisibleToChild(this, show)) items.add(item);
         }
         Collections.sort(items, LayoutPolicy::compareItems);
+        visibleItems.clear();
+        visibleItems.addAll(items);
         adapter.setItems(items);
 
         int watchedEpisodes = 0;
@@ -238,13 +229,33 @@ public class GardenActivity extends AppCompatActivity {
         summary.setText(getString(R.string.garden_summary_format,
                 chosenStories, suggestedStories, watchedEpisodes));
 
-        boolean hasItems = !items.isEmpty();
-        collectionList.setVisibility(hasItems ? View.VISIBLE : View.GONE);
-        empty.setVisibility(hasItems ? View.GONE : View.VISIBLE);
-        storyCard.setVisibility(LayoutPolicy.storyVisible(
-                getResources().getConfiguration().orientation) ? View.VISIBLE : View.GONE);
-        findViewById(R.id.garden_section_title).setVisibility(hasItems ? View.VISIBLE : View.GONE);
+        empty.setVisibility(items.isEmpty() && !collectionMode ? View.VISIBLE : View.GONE);
+        collectionEmpty.setVisibility(items.isEmpty() && collectionMode ? View.VISIBLE : View.GONE);
+        storyCard.setVisibility(View.VISIBLE);
+        collectionList.setVisibility(!items.isEmpty() && collectionMode ? View.VISIBLE : View.GONE);
+        gardenScene.setVisibility(collectionMode ? View.GONE : View.VISIBLE);
+        sectionTitle.setText(collectionMode ? R.string.garden_section : R.string.garden_path_title);
+        collectionToggle.setText(collectionMode ? getString(R.string.garden_show_map)
+                : getString(R.string.garden_my_stories_count, items.size()));
+        collectionToggle.setContentDescription(collectionMode
+                ? getString(R.string.garden_show_map)
+                : getString(R.string.garden_my_stories_count, items.size()));
+        updateMapNodes();
         updateStory();
+    }
+
+    private void setCollectionMode(boolean showCollection) {
+        collectionMode = showCollection;
+        reload();
+    }
+
+    private void updateMapNodes() {
+        if (mapNodes == null || mapNodes.getWidth() <= 0 || mapNodes.getHeight() <= 0) return;
+        GardenSceneRenderer.render(this, mapNodes, visibleItems, catalog,
+                new GardenSceneRenderer.Listener() {
+            @Override public void onStory(Favorites.Item item) { openItem(item); }
+            @Override public void onMoreStories() { setCollectionMode(true); }
+        });
     }
 
     private void updateStory() {
@@ -279,7 +290,12 @@ public class GardenActivity extends AppCompatActivity {
         RecyclerView list = sheet.findViewById(R.id.picker_list);
         TextView pickerCount = sheet.findViewById(R.id.picker_count);
         TextView noResults = sheet.findViewById(R.id.picker_empty);
-        list.setLayoutManager(new GridLayoutManager(this, 2));
+        boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        int pickerColumns = landscape
+                ? Math.max(2, Math.min(5, (getResources().getConfiguration().screenWidthDp - 32) / 176))
+                : 2;
+        list.setLayoutManager(new GridLayoutManager(this, pickerColumns));
         list.setItemAnimator(null);
 
         List<ShowItem> available = new ArrayList<>();
@@ -316,7 +332,10 @@ public class GardenActivity extends AppCompatActivity {
             View bottomSheet = pickerDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (bottomSheet != null) {
                 ViewGroup.LayoutParams lp = bottomSheet.getLayoutParams();
-                lp.height = (int) (getResources().getDisplayMetrics().heightPixels * 0.82f);
+                boolean landscapeDialog = getResources().getConfiguration().orientation
+                        == Configuration.ORIENTATION_LANDSCAPE;
+                lp.height = (int) (getResources().getDisplayMetrics().heightPixels
+                        * (landscapeDialog ? 0.9f : 0.82f));
                 bottomSheet.setLayoutParams(lp);
                 BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
                 behavior.setSkipCollapsed(true);
@@ -340,8 +359,8 @@ public class GardenActivity extends AppCompatActivity {
         if (added == null) return;
         Chime.bloom();
         if (pickerDialog != null) pickerDialog.dismiss();
+        collectionMode = false;
         reload();
-        collectionList.scrollToPosition(0);
     }
 
     private void openItem(Favorites.Item item) {
@@ -410,10 +429,9 @@ public class GardenActivity extends AppCompatActivity {
     }
 
     private String cover(Favorites.Item item) {
-        if (item.thumb != null && !item.thumb.isEmpty()) return item.thumb;
         String showId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
         ShowItem show = catalog.byId(showId);
-        return show == null ? "" : show.poster;
+        return LayoutPolicy.poster(item.thumb, show == null ? "" : show.poster);
     }
 
     private String ageLabel(Favorites.Item item) {

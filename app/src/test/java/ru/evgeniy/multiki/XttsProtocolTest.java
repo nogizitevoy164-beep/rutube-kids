@@ -134,4 +134,106 @@ public class XttsProtocolTest {
             serverThread.join(1000);
         }
     }
+
+    @Test public void newSpeechCancelsAStalledRequestAndUsesTheCurrentPhrase() throws Exception {
+        byte[] expectedAudio = new byte[40];
+        AtomicInteger requests = new AtomicInteger();
+        CountDownLatch firstRequest = new CountDownLatch(1);
+        CountDownLatch secondRequest = new CountDownLatch(1);
+        ServerSocket server = new ServerSocket(0, 2, InetAddress.getByName("127.0.0.1"));
+        Thread serverThread = new Thread(() -> {
+            try (ServerSocket listening = server) {
+                Socket stalled = listening.accept();
+                readHttpRequest(stalled);
+                requests.incrementAndGet();
+                firstRequest.countDown();
+
+                try (Socket current = listening.accept()) {
+                    readHttpRequest(current);
+                    requests.incrementAndGet();
+                    byte[] response = ("{\"audio\":\"" + Base64.getEncoder()
+                            .encodeToString(expectedAudio) + "\"}").getBytes(StandardCharsets.UTF_8);
+                    OutputStream output = current.getOutputStream();
+                    output.write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                            + response.length + "\r\nConnection: close\r\n\r\n")
+                            .getBytes(StandardCharsets.ISO_8859_1));
+                    output.write(response);
+                    output.flush();
+                    secondRequest.countDown();
+                } finally {
+                    stalled.close();
+                }
+            } catch (Exception e) {
+                if (!server.isClosed()) throw new RuntimeException(e);
+            }
+        }, "xtts-cancel-test-server");
+        serverThread.setDaemon(true);
+        serverThread.start();
+
+        XttsClient client = new XttsClient();
+        CountDownLatch completed = new CountDownLatch(1);
+        AtomicInteger audioCallbacks = new AtomicInteger();
+        AtomicInteger errorCallbacks = new AtomicInteger();
+        AtomicReference<byte[]> currentAudio = new AtomicReference<>();
+        String endpoint = "http://127.0.0.1:" + server.getLocalPort() + "/tts_to_audio/";
+        try {
+            client.synthesize(endpoint, "child.wav", "Устаревшая фраза", new XttsClient.Callback() {
+                @Override public void onAudio(byte[] audio, String contentType) {
+                    audioCallbacks.incrementAndGet();
+                }
+                @Override public void onError(String message) { errorCallbacks.incrementAndGet(); }
+            });
+            assertTrue("first XTTS request should reach the local service",
+                    firstRequest.await(2, TimeUnit.SECONDS));
+            client.synthesize(endpoint, "child.wav", "Новая фраза", new XttsClient.Callback() {
+                @Override public void onAudio(byte[] audio, String contentType) {
+                    currentAudio.set(audio);
+                    audioCallbacks.incrementAndGet();
+                    completed.countDown();
+                }
+                @Override public void onError(String message) {
+                    errorCallbacks.incrementAndGet();
+                    completed.countDown();
+                }
+            });
+
+            long deadline = System.currentTimeMillis() + 5000;
+            while (completed.getCount() > 0 && System.currentTimeMillis() < deadline) {
+                Thread.sleep(20);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+            }
+            assertTrue("replacement XTTS request should not wait for the stalled one",
+                    secondRequest.await(1, TimeUnit.SECONDS));
+            assertTrue("replacement XTTS callback should complete", completed.await(1, TimeUnit.SECONDS));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(2, requests.get());
+            assertEquals(1, audioCallbacks.get());
+            assertEquals(0, errorCallbacks.get());
+            assertArrayEquals(expectedAudio, currentAudio.get());
+        } finally {
+            client.close();
+            server.close();
+            serverThread.join(1000);
+        }
+    }
+
+    private static void readHttpRequest(Socket socket) throws Exception {
+        InputStream input = socket.getInputStream();
+        ByteArrayOutputStream headerBytes = new ByteArrayOutputStream();
+        int matched = 0;
+        while (matched < 4) {
+            int next = input.read();
+            if (next < 0) throw new IllegalStateException("Client closed before HTTP headers");
+            headerBytes.write(next);
+            if ((matched == 0 || matched == 2) && next == '\r') matched++;
+            else if ((matched == 1 || matched == 3) && next == '\n') matched++;
+            else matched = next == '\r' ? 1 : 0;
+        }
+        String headers = headerBytes.toString(StandardCharsets.ISO_8859_1.name());
+        java.util.regex.Matcher length = java.util.regex.Pattern
+                .compile("(?im)^Content-Length:\\s*(\\d+)").matcher(headers);
+        int contentLength = length.find() ? Integer.parseInt(length.group(1)) : 0;
+        byte[] body = new byte[contentLength];
+        new java.io.DataInputStream(input).readFully(body);
+    }
 }

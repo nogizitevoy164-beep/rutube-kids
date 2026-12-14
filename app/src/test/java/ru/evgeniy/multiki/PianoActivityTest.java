@@ -24,10 +24,12 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = MultikiApp.class)
 public class PianoActivityTest {
-    @Test public void screenHasTwoModesAndTwelveKeysEach() {
+    @Test public void screenHasTwoModesAndGroupsAnimalsApartFromSoundEffects() {
         PianoActivity activity = Robolectric.buildActivity(PianoActivity.class).setup().get();
         GridLayout piano = activity.findViewById(R.id.piano_keys);
-        GridLayout effects = activity.findViewById(R.id.child_keys);
+        LinearLayout effects = activity.findViewById(R.id.child_keys);
+        GridLayout animals = activity.findViewById(R.id.child_animal_keys);
+        GridLayout soundEffects = activity.findViewById(R.id.child_effect_keys);
         MaterialButton notesMode = activity.findViewById(R.id.mode_piano);
         MaterialButton soundsMode = activity.findViewById(R.id.mode_children);
         assertNotNull(piano);
@@ -37,7 +39,8 @@ public class PianoActivityTest {
         assertEquals("Режим музыкальных нот", notesMode.getContentDescription());
         assertEquals("Режим детских звуков: животные и эффекты", soundsMode.getContentDescription());
         assertEquals(12, piano.getChildCount());
-        assertEquals(12, effects.getChildCount());
+        assertEquals(8, animals.getChildCount());
+        assertEquals(4, soundEffects.getChildCount());
         assertEquals(View.VISIBLE, piano.getVisibility());
         assertEquals(View.GONE, effects.getVisibility());
 
@@ -87,16 +90,21 @@ public class PianoActivityTest {
         layoutActivity(activity, widthPx, heightPx);
 
         GridLayout notes = activity.findViewById(R.id.piano_keys);
-        GridLayout sounds = activity.findViewById(R.id.child_keys);
+        LinearLayout sounds = activity.findViewById(R.id.child_keys);
+        GridLayout animals = activity.findViewById(R.id.child_animal_keys);
+        GridLayout effects = activity.findViewById(R.id.child_effect_keys);
         assertEquals(columns, notes.getColumnCount());
-        assertEquals(columns, sounds.getColumnCount());
-        assertGridKeysFit(activity, notes, false, widthPx, heightPx);
+        assertEquals(columns, animals.getColumnCount());
+        assertEquals(Math.min(columns, 4), effects.getColumnCount());
+        assertGridKeysFit(activity, notes, false, 0, 12, widthPx, heightPx);
         assertNoClippedText((TextView) activity.findViewById(R.id.mode_piano));
         assertNoClippedText((TextView) activity.findViewById(R.id.mode_children));
 
         activity.findViewById(R.id.mode_children).performClick();
         layoutActivity(activity, widthPx, heightPx);
-        assertGridKeysFit(activity, sounds, true, widthPx, heightPx);
+        assertEquals(View.VISIBLE, sounds.getVisibility());
+        assertGridKeysFit(activity, animals, true, 0, 8, widthPx, heightPx);
+        assertGridKeysFit(activity, effects, true, 8, 4, widthPx, heightPx);
 
         View bottomNav = activity.findViewById(R.id.bottom_nav);
         assertNotNull(bottomNav);
@@ -115,9 +123,9 @@ public class PianoActivityTest {
     }
 
     private void assertGridKeysFit(PianoActivity activity, GridLayout grid, boolean effects,
-                                   int widthPx, int heightPx) {
+                                   int offset, int expectedCount, int widthPx, int heightPx) {
         assertEquals(View.VISIBLE, grid.getVisibility());
-        assertEquals(12, grid.getChildCount());
+        assertEquals(expectedCount, grid.getChildCount());
         for (int i = 0; i < grid.getChildCount(); i++) {
             LinearLayout key = (LinearLayout) grid.getChildAt(i);
             assertTrue("key has a usable measured width", key.getMeasuredWidth() > 0);
@@ -128,47 +136,35 @@ public class PianoActivityTest {
                     key.getMeasuredHeight() >= dp(activity, compactLandscape ? 48 : 80));
             assertNotNull("key exposes a screen-reader label", key.getContentDescription());
             assertFalse(key.getContentDescription().toString().trim().isEmpty());
-            boolean compactGrid = compactLandscape && grid.getColumnCount() < 6;
             assertEquals("tile keeps its responsive illustration and labels",
-                    compactGrid ? 2 : 3, key.getChildCount());
+                    3, key.getChildCount());
             assertTrue("tile icon is visible", key.getChildAt(0) instanceof ImageView);
             assertTrue("tile title is visible", key.getChildAt(1) instanceof TextView);
             assertNoClippedText((TextView) key.getChildAt(1));
-            if (!compactGrid) {
-                assertTrue("tile detail is visible", key.getChildAt(2) instanceof TextView);
-                assertNoClippedText((TextView) key.getChildAt(2));
-            }
+            assertTrue("tile detail is visible", key.getChildAt(2) instanceof TextView);
+            assertNoClippedText((TextView) key.getChildAt(2));
             if (effects) {
                 ImageView icon = (ImageView) key.getChildAt(0);
                 assertNotNull("animal/effect icon is present", icon.getDrawable());
                 assertTrue(icon.getDrawable().getIntrinsicWidth() > 0);
                 assertTrue(icon.getDrawable().getIntrinsicHeight() > 0);
-                assertEquals(PianoModel.childDisplayLabel(i), ((TextView) key.getChildAt(1))
-                        .getText().toString());
-                if (!compactGrid) {
-                    assertEquals(PianoModel.childSoundHint(i), ((TextView) key.getChildAt(2))
-                            .getText().toString());
-                } else {
-                    assertTrue(key.getContentDescription().toString().contains(
-                            PianoModel.soundAccessibleLabel(i)));
-                }
                 int[] animalIcons = {R.drawable.ic_animal_cat, R.drawable.ic_animal_dog,
                         R.drawable.ic_animal_frog, R.drawable.ic_animal_bird,
                         R.drawable.ic_animal_cow, R.drawable.ic_animal_pig,
                         R.drawable.ic_animal_lion, R.drawable.ic_animal_elephant,
                         R.drawable.ic_sound_bell, R.drawable.ic_sound_drum,
                         R.drawable.ic_sound_bubbles, R.drawable.ic_sound_rocket};
-                assertEquals("icon belongs to the shown animal/effect", animalIcons[i], icon.getTag());
-            } else {
-                assertEquals(PianoModel.NOTE_SHORT[i], ((TextView) key.getChildAt(1))
+                int soundIndex = offset + i;
+                assertEquals("icon belongs to the shown animal/effect", animalIcons[soundIndex], icon.getTag());
+                assertEquals(PianoModel.childDisplayLabel(soundIndex), ((TextView) key.getChildAt(1))
                         .getText().toString());
-                if (!compactGrid) {
-                    assertEquals(PianoModel.NOTE_LATIN[i], ((TextView) key.getChildAt(2))
-                            .getText().toString());
-                } else {
-                    assertTrue(key.getContentDescription().toString().contains(
-                            PianoModel.noteAccessibleLabel(i)));
-                }
+                assertEquals(PianoModel.childSoundHint(soundIndex), ((TextView) key.getChildAt(2))
+                        .getText().toString());
+            } else {
+                assertEquals(PianoModel.NOTE_SHORT[offset + i], ((TextView) key.getChildAt(1))
+                        .getText().toString());
+                assertEquals(PianoModel.NOTE_LATIN[offset + i], ((TextView) key.getChildAt(2))
+                        .getText().toString());
             }
         }
         // The layout is measured in the requested screen bucket, not just inflated.

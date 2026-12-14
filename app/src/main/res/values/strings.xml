@@ -17,7 +17,7 @@
     <string name="timer_30">30 минут</string>
     <string name="timer_45">45 минут</string>
     <string name="about_title">О приложении</string>
-    <string name="about_text">Простые мультфильмы с официальных каналов RUTUBE для малышей. Главный экран «Для тебя» подбирает сериалы по оценкам 👍/👎 и досмотрам — всё только на этом телефоне. В самом приложении нет рекламы, баннеров и рекомендаций чужих видео. Смотрим через официальный плеер RUTUBE: если у ролика есть реклама площадки (пре-ролл), она может появиться — мы её не отключаем и не обходим. После серии можно поставить оценку и выбрать следующую из нашего списка. Раздел «На телефоне» показывает только те файлы, которые вы сами положили в папку; приложение ничего не скачивает. Раздел «Свободные мультфильмы» предлагает только ролики с явной свободной лицензией (CC или общественное достояние); советская классика без такой лицензии туда не входит. Скачивание — в папку «На телефоне», сами мы ничего заранее не качаем. Рекламу официального плеера RUTUBE мы не скрываем и не перекрываем: это запрещено правилами площадки. Если нужна среда совсем без рекламы площадки, в настройках есть режим «Только без рекламы» — тогда показываются только локальные файлы и свободные загрузки. Приложение ничего не собирает и никуда само не переходит.</string>
+    <string name="about_text">Простые мультфильмы с официальных каналов RUTUBE для малышей. Главный экран «Для тебя» подбирает сериалы по оценкам 👍/👎 и досмотрам — данные остаются на этом телефоне. В самом приложении нет рекламы, баннеров и рекомендаций чужих видео. Смотрим через официальный плеер RUTUBE: если у ролика есть реклама площадки, она может появиться — приложение её не отключает и не обходит. После серии можно поставить оценку и выбрать следующую из нашего списка. Раздел «На телефоне» показывает файлы, которые вы сами положили в папку; приложение ничего не скачивает автоматически. Раздел «Свободные мультфильмы» предлагает материалы с указанной свободной лицензией или общественным достоянием; советская классика без подтверждённых прав туда не входит. Скачивание запускается только по вашему нажатию. Оценки, просмотренное, настройки и журнал рекламы не отправляются приложением на собственный сервер. Для каталога и воспроизведения приложение связывается с RUTUBE; для журнала оно может запросить описание рекламного события у адреса, указанного плеером. Страница Кинопоиска открывается только после родительской проверки и подтверждения. Режим «Только без рекламы» скрывает плеер RUTUBE и оставляет локальные файлы и свободные видео; встроенные в сами видео спонсорские фрагменты приложение не проверяет.</string>
     <string name="empty">Пока ничего не нашлось</string>
     <string name="all_watched">Все серии из списка уже просмотрены. Родитель может показать их снова в настройках.</string>
     <string name="error_network">Нет сети или RUTUBE не ответил. Проверьте интернет и попробуйте ещё раз.</string>
@@ -28,7 +28,9 @@
     <string name="pick_folder">Выбрать папку</string>
     <string name="folder_default">Папка по умолчанию: %1$s. Положите туда видео или выберите другую папку.</string>
     <string name="folder_chosen">Выбрана папка на телефоне.</string>
-    <string name="empty_local">В этой папке пока нет видео. Положите файлы в Movies/Мультики или попросите взрослого выбрать папку.</string>
+    <string name="folder_permission_failed">Android не сохранил доступ к папке. Оставили прежнюю папку.</string>
+    <string name="local_sources_chosen">Показываем выбранную папку и загрузки из Movies/Мультики.</string>
+    <string name="empty_local">В выбранной папке и Movies/Мультики пока нет видео. Добавьте фильм в папку или попросите взрослого выбрать другую.</string>
     <string name="error_folder">Не получилось открыть папку.</string>
     <string name="error_play">Не получилось включить это видео.</string>
     <string name="watched_section">Просмотренное</string>
@@ -71,8 +73,8 @@
 
     <string name="continue_episode">Продолжить: серия</string>
     <string name="next_episode">Следующая серия</string>
-    <string name="garden_title">Моя коллекция</string>
-    <string name="garden_add">Добавить мультфильм</string>
+    <string name="garden_title">Сад историй</string>
+    <string name="garden_add">Выбрать историю</string>
     <string name="eye_done">Ты постарался!</string>
     <string name="eye_skip_parent">Пропустить (для родителя, долгое нажатие)</string>
     <string name="eye_section">Разминка для глаз</string>
@@ -91,10 +93,14 @@
     <string name="xtts_choose_voice">Загрузить голоса с сервера</string>
     <string name="xtts_voice_title">Голос XTTS</string>
     <string name="xtts_voice_loading">Загружаем голоса…</string>
+    <string name="free_source_wikimedia">Викимедиа</string>
+    <string name="free_film_details_action">О фильме и лицензии →</string>
+    <string name="free_download_unverified">Загрузка недоступна</string>
+    <string name="free_download_unverified_hint">Не удалось подтвердить лицензию и официальный источник этого файла.</string>
     <string name="profiles_title">Профили детей</string>
     <string name="profile_add">Добавить профиль</string>
     <string name="favorite">В любимые</string>
-    <string name="garden_open">Открыть коллекцию мультфильмов</string>
+    <string name="garden_open">Открыть сад историй</string>
 
     <string name="care_title">Давай остановимся</string>
     <string name="care_ritual_title">Пора отдохнуть</string>
@@ -136,7 +142,7 @@
     <string name="ritual_morning">Что сегодня создадим?</string>
     <string name="ritual_evening">Что у тебя сегодня получилось?</string>
     <string name="ritual_open">Ритуал дня</string>
-    <string name="craft_photo">📷  Сфоткать результат</string>
+    <string name="craft_photo">Сфоткать результат</string>
     <string name="care_ready">Готово</string>
     <string name="parent_hub">Для мамы и папы</string>
     <string name="back">Назад</string>
@@ -146,7 +152,7 @@
     <string name="home_continue">Продолжить</string>
     <string name="home_start">Начать смотреть</string>
     <string name="nav_home">Дом</string>
-    <string name="nav_tree">Коллекция</string>
+    <string name="nav_tree">Сад</string>
     <string name="nav_make">Творения</string>
     <string name="nav_parent">Взрослым</string>
     <string name="ad_wait_voice">Подожди чуть-чуть, сейчас начнётся мультик.</string>
@@ -191,16 +197,25 @@
     <string name="about_row_sub">Мультики · версия установлена на устройстве</string>
     <string name="offline_title">Нет интернета</string>
     <string name="retry_connection">Повторить загрузку</string>
-    <string name="offline_text">Сохранённые серии доступны.</string>
+    <string name="offline_text">Список серий сохранён. Для просмотра нужен интернет.</string>
     <string name="offline_retry">Проверить</string>
-    <string name="offline_cached_episodes">Сохранённые серии доступны без сети</string>
+    <string name="offline_cached_episodes">Список серий сохранён. Для просмотра нужен интернет.</string>
     <string name="official_movies_button">Семейные фильмы · 7–12 лет</string>
-    <string name="garden_empty_title">Начни свою коллекцию</string>
-    <string name="garden_empty_text">Добавь любимую историю — она появится здесь.</string>
+    <string name="garden_empty_title">Начни путешествие</string>
+    <string name="garden_empty_text">Выбери мультфильм — его история появится на дорожке.</string>
     <string name="garden_section">Мои мультфильмы</string>
+    <string name="garden_path_title">Путь историй</string>
+    <string name="garden_next_chapter">Следующая глава</string>
+    <string name="garden_my_stories">Мои истории</string>
+    <string name="garden_my_stories_count">Истории · %1$d</string>
+    <string name="garden_show_map">К дорожке</string>
+    <string name="garden_collection_empty">Здесь появятся выбранные истории</string>
+    <string name="garden_scene_description">Зелёный луг и извилистая дорожка приключений</string>
+    <string name="garden_map_more">Ещё %1$d историй</string>
+    <string name="garden_map_completed">%1$s. Просмотрено серий: %2$d</string>
     <string name="garden_summary_format">Выбрано: %1$d · новые идеи: %2$d · серий просмотрено: %3$d</string>
-    <string name="frozen_external_title">Холодное сердце (2013) · 0+</string>
-    <string name="frozen_external_notice">Откроется официальная страница фильма в Кинопоиске. Доступность, вход и условия оплаты покажет сам сервис. Само видео остаётся в плеере Кинопоиска.</string>
+    <string name="frozen_external_title">Холодное сердце (2013)</string>
+    <string name="frozen_external_notice">Рекомендация приложения — 7–12 лет; официальный возрастной рейтинг источника не подтверждён. Откроется официальная страница фильма в Кинопоиске. Доступность, вход, реклама и условия оплаты зависят от самого сервиса. Само видео остаётся в его плеере.</string>
     <string name="open_kinopoisk">Открыть Кинопоиск</string>
     <string name="frozen_open_failed">Не удалось открыть страницу Кинопоиска</string>
     <string name="garden_story_action">Выбрать историю</string>
@@ -210,7 +225,7 @@
     <string name="garden_suggested">Новая история · нажми, чтобы добавить</string>
     <string name="garden_in_collection">В коллекции · %1$s</string>
     <string name="garden_progress_format">Просмотрено серий: %1$d</string>
-    <string name="garden_added">Мультфильм добавлен в коллекцию</string>
+    <string name="garden_added">История появилась на дорожке</string>
     <string name="garden_picker_title">Добавить мультфильм</string>
     <string name="garden_picker_subtitle">Выбери историю из детского каталога</string>
     <string name="garden_search_hint">Найти мультфильм</string>
@@ -220,6 +235,7 @@
     <string name="garden_remove">Убрать из коллекции</string>
     <string name="creations_empty_title">Пока нет фото</string>
     <string name="creations_empty_text">Собери поделку и нажми большую кнопку</string>
+    <string name="creation_photo_desc">Фотография поделки</string>
     <string name="piano_open">Играть и слушать звуки</string>
     <string name="mute_action">Выключить звук</string>
     <string name="unmute_action">Включить звук</string>
@@ -228,8 +244,8 @@
     <string name="piano_intro_title">Нажимай и сочиняй</string>
     <string name="piano_intro_text">Записи животных и музыкальные эффекты уже в приложении — микрофон и интернет не нужны. Ноты можно играть пальцами или клавишами A–S–D–F–G–H–J–K.</string>
     <string name="piano_landscape_intro_text">Все звуки уже в приложении. Интернет и микрофон не нужны.</string>
-    <string name="piano_mode">🎹 Ноты</string>
-    <string name="piano_children_mode">🐾 Звуки животных</string>
+    <string name="piano_mode">Ноты</string>
+    <string name="piano_children_mode">Звуки животных</string>
     <string name="piano_note_hint">Выбери ноту</string>
     <string name="piano_children_hint">Выбери весёлый звук</string>
     <string name="piano_keyboard_hint">Звук остановится, когда ты уйдёшь с экрана.</string>
@@ -294,8 +310,18 @@
     <string name="adlog_done">Готово: JSON, CSV, ZIP с VAST и черновик жалобы. Выберите, куда сохранить. В ФАС ничего не отправлено.</string>
     <string name="adlog_fail">Не получилось собрать журнал.</string>
     <string name="player_bridge_webview_update">Обновите Android System WebView для безопасного управления плеером.</string>
+    <string name="hls_fallback_title">Видео не открылось</string>
+    <string name="hls_fallback_child">HLS-поток недоступен. Официальный плеер не запущен автоматически. Взрослый может открыть его в родительском разделе; там может быть реклама.</string>
+    <string name="hls_fallback">HLS-поток недоступен. Открываем официальный плеер RUTUBE.</string>
     <string name="ritual_open_morning">Открыть утреннюю идею</string>
     <string name="ritual_open_evening">Открыть вечерний ритуал</string>
+    <plurals name="creation_count">
+        <item quantity="zero">%d поделок</item>
+        <item quantity="one">%d поделка</item>
+        <item quantity="few">%d поделки</item>
+        <item quantity="many">%d поделок</item>
+        <item quantity="other">%d поделки</item>
+    </plurals>
 </resources>
 
 

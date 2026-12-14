@@ -132,7 +132,17 @@ public class Recommend {
     }
 
     public static List<Episode> pick(Context c, String currentShowId, String currentEpId, int n) {
+        return pick(c, currentShowId, currentEpId, n, false);
+    }
+
+    public static List<Episode> pickForChild(Context c, String currentShowId, String currentEpId, int n) {
+        return pick(c, currentShowId, currentEpId, n, true);
+    }
+
+    private static List<Episode> pick(Context c, String currentShowId, String currentEpId,
+                                      int n, boolean childSafe) {
         List<Episode> all = Library.all(c);
+        if (childSafe) all = ChildPlaybackPolicy.filterRecommendations(c, all);
         if (all.isEmpty()) return new ArrayList<>();
         boolean hide = Prefs.hideWatched(c);
         Random rng = new Random();
@@ -181,25 +191,63 @@ public class Recommend {
             return thread;
         });
         private static final Map<String, List<Episode>> CACHE_BY_SHOW = new HashMap<>();
-        private static final Map<String, List<Episode>> QUEUED_SNAPSHOTS = new HashMap<>();
+        private static final Map<String, QueuedSnapshot> QUEUED_SNAPSHOTS = new HashMap<>();
         private static final Set<String> WRITE_TASKS = new HashSet<>();
         private static final Set<String> MIGRATIONS_QUEUED = new HashSet<>();
         private static JSONObject legacySnapshot;
         private static boolean legacySnapshotLoaded;
         private static boolean allCacheLoaded;
 
+        private static final class QueuedSnapshot {
+            final List<Episode> episodes;
+            // Null means retain the timestamp already durable on disk.
+            final Long syncedAt;
+
+            QueuedSnapshot(List<Episode> episodes, Long syncedAt) {
+                this.episodes = episodes;
+                this.syncedAt = syncedAt;
+            }
+        }
+
+        public static long fullSnapshotSyncedAt(Context c, String showId) {
+            return EpisodeCacheStore.readSyncedAt(c, showId);
+        }
+
         public static void put(Context c, String showId, List<Episode> items) {
-            if (c == null || showId == null || items == null || items.isEmpty()) return;
+            if (c == null || showId == null || items == null) return;
             List<Episode> snapshot = new ArrayList<>();
             for (Episode e : items) {
                 if (e != null && e.id != null && !e.id.isEmpty()) snapshot.add(e);
             }
-            if (snapshot.isEmpty()) return;
             Context app = c.getApplicationContext() == null ? c : c.getApplicationContext();
             synchronized (CACHE_LOCK) {
                 List<Episode> immutable = immutableSnapshot(snapshot);
                 CACHE_BY_SHOW.put(showId, immutable);
-                QUEUED_SNAPSHOTS.put(showId, immutable);
+                QueuedSnapshot previous = QUEUED_SNAPSHOTS.get(showId);
+                QUEUED_SNAPSHOTS.put(showId,
+                        new QueuedSnapshot(immutable, previous == null ? null : previous.syncedAt));
+                if (WRITE_TASKS.add(showId)) {
+                    CACHE_WRITER.schedule(() -> writeLatest(app, showId),
+                            WRITE_COALESCE_MS, TimeUnit.MILLISECONDS);
+                }
+            }
+        }
+
+        /** Replaces a show's cache only after every page of a valid full sync arrived. */
+        public static void replaceFullSnapshot(Context c, String showId, List<Episode> items,
+                                               long syncedAt) {
+            if (c == null || showId == null || showId.isEmpty() || items == null) return;
+            List<Episode> snapshot = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            for (Episode e : items) {
+                if (e != null && e.id != null && !e.id.isEmpty() && seen.add(e.id)) snapshot.add(e);
+            }
+            Context app = c.getApplicationContext() == null ? c : c.getApplicationContext();
+            synchronized (CACHE_LOCK) {
+                List<Episode> immutable = immutableSnapshot(snapshot);
+                CACHE_BY_SHOW.put(showId, immutable);
+                QUEUED_SNAPSHOTS.put(showId,
+                        new QueuedSnapshot(immutable, Math.max(1L, syncedAt)));
                 if (WRITE_TASKS.add(showId)) {
                     CACHE_WRITER.schedule(() -> writeLatest(app, showId),
                             WRITE_COALESCE_MS, TimeUnit.MILLISECONDS);
@@ -285,7 +333,7 @@ public class Recommend {
         }
 
         private static void writeLatest(Context app, String showId) {
-            List<Episode> snapshot;
+            QueuedSnapshot snapshot;
             synchronized (CACHE_LOCK) {
                 snapshot = QUEUED_SNAPSHOTS.remove(showId);
                 if (snapshot == null) {
@@ -294,7 +342,9 @@ public class Recommend {
                 }
             }
             try {
-                EpisodeCacheStore.write(app, showId, toJson(showId, snapshot));
+                long syncedAt = snapshot.syncedAt == null
+                        ? EpisodeCacheStore.readSyncedAt(app, showId) : snapshot.syncedAt;
+                EpisodeCacheStore.write(app, showId, toJson(showId, snapshot.episodes), syncedAt);
             } catch (Exception ex) {
                 Log.w(TAG, "cache episodes for " + showId, ex);
             } finally {

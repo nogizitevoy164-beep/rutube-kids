@@ -61,7 +61,9 @@ public class LocalVideosActivity extends AppCompatActivity {
     }
 
     private void maybeAskPermission() {
-        if (LocalFiles.hasTree(this)) return;
+        // A selected SAF folder is readable without broad media permission, but
+        // app downloads live in Movies/Мультики and need this grant to be listed.
+        if (!LocalFiles.defaultDir().exists()) return;
         String perm = LocalFiles.permission();
         if (ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) {
             askPerm.launch(perm);
@@ -70,7 +72,8 @@ public class LocalVideosActivity extends AppCompatActivity {
 
     private void onTreePicked(Uri uri) {
         if (uri == null) return;
-        LocalFiles.persistTree(this, uri);
+        if (!LocalFiles.persistTree(this, uri))
+            Toast.makeText(this, R.string.folder_permission_failed, Toast.LENGTH_LONG).show();
         reload();
     }
 
@@ -82,7 +85,7 @@ public class LocalVideosActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.error_folder, Toast.LENGTH_SHORT).show();
         }
         if (LocalFiles.hasTree(this)) {
-            pathLabel.setText(getString(R.string.folder_chosen));
+            pathLabel.setText(R.string.local_sources_chosen);
         } else {
             pathLabel.setText(getString(R.string.folder_default, LocalFiles.defaultPathLabel()));
         }

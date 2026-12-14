@@ -2,6 +2,7 @@ package ru.evgeniy.multiki;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -14,8 +15,10 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** Локальные ролики из выбранной папки или Movies/Мультики. Сами ничего не скачиваем. */
 public class LocalFiles {
@@ -32,30 +35,62 @@ public class LocalFiles {
     }
 
     public static boolean hasTree(Context c) {
-        String u = Prefs.folderUri(c);
-        return u != null && !u.isEmpty();
+        String saved = Prefs.folderUri(c);
+        if (saved == null || saved.isEmpty()) return false;
+        Uri selected;
+        try { selected = Uri.parse(saved); }
+        catch (RuntimeException ignored) {
+            Prefs.setFolderUri(c, "");
+            return false;
+        }
+        if (hasPersistedReadGrant(selected, readablePersistedGrants(c))) return true;
+        // Android may revoke a SAF grant after the user removes it in system settings.
+        Prefs.setFolderUri(c, "");
+        return false;
     }
 
-    public static void persistTree(Context c, Uri uri) {
-        if (uri == null) return;
+    static boolean hasPersistedReadGrant(Uri selected, List<Uri> readableGrants) {
+        if (selected == null || readableGrants == null) return false;
+        for (Uri granted : readableGrants) if (selected.equals(granted)) return true;
+        return false;
+    }
+
+    public static boolean persistTree(Context c, Uri uri) {
+        if (uri == null) return false;
         final int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION;
         try {
             c.getContentResolver().takePersistableUriPermission(uri, flags);
-        } catch (SecurityException ignored) {}
+        } catch (SecurityException ignored) {
+            return false;
+        }
+        if (!hasPersistedReadGrant(uri, readablePersistedGrants(c))) return false;
         Prefs.setFolderUri(c, uri.toString());
+        return true;
+    }
+
+    private static List<Uri> readablePersistedGrants(Context c) {
+        List<Uri> readable = new ArrayList<>();
+        try {
+            for (UriPermission permission : c.getContentResolver().getPersistedUriPermissions()) {
+                if (permission != null && permission.isReadPermission()) readable.add(permission.getUri());
+            }
+        } catch (RuntimeException ignored) {}
+        return readable;
     }
 
     public static List<Episode> list(Context c) {
-        List<Episode> out = new ArrayList<>();
-        String saved = Prefs.folderUri(c);
+        List<Episode> selectedFolder = new ArrayList<>();
+        String saved = hasTree(c) ? Prefs.folderUri(c) : "";
         if (saved != null && !saved.isEmpty()) {
             try {
-                listTree(c, Uri.parse(saved), out);
+                listTree(c, Uri.parse(saved), selectedFolder);
             } catch (Exception ignored) {}
         }
-        if (out.isEmpty()) {
-            listDir(defaultDir(), out);
-        }
+        // Legal downloads always use Movies/Мультики. Keep finding them when a
+        // parent also selected a separate folder for videos already on device.
+        List<Episode> appDownloads = new ArrayList<>();
+        listDir(defaultDir(), appDownloads);
+        List<Episode> out = mergeSources(selectedFolder, appDownloads);
         Collections.sort(out, new Comparator<Episode>() {
             @Override public int compare(Episode a, Episode b) {
                 return a.title.compareToIgnoreCase(b.title);
@@ -63,6 +98,50 @@ public class LocalFiles {
         });
         Recommend.Library.put(c, "local", out);
         return out;
+    }
+
+    static List<Episode> mergeSources(List<Episode> selectedFolder, List<Episode> appDownloads) {
+        Map<String, Episode> unique = new LinkedHashMap<>();
+        addSource(unique, selectedFolder);
+        addSource(unique, appDownloads);
+        List<Episode> result = new ArrayList<>();
+        for (Episode episode : unique.values()) {
+            if (result.size() >= MAX) break;
+            result.add(episode);
+        }
+        return result;
+    }
+
+    private static void addSource(Map<String, Episode> unique, List<Episode> source) {
+        if (source == null) return;
+        for (Episode episode : source) {
+            if (episode == null || episode.id == null || episode.id.isEmpty()) continue;
+            unique.putIfAbsent(sourceKey(episode.id), episode);
+            if (unique.size() >= MAX) return;
+        }
+    }
+
+    private static String sourceKey(String value) {
+        Uri uri = Uri.parse(value);
+        if ("file".equalsIgnoreCase(uri.getScheme()) && uri.getPath() != null)
+            return fileKey(new File(uri.getPath()));
+        if ("com.android.externalstorage.documents".equals(uri.getAuthority())) {
+            try {
+                String documentId = DocumentsContract.getDocumentId(uri);
+                if (documentId.startsWith("primary:")) {
+                    return fileKey(new File(Environment.getExternalStorageDirectory(),
+                            documentId.substring("primary:".length())));
+                }
+                if (documentId.startsWith("raw:"))
+                    return fileKey(new File(documentId.substring("raw:".length())));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        return uri.normalizeScheme().toString();
+    }
+
+    private static String fileKey(File file) {
+        try { return "file:" + file.getCanonicalPath(); }
+        catch (Exception ignored) { return "file:" + file.getAbsolutePath(); }
     }
 
     private static void listDir(File dir, List<Episode> out) {
@@ -78,7 +157,7 @@ public class LocalFiles {
             }
             if (!isVideoName(f.getName())) continue;
             Uri uri = Uri.fromFile(f);
-            out.add(new Episode(uri.toString(), titleOf(f.getName()), "", 0, 0, 0, 0, "local"));
+            out.add(new Episode(uri.toString(), titleOf(f.getName()), "", 0, -1, 0, 0, "local"));
         }
     }
 
@@ -110,7 +189,7 @@ public class LocalFiles {
                     walkTree(c, tree, sub, out, depth + 1);
                 } else if (isVideo(mime, name)) {
                     Uri uri = DocumentsContract.buildDocumentUriUsingTree(tree, id);
-                    out.add(new Episode(uri.toString(), titleOf(name), "", 0, 0, 0, 0, "local"));
+                    out.add(new Episode(uri.toString(), titleOf(name), "", 0, -1, 0, 0, "local"));
                 }
             }
         } catch (Exception ignored) {

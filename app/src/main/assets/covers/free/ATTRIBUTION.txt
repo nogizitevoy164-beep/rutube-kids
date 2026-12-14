@@ -1,0 +1,47 @@
+Offline poster and thumbnail credits
+===================================
+
+All images in this folder are included only as catalog artwork. The corresponding
+film's copyright and licence are shown in the film details inside the app.
+
+caminandes1.jpg
+  Caminandes.com official embedded video thumbnail (YouTube video JOhiWY7XmoY).
+  Film authors: Pablo Vázquez, Beorn Leonard and Francesco Siddi. CC BY 3.0.
+  https://caminandes.com/
+
+caminandes2.webp
+  Blender Studio project preview. Caminandes: Gran Dillama, CC BY 3.0.
+  https://studio.blender.org/projects/caminandes-2/
+
+caminandes3.webp
+  Blender Studio project preview. Caminandes: Llamigos, CC BY 4.0.
+  https://studio.blender.org/films/caminandes-3/
+
+bbb.webp
+  Frame from Big Buck Bunny, Blender Foundation, CC BY 3.0.
+  https://peach.blender.org/
+
+spring.webp
+  Frame from Spring, Blender Foundation, CC BY 4.0.
+  https://studio.blender.org/films/spring/
+
+amazing_sentence.jpg
+  Frame from Amazing Sentence, Konstantin Dmitriev and the children's studio,
+  CC BY 3.0 as declared by the authors on the source page.
+  https://archive.org/details/AmazingSentence
+
+wing_it.webp
+  Blender Studio project preview, Blender Foundation, CC BY 4.0.
+  https://studio.blender.org/projects/wing-it/
+
+daily_dweebs.webp
+  Blender Studio project preview, Blender Foundation, Attribution licence.
+  https://studio.blender.org/projects/dailydweebs/
+
+glass_half.webp
+  Frame from Glass Half, Blender Foundation, CC BY 3.0.
+  https://studio.blender.org/projects/glass-half/
+
+singularity.webp
+  Blender Studio project preview, Blender Foundation; Blender Video marks the
+  published film CC BY-SA. https://studio.blender.org/projects/singularity/

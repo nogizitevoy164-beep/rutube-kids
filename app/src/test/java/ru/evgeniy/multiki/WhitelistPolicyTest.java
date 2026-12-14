@@ -23,6 +23,14 @@ public class WhitelistPolicyTest {
         assertFalse(WhitelistPolicy.allowed(ids, null));
     }
 
+    @Test public void explicitlyConfiguredEmptyListMeansNothingIsAllowed() {
+        Set<String> empty = Collections.emptySet();
+        assertTrue(WhitelistPolicy.configured(empty, true));
+        assertFalse(WhitelistPolicy.allowed(empty, "show-a", true));
+        assertTrue("clearing the setting restores the legacy unrestricted state",
+                WhitelistPolicy.allowed(empty, "show-a", false));
+    }
+
     @Test public void copyDoesNotMutateStoredSet() {
         Set<String> original = new HashSet<>(Collections.singleton("show-a"));
         Set<String> copy = WhitelistPolicy.copy(original);

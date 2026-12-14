@@ -44,6 +44,9 @@ import java.util.Collections;
 import java.util.List;
 
 public class PlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
+    private static final String STATE_PLAYBACK_INDEX = "playback.current_index";
+    private static final String STATE_PLAYBACK_EPISODE = "playback.current_episode";
+    private static final String STATE_PLAYBACK_SHOW = "playback.current_show";
     private long lastRateAt;
     private static final String TAG = "MultikiPlayer";
     private static final long PANEL_HIDE_MS = 5000L;
@@ -130,9 +133,14 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         NightMode.apply(this);
         timer = WatchTimer.get(this);
         episodes = (ArrayList<Episode>) getIntent().getSerializableExtra("episodes");
-        index = getIntent().getIntExtra("index", 0);
+        int launchIndex = getIntent().getIntExtra("index", 0);
+        index = launchIndex;
         showId = getIntent().getStringExtra("show_id");
         if (episodes == null) episodes = new ArrayList<>();
+        restorePlaybackState(savedInstanceState, launchIndex);
+        String restoredShow = savedInstanceState == null ? null
+                : savedInstanceState.getString(STATE_PLAYBACK_SHOW);
+        if (restoredShow != null && !restoredShow.isEmpty()) showId = restoredShow;
         if ((showId == null || showId.isEmpty()) && index >= 0 && index < episodes.size()) {
             showId = episodes.get(index).showId;
         }
@@ -140,6 +148,12 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         catalogShow = catalog.byId(showId);
         parentBrowse = getIntent().getBooleanExtra(EpisodeSafety.EXTRA_PARENT_BROWSE, false);
         Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
+        if (!ChildPlaybackPolicy.canOpen(this, currentEpisode, parentBrowse)) {
+            int message = ChildPlaybackPolicy.blockMessage(this, currentEpisode);
+            if (message != 0) Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         String reviewedId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE);
         String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
         boolean episodeReviewed = currentEpisode != null && currentEpisode.id != null
@@ -158,6 +172,22 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                     getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, showId);
                 recreate();
             }, this::finish);
+            return;
+        }
+        if (HlsPlaybackPolicy.shouldAutoLaunch(
+                Prefs.hlsByDefault(this),
+                getIntent().getBooleanExtra("skip_hls_default", false),
+                currentEpisode)) {
+            Intent hlsIntent = new Intent(this, LocalPlayerActivity.class);
+            hlsIntent.putExtra("episodes", new ArrayList<>(episodes));
+            hlsIntent.putExtra("index", index);
+            hlsIntent.putExtra("rutube_hls", true);
+            hlsIntent.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE,
+                    currentEpisode == null ? null : currentEpisode.id);
+            hlsIntent.putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, showId);
+            hlsIntent.putExtra(EpisodeSafety.EXTRA_PARENT_BROWSE, parentBrowse);
+            startActivity(hlsIntent);
+            finish();
             return;
         }
         web = findViewById(R.id.web);
@@ -820,12 +850,15 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     private void fillRecs() {
         recsBox.removeAllViews();
-        List<Episode> rec = Recommend.pick(this, currentShowId(), currentId(), 5);
+        List<Episode> rec = parentBrowse
+                ? Recommend.pick(this, currentShowId(), currentId(), 5)
+                : Recommend.pickForChild(this, currentShowId(), currentId(), 5);
         if (rec.isEmpty() && index + 1 < episodes.size()) {
             int from = index + 1;
             int to = Math.min(episodes.size(), from + 5);
             rec = new ArrayList<>(episodes.subList(from, to));
         }
+        if (!parentBrowse) rec = ChildPlaybackPolicy.filterRecommendations(this, rec);
         String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
         for (final Episode e : rec) {
             ShowItem targetShow = showForEpisode(e);
@@ -845,6 +878,22 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     private void playRecommended(Episode e) {
         if (e == null) return;
+        if (!ChildPlaybackPolicy.canOpen(this, e, parentBrowse)) {
+            int message = ChildPlaybackPolicy.blockMessage(this, e);
+            if (message != 0) Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!parentBrowse && !AccessGuard.canWatch(this)) {
+            ParentGate.ask(this, () -> {
+                WatchTimer.get(this).reset();
+                playRecommendedAfterAccess(e);
+            });
+            return;
+        }
+        playRecommendedAfterAccess(e);
+    }
+
+    private void playRecommendedAfterAccess(Episode e) {
         if (parentBrowse) {
             playRecommendedNow(e);
             return;
@@ -856,6 +905,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     }
 
     private void playRecommendedNow(Episode e) {
+        if (!ChildPlaybackPolicy.canOpen(this, e, parentBrowse)) return;
         if (e.isLocal()) {
             ArrayList<Episode> one = new ArrayList<>();
             one.add(e);
@@ -1047,9 +1097,52 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             openSessionEnd();
             return;
         }
+        if (!parentBrowse && !AccessGuard.canWatch(this)) {
+            ParentGate.ask(this, () -> {
+                timer.reset();
+                advanceNextEpisode();
+            });
+            return;
+        }
+        advanceNextEpisode();
+    }
+
+    private void restorePlaybackState(Bundle state, int launchIndex) {
+        if (state == null) return;
+        Episode savedEpisode = (Episode) state.getSerializable(STATE_PLAYBACK_EPISODE);
+        if (savedEpisode == null) {
+            index = PlaybackStatePolicy.resolveIndex(episodes, null,
+                    state.getInt(STATE_PLAYBACK_INDEX, launchIndex), launchIndex);
+            return;
+        }
+
+        if (!PlaybackStatePolicy.contains(episodes, savedEpisode.id)) {
+            List<Episode> cached = Recommend.Library.of(this, savedEpisode.showId);
+            if (PlaybackStatePolicy.contains(cached, savedEpisode.id)) {
+                episodes = new ArrayList<>(cached);
+            }
+            if (!PlaybackStatePolicy.contains(episodes, savedEpisode.id)) episodes.add(savedEpisode);
+        }
+        index = PlaybackStatePolicy.resolveIndex(episodes, savedEpisode,
+                state.getInt(STATE_PLAYBACK_INDEX, launchIndex), launchIndex);
+        if (savedEpisode.showId != null && !savedEpisode.showId.isEmpty()) {
+            showId = savedEpisode.showId;
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        outState.putInt(STATE_PLAYBACK_INDEX, index);
+        outState.putSerializable(STATE_PLAYBACK_EPISODE,
+                PlaybackStatePolicy.episodeAt(episodes, index));
+        if (showId != null) outState.putString(STATE_PLAYBACK_SHOW, showId);
+        super.onSaveInstanceState(outState);
+    }
+
+    private void advanceNextEpisode() {
         int next = index + 1;
         boolean hide = Prefs.hideWatched(this);
-        while (next < episodes.size() && hide && Prefs.isWatched(this, episodes.get(next).id)) next++;
+        while (next < episodes.size() && ((hide && Prefs.isWatched(this, episodes.get(next).id))
+                || (!parentBrowse && !ChildPlaybackPolicy.canOpen(this, episodes.get(next), false)))) next++;
         if (next < episodes.size()) {
             final int nextIndex = next;
             final Episode nextEpisode = episodes.get(nextIndex);
@@ -1213,7 +1306,10 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         LinearLayout sidePanel = findViewById(R.id.side_panel);
         if (sidePanel != null) {
             ViewGroup.LayoutParams params = sidePanel.getLayoutParams();
-            params.width = px(landscape ? 236 : 260);
+            int panelWidthDp = landscape
+                    ? Math.max(192, Math.min(232, Math.round(widthDp * 0.32f)))
+                    : 260;
+            params.width = px(panelWidthDp);
             sidePanel.setLayoutParams(params);
         }
     }

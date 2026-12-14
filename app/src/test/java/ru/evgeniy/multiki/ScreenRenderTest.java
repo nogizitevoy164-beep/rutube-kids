@@ -13,6 +13,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -106,8 +107,10 @@ public class ScreenRenderTest {
         renderGarden(true, "03_garden");
         renderGardenAt(true, "03_garden_phone", 720, 1600, "w360dp-h800dp-xhdpi");
         renderGardenAt(true, "03_garden_land", 1600, 720, "w800dp-h360dp-xhdpi");
+        renderGardenPickerLand("03_garden_picker_land", 1600, 720, "w800dp-h360dp-xhdpi");
         renderCreations("08_empty_creations");
         renderCreationsAt("08_empty_creations_land", 1600, 720, "w800dp-h360dp-xhdpi");
+        renderCreationGalleryLand("08_creation_gallery_land", 1600, 720, "w800dp-h360dp-xhdpi");
         copy("08_empty_creations", "04_creations");
         renderPianoRoom("16_music_notes_phone", false, 720, 1600, "w360dp-h800dp-xhdpi");
         renderPianoRoom("17_music_sounds_phone", true, 720, 1600, "w360dp-h800dp-xhdpi");
@@ -229,7 +232,17 @@ public class ScreenRenderTest {
                 TextView title = a.findViewById(R.id.title);
                 if (title != null) title.setText("Ми-ми-мишки");
                 View cont = a.findViewById(R.id.continue_hero);
-                if (cont != null) cont.setVisibility(View.VISIBLE);
+                if (cont != null) {
+                    cont.setVisibility(View.VISIBLE);
+                    TextView continueName = cont.findViewById(R.id.name);
+                    if (continueName != null) continueName.setText("Продолжить: серия 5");
+                    TextView continueSubtitle = cont.findViewById(R.id.subtitle);
+                    if (continueSubtitle != null) continueSubtitle.setText("Ми-ми-мишки, серия 5");
+                    ImageView continueThumb = cont.findViewById(R.id.thumb);
+                    if (continueThumb != null) bindCover(continueThumb, "mimimishki.jpg");
+                    android.widget.ProgressBar continueProgress = cont.findViewById(R.id.progress);
+                    if (continueProgress != null) continueProgress.setProgress(42);
+                }
                 RecyclerView chips = a.findViewById(R.id.chips);
                 chips.setVisibility(View.VISIBLE);
                 chips.setLayoutManager(new LinearLayoutManager(a, LinearLayoutManager.HORIZONTAL, false));
@@ -252,42 +265,94 @@ public class ScreenRenderTest {
 
     private void renderGardenAt(boolean fill, String name, int w, int h, String qualifiers) throws Exception {
         RuntimeEnvironment.setQualifiers(qualifiers);
-        Host.themeRes = R.style.Theme_Multiki;
-        Host.binder = a -> {
-            a.setContentView(R.layout.activity_garden);
-            ChildChrome.bind(a, ChildChrome.GARDEN);
-            RecyclerView list = a.findViewById(R.id.garden);
-            list.setLayoutManager(new LinearLayoutManager(a));
-            list.setAdapter(new GardenFixtureAdapter(a, fill ? 12 : 0));
-            GardenActivity.adaptLayout(a);
-            View empty = a.findViewById(R.id.garden_empty);
-            if (empty != null) empty.setVisibility(fill ? View.GONE : View.VISIBLE);
-            View add = a.findViewById(R.id.btn_add);
-            if (add != null) add.setVisibility(View.VISIBLE);
-            View story = a.findViewById(R.id.story_card);
-            if (story != null) story.setVisibility(GardenActivity.LayoutPolicy.storyVisible(
-                    a.getResources().getConfiguration().orientation) ? View.VISIBLE : View.GONE);
-            View section = a.findViewById(R.id.garden_section_title);
-            if (section != null) section.setVisibility(fill ? View.VISIBLE : View.GONE);
-            TextView summary = a.findViewById(R.id.garden_summary);
-            if (summary != null) summary.setText(fill
-                    ? "12 историй · просмотрено серий: 34"
-                    : "Историй: 0 · просмотрено серий: 0");
-            TextView storyTitle = a.findViewById(R.id.story_title);
-            if (storyTitle != null) storyTitle.setText(fill
-                    ? "Глава 2 · Тёплая история" : "Глава 1 · Первое открытие");
-            TextView storyText = a.findViewById(R.id.story_next);
-            if (storyText != null) storyText.setText(fill
-                    ? "Можно посмотреть мультфильм, творить или отдохнуть."
-                    : "Выбери мультфильм и добавь его в коллекцию.");
-            View storyAction = a.findViewById(R.id.btn_story_next);
-            if (storyAction instanceof com.google.android.material.button.MaterialButton) {
-                ((com.google.android.material.button.MaterialButton) storyAction)
-                        .setText(fill ? "Продолжить" : "Выбрать историю");
-            }
-        };
         try {
-            snap(name, w, h);
+            Host.themeRes = R.style.Theme_Multiki;
+            List<Favorites.Item> stories = new java.util.ArrayList<>();
+            String[] titles = {"Ми-ми-мишки", "Деревяшки", "Лео и Тиг", "Катя и Эф"};
+            String[] covers = {"mimimishki.jpg", "derevyashki.jpg", "leo_tig.jpg", "katya_ef.jpg"};
+            Host.binder = a -> {
+                a.setContentView(R.layout.activity_garden);
+                ChildChrome.bind(a, ChildChrome.GARDEN);
+                RecyclerView list = a.findViewById(R.id.garden);
+                list.setLayoutManager(new LinearLayoutManager(a));
+                list.setAdapter(new GardenFixtureAdapter(a, fill ? 12 : 0));
+                list.setVisibility(View.GONE);
+                GardenActivity.adaptLayout(a);
+
+                for (int i = 0; fill && i < 12; i++) {
+                    Favorites.Item item = new Favorites.Item();
+                    item.id = "garden-render-" + i;
+                    item.showId = item.id;
+                    item.title = titles[i % titles.length];
+                    item.status = Favorites.GROWN;
+                    item.thumb = "file:///android_asset/covers/" + covers[i % covers.length];
+                    stories.add(item);
+                }
+
+                View empty = a.findViewById(R.id.garden_empty);
+                empty.setVisibility(fill ? View.GONE : View.VISIBLE);
+                TextView summary = a.findViewById(R.id.garden_summary);
+                summary.setText(fill ? "12 историй · просмотрено серий: 34"
+                        : "Историй: 0 · просмотрено серий: 0");
+                ((TextView) a.findViewById(R.id.story_title)).setText(fill
+                        ? "Глава 2 · Тёплая история" : "Глава 1 · Первое открытие");
+                ((TextView) a.findViewById(R.id.story_next)).setText(fill
+                        ? "Можно посмотреть мультфильм, творить или отдохнуть."
+                        : "Выбери мультфильм и отправляйся в путь.");
+                ((com.google.android.material.button.MaterialButton) a.findViewById(R.id.btn_story_next))
+                        .setText(fill ? "Продолжить" : "Выбрать историю");
+                com.google.android.material.button.MaterialButton toggle = a.findViewById(R.id.btn_collection);
+                toggle.setText("Истории · " + (fill ? 12 : 0));
+                toggle.setOnClickListener(v -> {
+                    a.findViewById(R.id.garden_scene).setVisibility(View.GONE);
+                    list.setVisibility(fill ? View.VISIBLE : View.GONE);
+                    a.findViewById(R.id.garden_collection_empty).setVisibility(fill ? View.GONE : View.VISIBLE);
+                    ((TextView) a.findViewById(R.id.garden_section_title)).setText(R.string.garden_section);
+                    toggle.setText(R.string.garden_show_map);
+                    toggle.setOnClickListener(back -> {
+                        a.findViewById(R.id.garden_scene).setVisibility(View.VISIBLE);
+                        list.setVisibility(View.GONE);
+                        a.findViewById(R.id.garden_collection_empty).setVisibility(View.GONE);
+                        ((TextView) a.findViewById(R.id.garden_section_title)).setText(R.string.garden_path_title);
+                        toggle.setText("Истории · " + (fill ? 12 : 0));
+                    });
+                });
+            };
+            Host activity = Robolectric.buildActivity(Host.class).setup().get();
+            layoutRoot(activity, w, h);
+            FrameLayout nodes = activity.findViewById(R.id.garden_map_nodes);
+            GardenSceneRenderer.render(activity, nodes, stories, Catalog.load(activity), null);
+            for (int i = 0; i < nodes.getChildCount(); i++) {
+                View child = nodes.getChildAt(i);
+                ImageView poster = child.findViewById(R.id.story_poster);
+                if (poster != null && i > 0 && i < 1 + GardenSceneRenderer.LANDSCAPE_MAX_STOPS - 1)
+                    bindCover(poster, covers[(i - 1) % covers.length]);
+            }
+            save(activity, name, w, h);
+            if (fill) {
+                activity.findViewById(R.id.btn_collection).performClick();
+                save(activity, name + "_stories", w, h);
+            }
+            activity.finish();
+        } finally {
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+        }
+    }
+
+    private void renderGardenPickerLand(String name, int w, int h, String qualifiers) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        try {
+            Host.themeRes = R.style.Theme_Multiki;
+            Host.binder = a -> {
+                a.setContentView(R.layout.sheet_garden_picker);
+                RecyclerView list = a.findViewById(R.id.picker_list);
+                list.setLayoutManager(new GridLayoutManager(a, 4));
+                list.setAdapter(new GardenPickerFixtureAdapter(a));
+                ((TextView) a.findViewById(R.id.picker_count)).setText("8 историй доступно");
+            };
+            Host activity = Robolectric.buildActivity(Host.class).setup().get();
+            save(activity, name, w, h);
+            activity.finish();
         } finally {
             RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
         }
@@ -320,12 +385,52 @@ public class ScreenRenderTest {
         }
     }
 
+    private void renderCreationGalleryLand(String name, int w, int h, String qualifiers) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        try {
+            Host.themeRes = R.style.Theme_Multiki;
+            Host.binder = a -> {
+                a.setContentView(R.layout.activity_creations);
+                ChildChrome.bind(a, ChildChrome.CREATE);
+                TextView count = a.findViewById(R.id.creation_count);
+                if (count != null) count.setText("7 поделок");
+                RecyclerView grid = a.findViewById(R.id.grid);
+                grid.setLayoutManager(new GridLayoutManager(a, 2));
+                grid.setAdapter(new CreationFixtureAdapter());
+            };
+            Host activity = Robolectric.buildActivity(Host.class).setup().get();
+            save(activity, name, w, h);
+            activity.finish();
+        } finally {
+            RuntimeEnvironment.setQualifiers("w411dp-h914dp-xxhdpi");
+        }
+    }
+
     private void renderPianoRoom(String name, boolean childSounds, int w, int h,
                                  String qualifiers) throws Exception {
         RuntimeEnvironment.setQualifiers(qualifiers);
         try {
             PianoActivity activity = Robolectric.buildActivity(PianoActivity.class).setup().get();
             if (childSounds) activity.findViewById(R.id.mode_children).performClick();
+            layoutRoot(activity, w, h);
+            if (w > h) {
+                FrameLayout area = activity.findViewById(R.id.piano_key_area);
+                View keyboard = activity.findViewById(childSounds ? R.id.child_keys : R.id.piano_keys);
+                if (area == null || keyboard == null || keyboard.getHeight() < area.getHeight() * 0.95f)
+                    throw new AssertionError("Landscape keyboard must fill its available panel: area="
+                            + (area == null ? -1 : area.getHeight()) + ", grid="
+                            + (keyboard == null ? -1 : keyboard.getHeight()));
+                GridLayout[] grids = childSounds
+                        ? new GridLayout[]{activity.findViewById(R.id.child_animal_keys),
+                        activity.findViewById(R.id.child_effect_keys)}
+                        : new GridLayout[]{(GridLayout) keyboard};
+                for (GridLayout grid : grids) {
+                    for (int i = 0; i < grid.getChildCount(); i++) {
+                        if (grid.getChildAt(i).getHeight() <= 0)
+                            throw new AssertionError("Landscape sound tile has no visible height");
+                    }
+                }
+            }
             save(activity, name, w, h);
             activity.finish();
         } finally {
@@ -456,6 +561,23 @@ public class ScreenRenderTest {
         try {
             FreeCatalogActivity activity = Robolectric.buildActivity(FreeCatalogActivity.class)
                     .setup().get();
+            // Glide decodes local assets asynchronously on Android. Bind the same packaged
+            // files synchronously in this screenshot harness so snapshots show artwork
+            // instead of the intentional loading placeholder.
+            RecyclerView list = activity.findViewById(R.id.list);
+            java.util.List<FreeFilm> visible = FreeFilm.filterForCatalog(FreeFilm.all(activity),
+                    Prefs.childAgeBand(activity), "", "", "");
+            for (int child = 0; child < list.getChildCount(); child++) {
+                RecyclerView.ViewHolder holder = list.getChildViewHolder(list.getChildAt(child));
+                int position = holder.getBindingAdapterPosition();
+                if (position < 0 || position >= visible.size()) continue;
+                ImageView poster = holder.itemView.findViewById(R.id.poster);
+                String uri = visible.get(position).poster;
+                String assetPrefix = "file:///android_asset/covers/";
+                if (poster != null && uri != null && uri.startsWith(assetPrefix)) {
+                    bindCover(poster, uri.substring(assetPrefix.length()));
+                }
+            }
             save(activity, name, w, h);
             activity.finish();
         } finally {
@@ -514,13 +636,7 @@ public class ScreenRenderTest {
 
     private void save(Activity a, String name, int w, int h) throws Exception {
         View root = a.getWindow().getDecorView();
-        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
-        root.layout(0, 0, w, h);
-        layoutDeep(root);
-        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
-        root.layout(0, 0, w, h);
+        layoutRoot(a, w, h);
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         root.draw(canvas);
@@ -533,6 +649,17 @@ public class ScreenRenderTest {
         }
         bmp.recycle();
         if (f.length() < 1000) throw new AssertionError("empty shot " + name + " size " + f.length());
+    }
+
+    private void layoutRoot(Activity a, int w, int h) {
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, w, h);
+        layoutDeep(root);
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, w, h);
     }
 
     private static void layoutDeep(View v) {
@@ -629,6 +756,25 @@ public class ScreenRenderTest {
         }
     }
 
+    static class GardenPickerFixtureAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        final Activity activity;
+        GardenPickerFixtureAdapter(Activity activity) { this.activity = activity; }
+        @Override public int getItemCount() { return 8; }
+        @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+            return new RecyclerView.ViewHolder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_garden_picker, parent, false)) {};
+        }
+        @Override public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+            String[] titles = {"Ми-ми-мишки", "Деревяшки", "Лео и Тиг", "Катя и Эф"};
+            TextView name = holder.itemView.findViewById(R.id.name);
+            TextView age = holder.itemView.findViewById(R.id.age);
+            ImageView poster = holder.itemView.findViewById(R.id.poster);
+            if (name != null) name.setText(titles[position % titles.length]);
+            if (age != null) age.setText(position % 2 == 0 ? "0+" : "6+");
+            if (poster != null) bindCover(poster, COVER_FIXTURES[position % COVER_FIXTURES.length]);
+        }
+    }
+
     static class GardenFixtureAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final Activity activity;
         final int count;
@@ -650,6 +796,22 @@ public class ScreenRenderTest {
                 action.setTextColor(activity.getColor(R.color.tree));
             }
             if (poster != null) bindCover(poster, COVER_FIXTURES[position % COVER_FIXTURES.length]);
+        }
+    }
+
+    static class CreationFixtureAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        private static final String[] COVERS = {
+                "mimimishki.jpg", "derevyashki.jpg", "leo_tig.jpg", "katya_ef.jpg",
+                "mimimishki.jpg", "derevyashki.jpg", "leo_tig.jpg"
+        };
+        @Override public int getItemCount() { return COVERS.length; }
+        @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+            return new RecyclerView.ViewHolder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_creation_photo, parent, false)) {};
+        }
+        @Override public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+            ImageView photo = holder.itemView.findViewById(R.id.creation_photo);
+            if (photo != null) bindCover(photo, COVERS[position]);
         }
     }
 

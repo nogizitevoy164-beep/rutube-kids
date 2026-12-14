@@ -79,7 +79,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
                     .setMessage(R.string.parent_catalog_reset_confirm)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.parent_catalog_reset, (dialog, which) -> {
-                        Prefs.setAllowedShows(this, new HashSet<>());
+                        Prefs.clearAllowedShows(this);
                         refresh();
                         android.widget.Toast.makeText(this, R.string.parent_catalog_reset_done,
                                 android.widget.Toast.LENGTH_SHORT).show();

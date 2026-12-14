@@ -2,6 +2,7 @@ package ru.evgeniy.multiki;
 
 import android.content.Intent;
 import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -69,6 +70,26 @@ public class AllShowsActivityTest {
         assertNotNull(started);
         assertEquals(PlayerActivity.class.getName(), started.getComponent().getClassName());
         assertEquals(0, started.getIntExtra("index", -1));
+        activity.finish();
+    }
+
+    @Test public void frozenCardShowsAppAgeRecommendationAndNoUnverifiedZeroPlus() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        Prefs.setChildAgeBand(context, AgeBand.A712);
+        AllShowsActivity activity = Robolectric.buildActivity(AllShowsActivity.class).setup().get();
+        activity.findViewById(R.id.category_family).performClick();
+        ((android.widget.EditText) activity.findViewById(R.id.search_shows)).setText("Холодное сердце");
+
+        RecyclerView grid = activity.findViewById(R.id.grid);
+        RecyclerView.Adapter adapter = grid.getAdapter();
+        assertEquals(1, adapter.getItemCount());
+        RecyclerView.ViewHolder holder = adapter.onCreateViewHolder(grid, adapter.getItemViewType(0));
+        adapter.onBindViewHolder(holder, 0);
+        String label = ((TextView) holder.itemView.findViewById(R.id.name)).getText().toString();
+
+        assertTrue(label.contains("Рекомендация: 7–12 лет"));
+        assertTrue(!label.contains("0+"));
+        assertTrue(activity.getString(R.string.frozen_external_notice).contains("не подтверждён"));
         activity.finish();
     }
 }

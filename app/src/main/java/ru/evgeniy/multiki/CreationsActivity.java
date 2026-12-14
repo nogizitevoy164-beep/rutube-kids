@@ -21,10 +21,15 @@ import java.util.List;
 
 /** Галерея творений: большая кнопка фото без задачки, удаление только взрослым. */
 public class CreationsActivity extends AppCompatActivity {
+    private static final int LANDSCAPE_NAV_RAIL_DP = 80;
+    private static final int LANDSCAPE_ACTION_PANEL_DP = 220;
+    private static final int PHOTO_CELL_MIN_WIDTH_DP = 170;
+    private static final int MAX_LANDSCAPE_COLUMNS = 5;
     private final CameraHelper camera = new CameraHelper();
     private List<File> files = new ArrayList<>();
     private RecyclerView grid;
     private View empty;
+    private android.widget.TextView creationCount;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -43,9 +48,13 @@ public class CreationsActivity extends AppCompatActivity {
         });
         grid = findViewById(R.id.grid);
         empty = findViewById(R.id.empty);
+        creationCount = findViewById(R.id.creation_count);
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        int contentWidth = getResources().getConfiguration().screenWidthDp - (landscape ? 292 : 0);
-        int cols = landscape ? Math.max(2, Math.min(5, contentWidth / 170)) : (Device.isTabletOrTv(this) ? 3 : 2);
+        int contentWidth = getResources().getConfiguration().screenWidthDp
+                - (landscape ? LANDSCAPE_NAV_RAIL_DP + LANDSCAPE_ACTION_PANEL_DP : 0);
+        int cols = landscape
+                ? Math.max(2, Math.min(MAX_LANDSCAPE_COLUMNS, contentWidth / PHOTO_CELL_MIN_WIDTH_DP))
+                : (Device.isTabletOrTv(this) ? 3 : 2);
         grid.setLayoutManager(new GridLayoutManager(this, cols));
         grid.setItemAnimator(null);
         grid.setAdapter(new A());
@@ -62,6 +71,10 @@ public class CreationsActivity extends AppCompatActivity {
     private void reload() {
         files = Creations.list(this);
         if (empty != null) empty.setVisibility(files.isEmpty() ? View.VISIBLE : View.GONE);
+        if (creationCount != null) {
+            creationCount.setText(getResources().getQuantityString(
+                    R.plurals.creation_count, files.size(), files.size()));
+        }
         if (grid != null && grid.getAdapter() != null) grid.getAdapter().notifyDataSetChanged();
     }
 
@@ -86,27 +99,19 @@ public class CreationsActivity extends AppCompatActivity {
     class A extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         @NonNull @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int t) {
-            float d = getResources().getDisplayMetrics().density;
-            ImageView iv = new ImageView(parent.getContext());
-            int height = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 124 : 180;
-            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(-1, (int) (height * d));
-            int m = (int) (6 * d);
-            lp.setMargins(m, m, m, m);
-            iv.setLayoutParams(lp);
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iv.setBackgroundColor(getColor(R.color.card));
-            return new RecyclerView.ViewHolder(iv) {};
+            View item = getLayoutInflater().inflate(R.layout.item_creation_photo, parent, false);
+            return new RecyclerView.ViewHolder(item) {};
         }
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int pos) {
             File f = files.get(pos);
-            ImageView iv = (ImageView) h.itemView;
+            ImageView iv = h.itemView.findViewById(R.id.creation_photo);
             // Child drawings may be portrait, landscape or square. Keep the
             // whole image visible and make a failed decode obvious and stable.
             Glide.with(iv).load(f).override(480).fitCenter()
-                    .placeholder(R.drawable.ic_video_placeholder)
-                    .error(R.drawable.ic_video_placeholder)
+                    .placeholder(R.drawable.ic_creation_photo)
+                    .error(R.drawable.ic_creation_photo)
                     .dontAnimate()
                     .into(iv);
             iv.setOnLongClickListener(v -> { askDelete(f); return true; });

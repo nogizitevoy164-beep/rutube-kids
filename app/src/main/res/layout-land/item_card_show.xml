@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="168dp" android:layout_height="wrap_content" android:layout_margin="5dp" android:foreground="?attr/selectableItemBackground"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="5dp" android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="@color/card" app:cardCornerRadius="16dp" app:cardElevation="2dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-        <FrameLayout android:layout_width="match_parent" android:layout_height="126dp">
-            <ImageView android:id="@+id/poster" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#FFE1C2" android:contentDescription="@null" android:scaleType="centerInside" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <ru.evgeniy.multiki.AspectRatioImageView android:id="@+id/poster" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cover_placeholder" android:clipToOutline="true" android:contentDescription="@null" android:scaleType="centerCrop" android:src="@drawable/ic_video_placeholder" />
             <ImageButton android:id="@+id/btn_fav" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="top|end" android:layout_margin="3dp" android:background="@drawable/bg_chip" android:contentDescription="@string/favorite" android:padding="10dp" android:src="@drawable/ic_favorite" app:tint="@color/accent_dark" />
             <ImageButton android:id="@+id/btn_allow" android:layout_width="38dp" android:layout_height="38dp" android:layout_gravity="top|start" android:background="@drawable/bg_chip" android:contentDescription="Разрешение для ребёнка" android:padding="8dp" android:src="@drawable/ic_check" app:tint="@color/accent_dark" android:visibility="gone" />
             <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_gravity="bottom" android:max="100" android:progressTint="@color/accent" android:visibility="gone" />

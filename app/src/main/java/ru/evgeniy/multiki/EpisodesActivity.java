@@ -34,6 +34,7 @@ public class EpisodesActivity extends AppCompatActivity {
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<Episode> items = new ArrayList<>();
+    private final java.util.LinkedHashMap<String, Episode> refreshedSnapshot = new java.util.LinkedHashMap<>();
     private final List<Episode> sorted = new ArrayList<>();
     private final List<EpisodeGroups.Block> blocks = new ArrayList<>();
     private final List<Episode> visible = new ArrayList<>();
@@ -58,6 +59,7 @@ public class EpisodesActivity extends AppCompatActivity {
     private boolean offlineOnly;
     private boolean loadFailed;
     private boolean ageReviewPending;
+    private boolean fullRefreshInProgress;
     private ConnectivityManager connectivityManager;
     private boolean networkCallbackRegistered;
     private final ConnectivityManager.NetworkCallback networkCallback =
@@ -154,15 +156,25 @@ public class EpisodesActivity extends AppCompatActivity {
 
     private void loadInitialEpisodes() {
         ageReviewPending = false;
-        // Сначала показываем сохранённые серии, чтобы каталог не выглядел пустым
-        // при временном отсутствии сети. Запрос Rutube ниже всё равно обновит их.
+        // Сразу показываем локальный снимок. Полный каталог обновляем не чаще
+        // TTL, иначе каждое повторное открытие снова качает те же страницы.
         List<Episode> cached = Recommend.Library.of(this, show.id);
         if (!cached.isEmpty()) {
             items.addAll(Dedup.unique(cached));
             rebuildVisible();
         }
         if (Connectivity.online(this)) {
-            loadMore();
+            long checkedAt = Recommend.Library.fullSnapshotSyncedAt(this, show.id);
+            if (EpisodeCachePolicy.isFresh(checkedAt, System.currentTimeMillis())) {
+                hasNext = false;
+                if (cached.isEmpty()) showStatus(R.string.empty, false);
+                else hideStatus();
+            } else {
+                nextPage = 1;
+                listSource = null;
+                hasNext = true;
+                loadMore();
+            }
         } else {
             offlineOnly = true;
             hasNext = false;
@@ -223,9 +235,20 @@ public class EpisodesActivity extends AppCompatActivity {
             return;
         }
         if (!EpisodesNetworkPolicy.shouldRetry(online, offlineOnly, loading, loadFailed)) return;
+        long checkedAt = Recommend.Library.fullSnapshotSyncedAt(this, show.id);
+        if (EpisodeCachePolicy.isFresh(checkedAt, System.currentTimeMillis())) {
+            offlineOnly = false;
+            loadFailed = false;
+            hasNext = false;
+            if (items.isEmpty()) showStatus(R.string.empty, false);
+            else hideStatus();
+            return;
+        }
         offlineOnly = false;
         loadFailed = false;
         hasNext = true;
+        nextPage = 1;
+        listSource = null;
         loadMore();
     }
 
@@ -272,6 +295,10 @@ public class EpisodesActivity extends AppCompatActivity {
             showStatus(R.string.loading, false);
         }
         final int page = nextPage;
+        if (page == 1) {
+            refreshedSnapshot.clear();
+            fullRefreshInProgress = true;
+        }
         final String src = listSource;
         pool.execute(() -> {
             try {
@@ -318,14 +345,50 @@ public class EpisodesActivity extends AppCompatActivity {
         loading = false;
         loadFailed = false;
         offlineOnly = false;
-        items.addAll(p.items);
+        if (fullRefreshInProgress) {
+            for (Episode episode : p.items) {
+                if (episode != null && episode.id != null && !episode.id.isEmpty())
+                    refreshedSnapshot.putIfAbsent(episode.id, episode);
+            }
+        }
+        if (p.page == 1 && !p.items.isEmpty()) {
+            // Keep cached later pages visible while the complete refreshed catalog
+            // is assembled. Nothing is persisted until the final page is validated.
+            java.util.LinkedHashMap<String, Episode> visibleSnapshot = new java.util.LinkedHashMap<>();
+            for (Episode episode : p.items) {
+                if (episode != null && episode.id != null && !episode.id.isEmpty())
+                    visibleSnapshot.putIfAbsent(episode.id, episode);
+            }
+            for (Episode episode : Recommend.Library.of(this, show.id)) {
+                if (episode != null && episode.id != null && !episode.id.isEmpty())
+                    visibleSnapshot.putIfAbsent(episode.id, episode);
+            }
+            items.clear();
+            items.addAll(visibleSnapshot.values());
+        } else {
+            items.addAll(p.items);
+        }
         List<Episode> uniq = Dedup.unique(items);
         items.clear();
         items.addAll(uniq);
         if (p.page == 1 || listSource == null) listSource = p.source;
         hasNext = p.hasNext;
         nextPage = p.page + 1;
-        if (!items.isEmpty()) Recommend.Library.put(this, show.id, items);
+        boolean completeRefresh = fullRefreshInProgress
+                && EpisodeCachePolicy.isCompleteSnapshot(p.hasNext, p.responseValid, p.probeComplete);
+        if (completeRefresh) {
+            List<Episode> complete = new ArrayList<>(refreshedSnapshot.values());
+            Recommend.Library.replaceFullSnapshot(this, show.id, complete, System.currentTimeMillis());
+            items.clear();
+            items.addAll(complete);
+            refreshedSnapshot.clear();
+            fullRefreshInProgress = false;
+        } else if (!p.hasNext) {
+            // An unvalidated terminal response must leave the previous durable
+            // snapshot and its freshness marker untouched.
+            refreshedSnapshot.clear();
+            fullRefreshInProgress = false;
+        }
         Integer verifiedCount = CatalogProbePolicy.cacheVideoCount(p);
         if (verifiedCount != null) {
             Prefs.setHasVideos(this, show.id, Math.max(verifiedCount, items.size()));

@@ -10,7 +10,6 @@ public class MultikiApp extends Application {
     @Override public void onCreate() {
         super.onCreate();
         instance = this;
-        Prefs.clearLegacyHlsPlaybackDefault(this);
         SunTheme.sync(this);
         WatchTimer.get(this);
     }

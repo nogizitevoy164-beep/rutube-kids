@@ -19,7 +19,8 @@ public class SettingsActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Uri> pickTree =
             registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
                 if (uri == null) return;
-                LocalFiles.persistTree(this, uri);
+                if (!LocalFiles.persistTree(this, uri))
+                    Toast.makeText(this, R.string.folder_permission_failed, Toast.LENGTH_LONG).show();
                 updateFolderLabel();
             });
 
