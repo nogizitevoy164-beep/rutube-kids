@@ -56,6 +56,7 @@ public class AllShowsActivity extends AppCompatActivity {
             }
         }
         setContentView(R.layout.activity_all_shows);
+        configureAgeCategories();
         TextView title = findViewById(R.id.title);
         title.setText(R.string.more_shows);
         View back = findViewById(R.id.btn_back);
@@ -145,6 +146,23 @@ public class AllShowsActivity extends AppCompatActivity {
         return R.id.category_all;
     }
 
+    private void configureAgeCategories() {
+        String childBand = Prefs.childAgeBand(this);
+        String[] bands = {AgeBand.A02, AgeBand.A34, AgeBand.A56, AgeBand.A712};
+        int[] ids = {R.id.category_toddlers, R.id.category_preschool,
+                R.id.category_kids, R.id.category_family};
+        for (int i = 0; i < ids.length; i++) {
+            View category = findViewById(ids[i]);
+            if (category != null) category.setVisibility(
+                    ChildAgePolicy.categoryAvailable(bands[i], childBand) ? View.VISIBLE : View.GONE);
+        }
+        View familyMoviesButton = findViewById(R.id.open_legal_movies);
+        if (familyMoviesButton != null) familyMoviesButton.setVisibility(
+                ChildAgePolicy.categoryAvailable(AgeBand.A712, childBand) ? View.VISIBLE : View.GONE);
+        if (!selectedBand.isEmpty()
+                && !ChildAgePolicy.categoryAvailable(selectedBand, childBand)) selectedBand = "";
+    }
+
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putString(STATE_BAND, selectedBand);
         outState.putString(STATE_QUERY, query);
@@ -155,12 +173,14 @@ public class AllShowsActivity extends AppCompatActivity {
     private void reload(String band) {
         items.clear();
         Catalog c = Catalog.load(this);
+        String childBand = Prefs.childAgeBand(this);
         for (ShowItem s : c.shows) {
             if (s == null || s.id == null) continue;
             if (Prefs.adsFreeOnly(this)) continue;
             if (!Prefs.isShowAllowed(this, s.id)) continue;
             if (Prefs.knownEmptyShows(this).contains(s.id)) continue;
             if (s.age > c.maxAge) continue;
+            if (!ChildAgePolicy.showVisibleToChild(s, childBand)) continue;
             if (!AllShowsFilterPolicy.includeByHistoryMode(sortMode,
                     Favorites.isGrown(this, s.id), hasWatchedEpisode(s.id))) continue;
             boolean bandOk = band == null || band.isEmpty() || band.equals(s.ageBand);
@@ -170,10 +190,13 @@ public class AllShowsActivity extends AppCompatActivity {
             if (bandOk && queryOk) items.add(s);
         }
         if (!Prefs.adsFreeOnly(this) && sortMode < AllShowsFilterPolicy.FAVORITES
+                && ChildAgePolicy.categoryAvailable(AgeBand.A712, childBand)
                 && "7-12".equals(band)
                 && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x ->
                 x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
-            for (ShowItem movie : familyMovies) if (query.trim().isEmpty() || movie.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))) items.add(movie);
+            for (ShowItem movie : familyMovies) if (ChildAgePolicy.showVisibleToChild(movie, childBand)
+                    && (query.trim().isEmpty() || movie.title.toLowerCase(java.util.Locale.ROOT)
+                    .contains(query.trim().toLowerCase(java.util.Locale.ROOT)))) items.add(movie);
         }
         Comparator<ShowItem> byTitle = Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
         Comparator<ShowItem> cmp;
@@ -213,8 +236,15 @@ public class AllShowsActivity extends AppCompatActivity {
     }
 
     private void resumeLatest() {
+        Catalog catalog = Catalog.load(this);
+        List<Episode> ageAllowed = new ArrayList<>();
+        for (Episode candidate : Prefs.continueWatching(this)) {
+            if (candidate == null) continue;
+            ShowItem show = catalog.byId(candidate.showId);
+            if (show == null || ChildAgePolicy.showVisibleToChild(this, show)) ageAllowed.add(candidate);
+        }
         Episode episode = AllShowsFilterPolicy.firstResumable(
-                Prefs.continueWatching(this), Prefs.allowedShows(this), Prefs.adsFreeOnly(this));
+                ageAllowed, Prefs.allowedShows(this), Prefs.adsFreeOnly(this));
         if (episode == null) {
             android.widget.Toast.makeText(this, R.string.no_continue_episode, android.widget.Toast.LENGTH_SHORT).show();
             return;

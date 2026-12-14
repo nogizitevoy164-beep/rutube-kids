@@ -9,6 +9,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Parent review for catalog episodes whose age suitability is not confirmed. */
 public final class EpisodeSafety {
+    public static final String EXTRA_REVIEWED_EPISODE = "age_reviewed_id";
+    public static final String EXTRA_REVIEWED_SHOW = "age_reviewed_show_id";
+    public static final String EXTRA_PARENT_BROWSE = "parent_browse";
+
     private EpisodeSafety() {}
 
     public static boolean requiresParentReview(Episode episode) {
@@ -26,12 +30,11 @@ public final class EpisodeSafety {
     }
 
     private static int maximumRatingForBand(String band) {
-        if (AgeBand.A02.equals(band)) return 2;
-        if (AgeBand.A34.equals(band)) return 4;
-        if (AgeBand.A56.equals(band)) return 6;
-        if (AgeBand.A712.equals(band)) return 12;
-        // Prefs normalizes missing/invalid values to the 3–4 profile.
-        return 4;
+        return ChildAgePolicy.maximumRating(band);
+    }
+
+    public static boolean requiresParentReview(Context context, ShowItem show, Episode episode) {
+        return requiresParentReview(context, episode) || ChildAgePolicy.showNeedsParentReview(context, show);
     }
 
     public static void askIfNeeded(Activity activity, Episode episode, Runnable approved) {
@@ -39,8 +42,19 @@ public final class EpisodeSafety {
     }
 
     public static void askIfNeeded(Activity activity, Episode episode, Runnable approved, Runnable cancelled) {
+        askIfNeeded(activity, null, episode, approved, cancelled);
+    }
+
+    public static void askIfNeeded(Activity activity, ShowItem show, Episode episode,
+                                   Runnable approved) {
+        askIfNeeded(activity, show, episode, approved, null);
+    }
+
+    public static void askIfNeeded(Activity activity, ShowItem show, Episode episode,
+                                   Runnable approved, Runnable cancelled) {
         if (activity == null || approved == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!requiresParentReview(activity, episode)) {
+        boolean showAgeNeedsReview = ChildAgePolicy.showNeedsParentReview(activity, show);
+        if (!requiresParentReview(activity, show, episode)) {
             approved.run();
             return;
         }
@@ -51,8 +65,8 @@ public final class EpisodeSafety {
                 if (resolved.compareAndSet(false, true) && cancelled != null) cancelled.run();
             };
             AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle(reviewTitle(episode))
-                    .setMessage(reviewMessage(episode))
+                    .setTitle(reviewTitle(showAgeNeedsReview, show, episode))
+                    .setMessage(reviewMessage(activity, showAgeNeedsReview, show, episode))
                     .setNegativeButton("Отмена", (prompt, which) -> cancel.run())
                     .setPositiveButton("Продолжить", (prompt, which) -> {
                         if (resolved.compareAndSet(false, true)) approved.run();
@@ -69,6 +83,11 @@ public final class EpisodeSafety {
                 ? "Возрастная отметка " + episode.age + "+" : "Возраст не указан";
     }
 
+    private static String reviewTitle(boolean showAgeNeedsReview, ShowItem show, Episode episode) {
+        if (showAgeNeedsReview && show != null) return "Мультфильм для старшего возраста";
+        return reviewTitle(episode);
+    }
+
     static String reviewMessage(Episode episode) {
         boolean unknown = episode == null || episode.age < 0;
         String message = unknown
@@ -76,6 +95,25 @@ public final class EpisodeSafety {
                 : "Этот выпуск отмечен как " + episode.age + "+. Родитель, пожалуйста, проверьте, подходит ли он ребёнку.";
         if (episode != null && episode.parentNotice != null && !episode.parentNotice.trim().isEmpty()) {
             message += "\n\n" + episode.parentNotice.trim();
+        }
+        return message;
+    }
+
+    private static String reviewMessage(Context context, boolean showAgeNeedsReview,
+                                        ShowItem show, Episode episode) {
+        String message = reviewMessage(episode);
+        if (showAgeNeedsReview && show != null) {
+            message = "Этот мультфильм отмечен как «" + AgeBand.shortLabel(show.ageBand)
+                    + "», а в настройках выбран возраст ребёнка «"
+                    + AgeBand.shortLabel(Prefs.childAgeBand(context))
+                    + "». Родитель, проверьте, подходит ли он ребёнку.";
+            if (episode != null && episode.age >= 0) {
+                message += "\n\nОтметка выпуска: " + episode.age + "+.";
+            }
+            if (episode != null && episode.parentNotice != null
+                    && !episode.parentNotice.trim().isEmpty()) {
+                message += "\n\n" + episode.parentNotice.trim();
+            }
         }
         return message;
     }

@@ -60,6 +60,16 @@ public class EpisodeSafetyTest {
         assertContextReview(AgeBand.A712, 12, true);
     }
 
+    @Test public void zeroPlusEpisodeInOlderSeriesStillRequiresReview() {
+        Prefs.setChildAgeBand(context, AgeBand.A34);
+        ShowItem olderSeries = new ShowItem("show", "Сериал", "tv", "rutube", "channel",
+                "channel", 0, true, "", "", AgeBand.A712);
+        assertTrue(EpisodeSafety.requiresParentReview(context, olderSeries, episode(0)));
+
+        Prefs.setChildAgeBand(context, AgeBand.A712);
+        assertFalse(EpisodeSafety.requiresParentReview(context, olderSeries, episode(0)));
+    }
+
     private void assertContextReview(String band, int age, boolean expected) {
         Prefs.setChildAgeBand(context, band);
         assertEquals("age=" + age + ", child band=" + band, expected,

@@ -57,6 +57,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private List<Episode> episodes;
     private int index;
     private String showId;
+    private Catalog catalog;
+    private ShowItem catalogShow;
+    private boolean parentBrowse;
     private boolean playing;
     private boolean advertising;
     private boolean muted;
@@ -133,12 +136,26 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if ((showId == null || showId.isEmpty()) && index >= 0 && index < episodes.size()) {
             showId = episodes.get(index).showId;
         }
+        catalog = Catalog.load(this);
+        catalogShow = catalog.byId(showId);
+        parentBrowse = getIntent().getBooleanExtra(EpisodeSafety.EXTRA_PARENT_BROWSE, false);
         Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
-        String reviewedId = getIntent().getStringExtra("age_reviewed_id");
-        if (EpisodeSafety.requiresParentReview(this, currentEpisode)
-                && (reviewedId == null || !reviewedId.equals(currentEpisode.id))) {
-            EpisodeSafety.askIfNeeded(this, currentEpisode, () -> {
-                getIntent().putExtra("age_reviewed_id", currentEpisode.id);
+        String reviewedId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE);
+        String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
+        boolean episodeReviewed = currentEpisode != null && currentEpisode.id != null
+                && currentEpisode.id.equals(reviewedId);
+        boolean showReviewed = showId != null && showId.equals(reviewedShowId);
+        boolean needsShowReview = !parentBrowse && !showReviewed
+                && ChildAgePolicy.showNeedsParentReview(this, catalogShow);
+        boolean needsEpisodeReview = !parentBrowse && !episodeReviewed
+                && EpisodeSafety.requiresParentReview(this, currentEpisode);
+        if (needsShowReview || needsEpisodeReview) {
+            EpisodeSafety.askIfNeeded(this, needsShowReview ? catalogShow : null,
+                    needsEpisodeReview ? currentEpisode : null, () -> {
+                if (currentEpisode != null)
+                    getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, currentEpisode.id);
+                if (showId != null)
+                    getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, showId);
                 recreate();
             }, this::finish);
             return;
@@ -809,7 +826,12 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             int to = Math.min(episodes.size(), from + 5);
             rec = new ArrayList<>(episodes.subList(from, to));
         }
+        String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
         for (final Episode e : rec) {
+            ShowItem targetShow = showForEpisode(e);
+            boolean alreadyReviewed = e.showId != null && e.showId.equals(reviewedShowId);
+            if (!parentBrowse && !alreadyReviewed && targetShow != null
+                    && !ChildAgePolicy.showVisibleToChild(this, targetShow)) continue;
             View row = getLayoutInflater().inflate(R.layout.item_rec, recsBox, false);
             TextView name = row.findViewById(R.id.name);
             ImageView thumb = row.findViewById(R.id.thumb);
@@ -823,7 +845,14 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     private void playRecommended(Episode e) {
         if (e == null) return;
-        EpisodeSafety.askIfNeeded(this, e, () -> playRecommendedNow(e));
+        if (parentBrowse) {
+            playRecommendedNow(e);
+            return;
+        }
+        String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
+        ShowItem targetShow = showForEpisode(e);
+        if (e.showId != null && e.showId.equals(reviewedShowId)) targetShow = null;
+        EpisodeSafety.askIfNeeded(this, targetShow, e, () -> playRecommendedNow(e));
     }
 
     private void playRecommendedNow(Episode e) {
@@ -833,7 +862,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             Intent i = new Intent(this, LocalPlayerActivity.class);
             i.putExtra("episodes", one);
             i.putExtra("index", 0);
-            i.putExtra("age_reviewed_id", e.id);
+            i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
             startActivity(i);
             finish();
             return;
@@ -858,9 +887,18 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 index = episodes.size() - 1;
             }
         }
-        getIntent().putExtra("age_reviewed_id", e.id);
+        getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
+        if (e.showId != null)
+            getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, e.showId);
         showId = e.showId;
+        catalogShow = catalog == null ? null : catalog.byId(showId);
         loadCurrent();
+    }
+
+    private ShowItem showForEpisode(Episode episode) {
+        if (episode == null || catalog == null) return null;
+        String id = episode.showId == null || episode.showId.isEmpty() ? showId : episode.showId;
+        return catalog.byId(id);
     }
 
     private void trySeek() {
@@ -1014,11 +1052,21 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         while (next < episodes.size() && hide && Prefs.isWatched(this, episodes.get(next).id)) next++;
         if (next < episodes.size()) {
             final int nextIndex = next;
-            EpisodeSafety.askIfNeeded(this, episodes.get(nextIndex), () -> {
+            final Episode nextEpisode = episodes.get(nextIndex);
+            String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
+            ShowItem nextShow = showForEpisode(nextEpisode);
+            if (nextEpisode.showId != null && nextEpisode.showId.equals(reviewedShowId)) nextShow = null;
+            Runnable advance = () -> {
                 index = nextIndex;
-                getIntent().putExtra("age_reviewed_id", episodes.get(index).id);
+                getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, episodes.get(index).id);
+                if (episodes.get(index).showId != null) {
+                    getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, episodes.get(index).showId);
+                    catalogShow = catalog == null ? null : catalog.byId(episodes.get(index).showId);
+                }
                 loadCurrent();
-            });
+            };
+            if (parentBrowse) advance.run();
+            else EpisodeSafety.askIfNeeded(this, nextShow, nextEpisode, advance);
         } else {
             finish();
         }

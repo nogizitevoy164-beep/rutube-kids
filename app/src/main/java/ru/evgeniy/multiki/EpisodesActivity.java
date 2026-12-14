@@ -57,6 +57,7 @@ public class EpisodesActivity extends AppCompatActivity {
     private boolean openedToContinue;
     private boolean offlineOnly;
     private boolean loadFailed;
+    private boolean ageReviewPending;
     private ConnectivityManager connectivityManager;
     private boolean networkCallbackRegistered;
     private final ConnectivityManager.NetworkCallback networkCallback =
@@ -138,6 +139,21 @@ public class EpisodesActivity extends AppCompatActivity {
             showStatus(R.string.empty, false);
             return;
         }
+        String reviewedShow = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
+        if (!parentBrowse && ChildAgePolicy.showNeedsParentReview(this, show)
+                && !show.id.equals(reviewedShow)) {
+            ageReviewPending = true;
+            EpisodeSafety.askIfNeeded(this, show, null, () -> {
+                getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, show.id);
+                loadInitialEpisodes();
+            }, this::finish);
+            return;
+        }
+        loadInitialEpisodes();
+    }
+
+    private void loadInitialEpisodes() {
+        ageReviewPending = false;
         // Сначала показываем сохранённые серии, чтобы каталог не выглядел пустым
         // при временном отсутствии сети. Запрос Rutube ниже всё равно обновит их.
         List<Episode> cached = Recommend.Library.of(this, show.id);
@@ -197,7 +213,7 @@ public class EpisodesActivity extends AppCompatActivity {
     }
 
     private void refreshConnectivity() {
-        if (!started || show == null || isFinishing() || isDestroyed()) return;
+        if (!started || ageReviewPending || show == null || isFinishing() || isDestroyed()) return;
         boolean online = Connectivity.online(this);
         if (!online) {
             if (loading) return;
@@ -214,7 +230,7 @@ public class EpisodesActivity extends AppCompatActivity {
     }
 
     private void retryLoad() {
-        if (loading || show == null) return;
+        if (ageReviewPending || loading || show == null) return;
         if (!Connectivity.online(this)) {
             offlineOnly = true;
             hasNext = false;
@@ -458,14 +474,22 @@ public class EpisodesActivity extends AppCompatActivity {
     private void openEpisode(Episode e) {
         if (e == null) return;
         boolean sessionGate = WatchTimer.get(this).isExpired() || !AccessGuard.canWatch(this);
+        Runnable ageReview = () -> {
+            if (parentBrowse) openNow(e);
+            else {
+                String reviewedShow = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
+                ShowItem showToReview = show != null && show.id.equals(reviewedShow) ? null : show;
+                EpisodeSafety.askIfNeeded(this, showToReview, e, () -> openNow(e));
+            }
+        };
         if (sessionGate) {
             ParentGate.ask(this, () -> {
                 WatchTimer.get(this).reset();
-                EpisodeSafety.askIfNeeded(this, e, () -> openNow(e));
+                ageReview.run();
             });
             return;
         }
-        EpisodeSafety.askIfNeeded(this, e, () -> openNow(e));
+        ageReview.run();
     }
 
     private void openNow(Episode e) {
@@ -477,7 +501,9 @@ public class EpisodesActivity extends AppCompatActivity {
         i.putExtra("episodes", copy);
         i.putExtra("index", idx);
         i.putExtra("show_id", show.id);
-        i.putExtra("age_reviewed_id", e.id);
+        i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
+        i.putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, show.id);
+        if (parentBrowse) i.putExtra(EpisodeSafety.EXTRA_PARENT_BROWSE, true);
         startActivity(i);
     }
 

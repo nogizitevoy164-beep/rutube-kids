@@ -304,7 +304,12 @@ public class MainActivity extends AppCompatActivity {
         java.util.Set<String> out = new java.util.HashSet<>(hidden);
         if (Prefs.whitelistConfigured(this)) {
             for (ShowItem s : catalog.shows) {
-                if (!Prefs.isShowAllowed(this, s.id)) out.add(s.id);
+                if (!Prefs.isShowAllowed(this, s.id)
+                        || !ChildAgePolicy.showVisibleToChild(this, s)) out.add(s.id);
+            }
+        } else {
+            for (ShowItem s : catalog.shows) {
+                if (!ChildAgePolicy.showVisibleToChild(this, s)) out.add(s.id);
             }
         }
         return out;
@@ -333,7 +338,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void openEpisode(Episode e) {
         if (e == null) return;
-        Runnable ageReview = () -> EpisodeSafety.askIfNeeded(this, e, () -> openEpisodeNow(e));
+        ShowItem show = catalog == null ? null : catalog.byId(e.showId);
+        String reviewedShowId = show == null ? null : show.id;
+        Runnable ageReview = () -> EpisodeSafety.askIfNeeded(this, show, e,
+                () -> openEpisodeNow(e, reviewedShowId));
         if (WatchTimer.get(this).isExpired()) {
             ParentGate.ask(this, () -> {
                 WatchTimer.get(this).reset();
@@ -344,7 +352,7 @@ public class MainActivity extends AppCompatActivity {
         ageReview.run();
     }
 
-    private void openEpisodeNow(Episode e) {
+    private void openEpisodeNow(Episode e, String reviewedShowId) {
         ArrayList<Episode> list = new ArrayList<>();
         if (e.isLocal() || "local".equals(e.showId)) {
             try { list.addAll(LocalFiles.list(this)); } catch (Exception ignored) {}
@@ -354,7 +362,7 @@ public class MainActivity extends AppCompatActivity {
             Intent i = new Intent(this, LocalPlayerActivity.class);
             i.putExtra("episodes", list);
             i.putExtra("index", idx);
-            i.putExtra("age_reviewed_id", e.id);
+            i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
             startActivity(i);
             return;
         }
@@ -366,8 +374,10 @@ public class MainActivity extends AppCompatActivity {
         Intent i = new Intent(this, PlayerActivity.class);
         i.putExtra("episodes", list);
         i.putExtra("index", idx);
-        i.putExtra("age_reviewed_id", e.id);
+        i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
         i.putExtra("show_id", e.showId);
+        if (reviewedShowId != null)
+            i.putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, reviewedShowId);
         startActivity(i);
     }
 

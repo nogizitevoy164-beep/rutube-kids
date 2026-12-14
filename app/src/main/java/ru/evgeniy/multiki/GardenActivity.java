@@ -213,7 +213,13 @@ public class GardenActivity extends AppCompatActivity {
     }
 
     private void reload() {
-        List<Favorites.Item> items = new ArrayList<>(Favorites.all(this));
+        List<Favorites.Item> items = new ArrayList<>();
+        for (Favorites.Item item : Favorites.all(this)) {
+            if (item == null) continue;
+            String showId = item.showId == null || item.showId.isEmpty() ? item.id : item.showId;
+            ShowItem show = catalog.byId(showId);
+            if (show == null || ChildAgePolicy.showVisibleToChild(this, show)) items.add(item);
+        }
         Collections.sort(items, LayoutPolicy::compareItems);
         adapter.setItems(items);
 
@@ -283,6 +289,7 @@ public class GardenActivity extends AppCompatActivity {
                     || "collection".equals(s.type) || "movie".equals(s.type)) continue;
             if (Favorites.contains(this, s.id)) continue;
             if (!Prefs.isShowAllowed(this, s.id)) continue;
+            if (!ChildAgePolicy.showVisibleToChild(this, s)) continue;
             if (Prefs.adsFreeOnly(this)) continue;
             available.add(s);
         }
