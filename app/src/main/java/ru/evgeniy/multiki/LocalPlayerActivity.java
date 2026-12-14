@@ -1,12 +1,14 @@
 package ru.evgeniy.multiki;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -24,7 +26,8 @@ import androidx.media3.ui.PlayerView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Local playback and optional direct HLS playback in Media3/ExoPlayer. */
+/** Local files and verified free videos in Media3/ExoPlayer. */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
     private long lastRateAt;
     private static final long PANEL_HIDE_MS = 5000L;
@@ -43,18 +46,20 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private int index;
     private boolean playing;
     private boolean ended;
-    private boolean directHlsPlayback;
     /** 0 — нет реакции, 1 — лайк, 2 — дизлайк. Защищает от повторного начисления. */
     private int reaction;
+    /** All reaction entry points share one one-shot state for the current episode. */
+    private boolean ratedThis;
     private boolean completeLogged;
     private boolean launchedEye;
     private boolean eyeThenNext;
     private boolean tapUnlocked;
     private int lastLoggedSec;
     private int autoplayed;
-    private int loadGeneration;
     private boolean foreground;
-    private final java.util.concurrent.ExecutorService resolver = java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** True only when playback was active before onPause paused the player. */
+    private boolean resumePlaybackAfterBackground;
+    private boolean pausedForBackground;
     private WatchTimer timer;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable hidePanel = this::autoHideOrAdvance;
@@ -73,12 +78,18 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         if (episodes == null) episodes = new ArrayList<>();
         Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
         String reviewedId = getIntent().getStringExtra("age_reviewed_id");
-        if (EpisodeSafety.requiresParentReview(currentEpisode)
+        if (EpisodeSafety.requiresParentReview(this, currentEpisode)
                 && (reviewedId == null || !reviewedId.equals(currentEpisode.id))) {
             EpisodeSafety.askIfNeeded(this, currentEpisode, () -> {
                 getIntent().putExtra("age_reviewed_id", currentEpisode.id);
                 recreate();
             }, this::finish);
+            return;
+        }
+        // Older app versions could route RUTUBE IDs here for direct HLS playback.
+        // Keep old intents safe and send those videos through the documented player.
+        if (PlaybackRoutePolicy.shouldUseRutubeEmbed(currentEpisode)) {
+            openRutubeEmbed(currentEpisode);
             return;
         }
         NightMode.apply(this);
@@ -93,11 +104,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             @Override public void onPlayerError(androidx.media3.common.PlaybackException error) {
                 playing = false;
                 timer.setPlaying(false);
-                if (directHlsPlayback) {
-                    directHlsPlayback = false;
-                    fallbackToOfficialRutube(R.string.hls_unavailable);
-                }
-                else Toast.makeText(LocalPlayerActivity.this, R.string.error_play, Toast.LENGTH_LONG).show();
+                Toast.makeText(LocalPlayerActivity.this, R.string.error_play, Toast.LENGTH_LONG).show();
             }
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_ENDED) onContentEnded();
@@ -160,6 +167,52 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         setTapLocked(true);
     }
 
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        boolean landscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int panelWidth = px(landscape ? 232 : 260);
+        if (panel != null) {
+            ViewGroup.LayoutParams params = panel.getLayoutParams();
+            params.width = panelWidth;
+            panel.setLayoutParams(params);
+        }
+        if (edge != null) {
+            ViewGroup.LayoutParams params = edge.getLayoutParams();
+            params.width = px(landscape ? 24 : 28);
+            edge.setLayoutParams(params);
+        }
+        if (rateBar != null) {
+            ViewGroup.LayoutParams params = rateBar.getLayoutParams();
+            params.height = px(landscape ? 48 : 56);
+            rateBar.setLayoutParams(params);
+        }
+        resizeAction(R.id.btn_like_bar, landscape ? 56 : 72, landscape ? 40 : 48);
+        resizeAction(R.id.btn_dislike_bar, landscape ? 56 : 72, landscape ? 40 : 48);
+        View next = findViewById(R.id.btn_next);
+        if (next != null) {
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) next.getLayoutParams();
+            params.height = px(landscape ? 48 : 56);
+            params.setMargins(px(landscape ? 10 : 16), px(landscape ? 10 : 16),
+                    px(landscape ? 10 : 16), px(landscape ? 10 : 16));
+            next.setLayoutParams(params);
+            if (next instanceof Button) ((Button) next).setTextSize(landscape ? 13 : 16);
+        }
+        if (playerView != null) playerView.requestLayout();
+    }
+
+    private void resizeAction(int id, int widthDp, int heightDp) {
+        View action = findViewById(id);
+        if (action == null) return;
+        ViewGroup.LayoutParams params = action.getLayoutParams();
+        params.width = px(widthDp);
+        params.height = px(heightDp);
+        action.setLayoutParams(params);
+    }
+
+    private int px(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
     private void setTapLocked(boolean locked) {
         if (tapLock == null) return;
         if (!Prefs.tapLockEnabled(this)) {
@@ -186,47 +239,29 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             return;
         }
         ended = false;
-        directHlsPlayback = false;
         completeLogged = false;
         reaction = 0;
+        ratedThis = false;
+        setRatingButtonsEnabled(true);
         playing = false;
         hideChrome();
         Episode e = episodes.get(index);
-        final int generation = ++loadGeneration;
         player.stop();
         timer.setPlaying(false);
         main.removeCallbacks(poll);
-        if (!e.isLocal() && e.id != null && e.id.matches("[a-fA-F0-9]{32}")) {
-            resolver.execute(() -> {
-                try {
-                    org.json.JSONObject options = RutubeApi.getJson("https://rutube.ru/api/play/options/" + e.id + "/?format=json");
-                    org.json.JSONObject streams = options.optJSONObject("video_balancer");
-                    String url = streams == null ? "" : streams.optString("m3u8", "");
-                    if (!url.startsWith("https://")) throw new IllegalStateException("No HLS stream");
-                    main.post(() -> {
-                        if (!isDestroyed() && !isFinishing() && generation == loadGeneration) playResolved(e, Uri.parse(url), true);
-                    });
-                } catch (Exception error) {
-                    main.post(() -> {
-                        if (!isDestroyed() && !isFinishing() && generation == loadGeneration)
-                            fallbackToOfficialRutube(R.string.hls_unavailable);
-                    });
-                }
-            });
+        if (PlaybackRoutePolicy.shouldUseRutubeEmbed(e)) {
+            openRutubeEmbed(e);
             return;
         }
-        playResolved(e, Uri.parse(e.id), false);
+        playResolved(e, Uri.parse(e.id));
     }
 
-    private void playResolved(Episode e, Uri uri, boolean hls) {
+    private void playResolved(Episode e, Uri uri) {
         try {
-            directHlsPlayback = hls;
             player.stop();
-            if (hls) {
-                androidx.media3.datasource.DefaultHttpDataSource.Factory http = new androidx.media3.datasource.DefaultHttpDataSource.Factory()
-                        .setUserAgent(RutubeApi.UA)
-                        .setDefaultRequestProperties(java.util.Collections.singletonMap("Referer", "https://rutube.ru/"));
-                player.setMediaSource(new androidx.media3.exoplayer.hls.HlsMediaSource.Factory(http)
+            if (FreeMovieMediaCache.shouldCache(uri)) {
+                player.setMediaSource(new androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(
+                        FreeMovieMediaCache.dataSource(this))
                         .createMediaSource(MediaItem.fromUri(uri)));
             } else player.setMediaItem(MediaItem.fromUri(uri));
             int resume = Prefs.resumeSeconds(this, e.id);
@@ -242,26 +277,21 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             main.removeCallbacks(poll);
             main.postDelayed(poll, 1000);
         } catch (Exception ex) {
-            if (hls) fallbackToOfficialRutube(R.string.hls_unavailable);
-            else Toast.makeText(this, R.string.error_play, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.error_play, Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void fallbackToOfficialRutube(int messageId) {
-        if (isFinishing()) return;
-        directHlsPlayback = false;
-        Toast.makeText(this, messageId, Toast.LENGTH_LONG).show();
+    private void openRutubeEmbed(Episode episode) {
+        if (isFinishing() || episode == null) return;
         if (index < 0 || index >= episodes.size()) {
             finish();
             return;
         }
-        Episode episode = episodes.get(index);
-        Intent intent = new Intent(this, PlayerActivity.class);
+        android.content.Intent intent = new android.content.Intent(this, PlayerActivity.class);
         intent.putExtra("episodes", new ArrayList<>(episodes));
         intent.putExtra("index", index);
         intent.putExtra("show_id", episode.showId);
         intent.putExtra("age_reviewed_id", episode.id);
-        intent.putExtra("skip_hls_default", true);
         startActivity(intent);
         finish();
     }
@@ -305,7 +335,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         lastRateAt = now;
         if (index < 0 || index >= episodes.size()) return;
         int next = up ? 1 : 2;
-        if (reaction == next) {
+        if (!PlayerActivity.acceptsReaction(ratedThis, reaction, up)) {
             TextView sameHint = findViewById(R.id.rate_hint);
             if (sameHint != null) sameHint.setText(up ? R.string.liked : R.string.disliked);
             bumpPanelTimer();
@@ -315,9 +345,22 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
         if (up) Recommend.like(this, sid);
         else Recommend.dislike(this, sid);
         reaction = next;
+        ratedThis = true;
+        setRatingButtonsEnabled(false);
         TextView hint = findViewById(R.id.rate_hint);
         if (hint != null) hint.setText(up ? R.string.liked : R.string.disliked);
         bumpPanelTimer();
+    }
+
+    private void setRatingButtonsEnabled(boolean enabled) {
+        int[] ids = {R.id.btn_like, R.id.btn_like_bar, R.id.btn_dislike, R.id.btn_dislike_bar};
+        for (int id : ids) {
+            View button = findViewById(id);
+            if (button != null) {
+                button.setEnabled(enabled);
+                button.setAlpha(enabled ? 1f : 0.55f);
+            }
+        }
     }
 
     private void showPanel(boolean atEnd) {
@@ -363,7 +406,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             ImageView thumb = row.findViewById(R.id.thumb);
             name.setText(e.title);
             if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(thumb, e.thumbnail);
-            else thumb.setImageResource(R.drawable.ic_local);
+            else thumb.setImageResource(R.drawable.ic_video_placeholder);
             row.setOnClickListener(v -> playRecommended(e));
             recsBox.addView(row);
         }
@@ -372,6 +415,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     private void playRecommended(Episode e) {
         if (e == null) return;
         EpisodeSafety.askIfNeeded(this, e, () -> {
+            getIntent().putExtra("age_reviewed_id", e.id);
             int found = -1;
             for (int i = 0; i < episodes.size(); i++) if (e.id.equals(episodes.get(i).id)) found = i;
             if (found >= 0) index = found;
@@ -474,6 +518,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             final int nextIndex = next;
             EpisodeSafety.askIfNeeded(this, episodes.get(nextIndex), () -> {
                 index = nextIndex;
+                getIntent().putExtra("age_reviewed_id", episodes.get(index).id);
                 updateNext();
                 loadCurrent();
             });
@@ -483,6 +528,7 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
     }
 
     @Override public void onTick(long remainingMs, boolean expired) {
+        NightMode.apply(this);
         if (expired && rest.getVisibility() != View.VISIBLE) showRest();
         else if (!expired && rest.getVisibility() != View.VISIBLE && timer.shouldEyeBreak(this)) {
             maybeStartEyeBreak(false);
@@ -491,6 +537,8 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
 
     @Override protected void onPause() {
         foreground = false;
+        pausedForBackground = true;
+        resumePlaybackAfterBackground = playing;
         super.onPause();
         timer.setPlaying(false);
         try { if (player != null) player.pause(); } catch (Exception ignored) {}
@@ -499,8 +547,14 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
 
     @Override protected void onResume() {
         super.onResume();
+        NightMode.apply(this);
         foreground = true;
         if (player == null || rest == null) return;
+        boolean restoreAfterBackground = pausedForBackground;
+        pausedForBackground = false;
+        boolean shouldResumePlayback = PlaybackLifecyclePolicy.shouldResume(
+                restoreAfterBackground, resumePlaybackAfterBackground);
+        resumePlaybackAfterBackground = false;
         if (launchedEye) {
             launchedEye = false;
             timer.resetEyeBreak();
@@ -511,14 +565,14 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             updateNext();
             return;
         }
-        if (!timer.isExpired() && rest.getVisibility() != View.VISIBLE) {
+        if (shouldResumePlayback && !timer.isExpired() && rest.getVisibility() != View.VISIBLE) {
             try { if (player != null) player.play(); timer.setPlaying(true); } catch (Exception ignored) {}
+        } else if (restoreAfterBackground) {
+            timer.setPlaying(false);
         }
     }
 
     @Override protected void onDestroy() {
-        loadGeneration++;
-        resolver.shutdownNow();
         main.removeCallbacks(hidePanel);
         main.removeCallbacks(poll);
         main.removeCallbacks(relock);

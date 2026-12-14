@@ -92,6 +92,10 @@ public class Catalog {
         return new ShowItem("local", "На телефоне", "local", "", "", "", 0, true, "", "");
     }
 
+    public static ShowItem freeTile(Context context) {
+        return new ShowItem("free", context.getString(R.string.free_legal), "free", "", "", "", 0, true, "", "");
+    }
+
     public ShowItem byId(String id) {
         if (id == null) return null;
         for (ShowItem s : shows) if (id.equals(s.id)) return s;

@@ -1,6 +1,10 @@
 package ru.evgeniy.multiki;
 
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,6 +16,7 @@ import android.annotation.SuppressLint;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -22,21 +27,40 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Главный экран ребёнка: одна кнопка Play, до 4 героев и «Ещё мультики». */
 public class MainActivity extends AppCompatActivity {
     private Catalog catalog;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final AtomicBoolean probeRunning = new AtomicBoolean(false);
     private final Set<String> hidden = new HashSet<>();
     private final List<ShowItem> tiles = new ArrayList<>();
     private TilesAdapter adapter;
-    private ImageView playPoster;
-    private String lastRenderKey;
+    private HomeFeedRenderPolicy.Snapshot renderSnapshot;
     private Boolean lastOffline;
     private Boolean lastNightPalette;
     private Boolean lastAdsFree;
     private Set<String> lastAllowedShows = new HashSet<>();
+    private ConnectivityManager connectivityManager;
+    private boolean networkCallbackRegistered;
+    private final Runnable networkRefresh = () -> {
+        boolean wasOffline = Boolean.TRUE.equals(lastOffline);
+        boolean online = Connectivity.online(this);
+        showOffline(!online);
+        if (online && wasOffline) {
+            probeEmpty(true);
+            Warmup.start(this);
+        }
+    };
+    private final ConnectivityManager.NetworkCallback networkCallback =
+            new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(@NonNull Network network) { postNetworkRefresh(); }
+                @Override public void onLost(@NonNull Network network) { postNetworkRefresh(); }
+                @Override public void onCapabilitiesChanged(@NonNull Network network,
+                        @NonNull NetworkCapabilities capabilities) { postNetworkRefresh(); }
+            };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,11 +83,23 @@ public class MainActivity extends AppCompatActivity {
         hidden.addAll(Prefs.knownEmptyShows(this));
         ChildChrome.bind(this, ChildChrome.HOME);
         View retry = findViewById(R.id.btn_offline_retry);
-        if (retry != null) retry.setOnClickListener(v -> { TapFeedback.bounce(v); showOffline(!Connectivity.online(this)); refresh(); });
+        if (retry != null) retry.setOnClickListener(v -> {
+            TapFeedback.bounce(v);
+            if (!Connectivity.online(this)) {
+                showOffline(true);
+                return;
+            }
+            showOffline(false);
+            probeEmpty(true);
+            Warmup.start(this);
+        });
         RecyclerView grid = findViewById(R.id.tiles);
-        GridLayoutManager glm = new GridLayoutManager(this, 2);
+        int screenWidthDp = getResources().getConfiguration().screenWidthDp;
+        int spans = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                ? Math.max(2, Math.min(4, (screenWidthDp - 100) / 170)) : 2;
+        GridLayoutManager glm = new GridLayoutManager(this, spans);
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-            @Override public int getSpanSize(int position) { return position < 2 ? 2 : 1; }
+            @Override public int getSpanSize(int position) { return position < 2 ? spans : 1; }
         });
         grid.setLayoutManager(glm);
         // Каталог обновляется только при реальном изменении данных. Если
@@ -76,7 +112,9 @@ public class MainActivity extends AppCompatActivity {
         handleDebugIntent(getIntent());
         refresh();
         probeEmpty();
-        grid.post(() -> Warmup.start(this));
+        grid.post(() -> {
+            if (!isFinishing() && Connectivity.online(this)) Warmup.start(this);
+        });
     }
 
     @Override protected void onResume() {
@@ -92,7 +130,7 @@ public class MainActivity extends AppCompatActivity {
         }
         lastNightPalette = night;
         SunTheme.apply(this);
-        showOffline(!Connectivity.online(this));
+        updateOfflineState(true);
         // Возврат из плеера/настроек не должен заново собирать и перерисовывать
         // главную. Синхронизируем скрытые карточки только если набор реально изменился.
         Set<String> latestHidden = Prefs.knownEmptyShows(this);
@@ -106,6 +144,28 @@ public class MainActivity extends AppCompatActivity {
             lastAllowedShows = latestAllowed;
             refresh();
         }
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (connectivityManager == null || networkCallbackRegistered) return;
+        try {
+            connectivityManager.registerDefaultNetworkCallback(networkCallback);
+            networkCallbackRegistered = true;
+        } catch (RuntimeException ignored) {
+            // Manual retry and onResume remain available on older system WebViews.
+        }
+    }
+
+    @Override protected void onStop() {
+        main.removeCallbacks(networkRefresh);
+        if (networkCallbackRegistered && connectivityManager != null) {
+            try { connectivityManager.unregisterNetworkCallback(networkCallback); }
+            catch (RuntimeException ignored) {}
+            networkCallbackRegistered = false;
+        }
+        super.onStop();
     }
 
     @Override protected void onDestroy() {
@@ -124,6 +184,21 @@ public class MainActivity extends AppCompatActivity {
         if (tiles != null) tiles.setVisibility(View.VISIBLE);
     }
 
+    private void updateOfflineState(boolean retryOnReconnect) {
+        boolean wasOffline = Boolean.TRUE.equals(lastOffline);
+        boolean online = Connectivity.online(this);
+        showOffline(!online);
+        if (retryOnReconnect && online && wasOffline) {
+            probeEmpty(true);
+            Warmup.start(this);
+        }
+    }
+
+    private void postNetworkRefresh() {
+        main.removeCallbacks(networkRefresh);
+        main.postDelayed(networkRefresh, 350L);
+    }
+
     private Episode hero;
 
     private void refresh() {
@@ -133,31 +208,44 @@ public class MainActivity extends AppCompatActivity {
             if (s != null && !"garden".equals(s.type)) nextTiles.add(s);
         }
         Episode nextHero = HomePlay.playTarget(this, catalog, childHidden);
-        StringBuilder key = new StringBuilder();
-        if (nextHero != null) {
-            key.append(nextHero.id).append('|')
-                    .append(nextHero.title).append('|')
-                    .append(nextHero.thumbnail);
-        }
-        key.append('|');
-        for (ShowItem s : nextTiles) {
-            // ID alone is insufficient: a cached catalog can keep the same
-            // show while receiving a new poster or localized title.
-            key.append(s.id).append('|')
-                    .append(s.title).append('|')
-                    .append(s.poster).append(',');
-        }
-        key.append('|').append(hidden.size()).append(':').append(hidden.hashCode());
-        boolean changed = !key.toString().equals(lastRenderKey);
+        boolean hasMore = HomePlay.hasMore(this, catalog, childHidden, nextTiles);
+        boolean canContinue = nextHero != null && Prefs.resumeSeconds(this, nextHero.id) >= 5;
+        HomeFeedRenderPolicy.Snapshot nextSnapshot = HomeFeedRenderPolicy.snapshot(
+                nextHero, nextTiles, childHidden, hasMore, canContinue);
+        HomeFeedRenderPolicy.Snapshot previousSnapshot = renderSnapshot;
+        List<ShowItem> previousTiles = new ArrayList<>(tiles);
         tiles.clear();
         tiles.addAll(nextTiles);
         hero = nextHero;
-        lastRenderKey = key.toString();
-        if (changed && adapter != null) adapter.notifyDataSetChanged();
+        renderSnapshot = nextSnapshot;
+        if (adapter != null && !nextSnapshot.equals(previousSnapshot)) {
+            if (previousSnapshot == null || !nextSnapshot.sameHero(previousSnapshot)) {
+                adapter.notifyItemChanged(0);
+            }
+            if (previousSnapshot == null) {
+                if (!nextTiles.isEmpty()) adapter.notifyItemRangeInserted(2, nextTiles.size());
+            } else {
+                DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                    @Override public int getOldListSize() { return previousTiles.size(); }
+                    @Override public int getNewListSize() { return nextTiles.size(); }
+                    @Override public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
+                        ShowItem oldItem = previousTiles.get(oldItemPosition);
+                        ShowItem newItem = nextTiles.get(newItemPosition);
+                        return oldItem == newItem || oldItem != null && newItem != null
+                                && java.util.Objects.equals(oldItem.id, newItem.id);
+                    }
+                    @Override public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
+                        return nextSnapshot.tileKeys.get(newItemPosition)
+                                .equals(previousSnapshot.tileKeys.get(oldItemPosition));
+                    }
+                }, true);
+                diff.dispatchUpdatesTo(adapter);
+            }
+        }
         View more = findViewById(R.id.btn_more_shows);
         if (more != null) {
-            boolean show = HomePlay.hasMore(this, catalog, childHidden, tiles);
-            more.setVisibility(show ? View.VISIBLE : View.GONE);
+            int visibility = hasMore ? View.VISIBLE : View.GONE;
+            if (more.getVisibility() != visibility) more.setVisibility(visibility);
             more.setOnClickListener(v -> {
                 TapFeedback.bounce(v);
                 Chime.play();
@@ -193,6 +281,14 @@ public class MainActivity extends AppCompatActivity {
             openEpisode(e);
             return;
         }
+        ShowItem firstShow = HomePlay.firstBrowsableShow(tiles);
+        if (firstShow != null) {
+            // На чистой установке серии ещё могли не попасть в кэш. Вместо
+            // пустого нажатия открываем сериал и даём выбрать доступную серию.
+            startActivity(new Intent(this, EpisodesActivity.class)
+                    .putExtra("show_id", firstShow.id));
+            return;
+        }
         if (!tiles.isEmpty() && "garden".equals(tiles.get(0).type) && tiles.size() == 1) {
             startActivity(new Intent(this, GardenActivity.class));
             return;
@@ -208,7 +304,12 @@ public class MainActivity extends AppCompatActivity {
         java.util.Set<String> out = new java.util.HashSet<>(hidden);
         if (Prefs.whitelistConfigured(this)) {
             for (ShowItem s : catalog.shows) {
-                if (!Prefs.isShowAllowed(this, s.id)) out.add(s.id);
+                if (!Prefs.isShowAllowed(this, s.id)
+                        || !ChildAgePolicy.showVisibleToChild(this, s)) out.add(s.id);
+            }
+        } else {
+            for (ShowItem s : catalog.shows) {
+                if (!ChildAgePolicy.showVisibleToChild(this, s)) out.add(s.id);
             }
         }
         return out;
@@ -216,6 +317,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void onTile(ShowItem s) {
         if (s == null) return;
+        if ("free".equals(s.type) || "free".equals(s.id)) {
+            startActivity(new Intent(this, FreeCatalogActivity.class));
+            return;
+        }
         if ("local".equals(s.type) || "local".equals(s.id)) {
             startActivity(new Intent(this, LocalVideosActivity.class));
             return;
@@ -233,7 +338,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void openEpisode(Episode e) {
         if (e == null) return;
-        Runnable ageReview = () -> EpisodeSafety.askIfNeeded(this, e, () -> openEpisodeNow(e));
+        ShowItem show = catalog == null ? null : catalog.byId(e.showId);
+        String reviewedShowId = show == null ? null : show.id;
+        Runnable ageReview = () -> EpisodeSafety.askIfNeeded(this, show, e,
+                () -> openEpisodeNow(e, reviewedShowId));
         if (WatchTimer.get(this).isExpired()) {
             ParentGate.ask(this, () -> {
                 WatchTimer.get(this).reset();
@@ -244,7 +352,7 @@ public class MainActivity extends AppCompatActivity {
         ageReview.run();
     }
 
-    private void openEpisodeNow(Episode e) {
+    private void openEpisodeNow(Episode e, String reviewedShowId) {
         ArrayList<Episode> list = new ArrayList<>();
         if (e.isLocal() || "local".equals(e.showId)) {
             try { list.addAll(LocalFiles.list(this)); } catch (Exception ignored) {}
@@ -254,7 +362,7 @@ public class MainActivity extends AppCompatActivity {
             Intent i = new Intent(this, LocalPlayerActivity.class);
             i.putExtra("episodes", list);
             i.putExtra("index", idx);
-            i.putExtra("age_reviewed_id", e.id);
+            i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
             startActivity(i);
             return;
         }
@@ -266,38 +374,43 @@ public class MainActivity extends AppCompatActivity {
         Intent i = new Intent(this, PlayerActivity.class);
         i.putExtra("episodes", list);
         i.putExtra("index", idx);
-        i.putExtra("age_reviewed_id", e.id);
+        i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
         i.putExtra("show_id", e.showId);
+        if (reviewedShowId != null)
+            i.putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, reviewedShowId);
         startActivity(i);
     }
 
-    private void probeEmpty() {
+    private void probeEmpty() { probeEmpty(false); }
+
+    private void probeEmpty(boolean force) {
         // В офлайне не заменяем рабочий кэш пустыми результатами и не создаём
         // лишних сетевых задач при каждом входе на главный экран.
         if (!Connectivity.online(this)) return;
-        // Проверка каналов имеет TTL в Prefs. Пока все записи свежие, повторный
-        // вход не должен запускать фоновые запросы и менять раскладку карточек.
-        if (Prefs.catalogProbeFresh(this, catalog.shows)) return;
+        // Проверка каналов имеет TTL в Prefs. Запрашиваем только отсутствующие
+        // или устаревшие записи; восстановление сети принудительно обновляет весь каталог.
+        List<ShowItem> toProbe = Prefs.catalogShowsNeedingProbe(this, catalog.shows, force);
+        if (toProbe.isEmpty() || !probeRunning.compareAndSet(false, true)) return;
         final Set<String> official = catalog.officialChannelIds();
-        final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
-        if (catalog.shows.isEmpty()) return;
-        for (final ShowItem s : catalog.shows) {
+        final AtomicInteger remaining = new AtomicInteger(toProbe.size());
+        for (final ShowItem s : toProbe) {
             pool.execute(() -> {
                 try {
                     RutubeApi.Page p = RutubeApi.loadShowPage(s, 1, null, official);
-                    int n = p.items.size();
-                    if (n > 0) {
+                    Integer n = CatalogProbePolicy.cacheVideoCount(p);
+                    if (!p.items.isEmpty()) {
                         List<Episode> tagged = new ArrayList<>();
                         for (Episode e : Dedup.unique(p.items)) tagged.add(e.withShow(s.id));
                         Recommend.Library.put(MainActivity.this, s.id, tagged);
                     }
-                    Prefs.setHasVideos(MainActivity.this, s.id, n);
+                    if (n != null) Prefs.setHasVideos(MainActivity.this, s.id, n);
                 } catch (Exception e) {
                     android.util.Log.w(RutubeApi.TAG, "probe " + s.id, e);
                 } finally {
                     // Не обновляем RecyclerView после каждого канала: это
                     // вызывало каскадные перерисовки и визуальные скачки.
                     if (remaining.decrementAndGet() == 0) {
+                        probeRunning.set(false);
                         main.post(() -> {
                             Set<String> latest = Prefs.knownEmptyShows(MainActivity.this);
                             if (!hidden.equals(latest)) {
@@ -344,21 +457,23 @@ public class MainActivity extends AppCompatActivity {
                 ImageView poster = v.findViewById(R.id.play_poster);
                 TextView label = v.findViewById(R.id.hero_label);
                 TextView title = v.findViewById(R.id.hero_title);
-                playPoster = poster;
                 boolean cont = hero != null && Prefs.resumeSeconds(MainActivity.this, hero.id) >= 5;
                 label.setText(cont ? R.string.home_continue : R.string.home_start);
-                // Сбрасываем старую обложку до асинхронной загрузки новой.
-                // Иначе RecyclerView на короткий момент показывает предыдущий мультфильм.
-                poster.setImageResource(R.drawable.ic_local);
+                String posterUrl = null;
                 if (hero != null) {
                     title.setText(displayTitle(hero));
-                    if (hero.thumbnail != null && !hero.thumbnail.isEmpty()) ImageLoader.get().load(poster, hero.thumbnail);
+                    posterUrl = hero.thumbnail;
                 } else if (!tiles.isEmpty() && tiles.get(0).poster != null && !tiles.get(0).poster.isEmpty()) {
                     title.setText(tiles.get(0).title);
-                    ImageLoader.get().load(poster, tiles.get(0).poster);
+                    posterUrl = tiles.get(0).poster;
                 } else {
                     title.setText("");
-                    poster.setImageResource(R.drawable.ic_local);
+                }
+                String posterKey = posterUrl == null ? "" : posterUrl;
+                if (!posterKey.equals(poster.getTag())) {
+                    poster.setTag(posterKey);
+                    if (posterKey.isEmpty()) poster.setImageResource(R.drawable.ic_video_placeholder);
+                    else ImageLoader.get().load(poster, posterKey);
                 }
                 String desc = hero != null ? getString(R.string.play_now) + ". " + displayTitle(hero) : getString(R.string.play_now);
                 v.setContentDescription(desc);
@@ -383,9 +498,13 @@ public class MainActivity extends AppCompatActivity {
                 // Показываем всю обложку: centerCrop слишком сильно увеличивал
                 // вертикальные постеры и обрезал персонажей на главной.
                 poster.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                ImageLoader.get().load(poster, s.poster);
-            } else {
-                poster.setImageResource(R.drawable.ic_local);
+            }
+            String posterUrl = s.poster == null || s.poster.isEmpty() ? "" : s.poster;
+            if (!posterUrl.equals(poster.getTag())) {
+                poster.setTag(posterUrl);
+                if (posterUrl.isEmpty()) poster.setImageResource("free".equals(s.type)
+                        ? R.drawable.ic_free_catalog : R.drawable.ic_video_placeholder);
+                else ImageLoader.get().load(poster, posterUrl);
             }
             pressable(v, () -> { Chime.play(); onTile(s); });
         }

@@ -1,5 +1,6 @@
 package ru.evgeniy.multiki;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -29,10 +30,18 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ParentCatalogActivity extends AppCompatActivity {
+    private static final TopicDefinition[] LEARNING_TOPICS = {
+            new TopicDefinition("colors", null, R.string.collection_colors),
+            new TopicDefinition("count", null, R.string.collection_count),
+            new TopicDefinition("letters", null, R.string.collection_letters),
+            new TopicDefinition("pdd", "traffic", R.string.collection_pdd)
+    };
+
     private Catalog catalog;
     private RowsAdapter rowsAdapter;
     private TextView title;
     private TextView status;
+    private TextView accessSummary;
     private EditText search;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -48,6 +57,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
         hidden.addAll(Prefs.knownEmptyShows(this));
         title = findViewById(R.id.title);
         status = findViewById(R.id.status);
+        accessSummary = findViewById(R.id.access_summary_body);
         RecyclerView rows = findViewById(R.id.grid);
         rows.setLayoutManager(new LinearLayoutManager(this));
         rows.setItemAnimator(null);
@@ -63,11 +73,26 @@ public class ParentCatalogActivity extends AppCompatActivity {
         });
         findViewById(R.id.btn_settings).setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.btn_whitelist_reset).setOnClickListener(v -> {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.parent_catalog_reset_title)
+                    .setMessage(R.string.parent_catalog_reset_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.parent_catalog_reset, (dialog, which) -> {
+                        Prefs.setAllowedShows(this, new HashSet<>());
+                        refresh();
+                        android.widget.Toast.makeText(this, R.string.parent_catalog_reset_done,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    })
+                    .show();
+        });
         findViewById(R.id.btn_garden).setOnClickListener(v ->
                 startActivity(new Intent(this, GardenActivity.class)));
         refresh();
         probeEmpty();
-        rows.post(() -> Warmup.start(this));
+        rows.post(() -> {
+            if (!isFinishing() && Connectivity.online(this)) Warmup.start(this);
+        });
         View ritual = findViewById(R.id.btn_ritual);
         if (ritual != null) ritual.setOnClickListener(v -> startActivity(new Intent(this, RitualActivity.class)));
         View gal = findViewById(R.id.btn_creations);
@@ -79,10 +104,13 @@ public class ParentCatalogActivity extends AppCompatActivity {
         hidden.clear();
         hidden.addAll(Prefs.knownEmptyShows(this));
         refresh();
-        TextView ritual = findViewById(R.id.btn_ritual);
+        ImageView ritual = findViewById(R.id.btn_ritual);
         if (ritual != null) {
             int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-            ritual.setText(h >= 16 || h < 4 ? "🌙" : "☀");
+            boolean evening = h >= 16 || h < 4;
+            ritual.setImageResource(evening ? R.drawable.ic_moon : R.drawable.ic_sun);
+            ritual.setContentDescription(getString(evening
+                    ? R.string.ritual_open_evening : R.string.ritual_open_morning));
         }
     }
 
@@ -110,14 +138,20 @@ public class ParentCatalogActivity extends AppCompatActivity {
         // главную при каждом обновлении каталога.
         title.setText(searching ? R.string.search_results : R.string.parent_catalog_title);
         TextView subtitle = findViewById(R.id.subtitle);
-        if (subtitle != null) {
-            if (Prefs.whitelistConfigured(this)) {
-                subtitle.setText(getString(R.string.parent_catalog_restricted,
-                        Prefs.allowedShows(this).size()));
-            } else {
-                subtitle.setText(R.string.parent_catalog_unrestricted);
-            }
+        boolean restricted = Prefs.whitelistConfigured(this);
+        List<ShowItem> available = visibleShows("");
+        int allowedCount = 0;
+        for (ShowItem item : available) {
+            if (Prefs.isShowAllowed(this, item.id)) allowedCount++;
         }
+        if (subtitle != null) {
+            if (restricted) subtitle.setText(getString(R.string.parent_catalog_restricted, allowedCount));
+            else subtitle.setText(R.string.parent_catalog_unrestricted);
+        }
+        if (accessSummary != null) accessSummary.setText(restricted
+                ? R.string.parent_catalog_limited_help : R.string.parent_catalog_all_help);
+        View resetWhitelist = findViewById(R.id.btn_whitelist_reset);
+        if (resetWhitelist != null) resetWhitelist.setVisibility(restricted ? View.VISIBLE : View.GONE);
 
         List<Row> rows = new ArrayList<>();
         if (searching) {
@@ -160,12 +194,8 @@ public class ParentCatalogActivity extends AppCompatActivity {
                 if (!all.isEmpty()) rows.add(Row.shows(getString(R.string.row_shows), all));
             }
 
-            List<ShowItem> learn = new ArrayList<>();
-            learn.add(topicTile("colors", getString(R.string.collection_colors), band));
-            learn.add(topicTile("count", getString(R.string.collection_count), band));
-            learn.add(topicTile("letters", getString(R.string.collection_letters), band));
-            learn.add(topicTile("pdd", getString(R.string.collection_pdd), band));
-            rows.add(Row.shows(getString(R.string.collections), learn));
+            List<ShowItem> learn = availableLearningTopics(this, catalog, hidden, band);
+            if (!learn.isEmpty()) rows.add(Row.shows(getString(R.string.collections), learn));
 
             rows.add(Row.shows(getString(R.string.on_phone), java.util.Collections.singletonList(Catalog.localTile())));
             rows.add(Row.shows(getString(R.string.free_legal),
@@ -195,7 +225,8 @@ public class ParentCatalogActivity extends AppCompatActivity {
             } else {
                 for (ShowItem s : row.shows) {
                     key.append(s.id).append(':')
-                            .append(Favorites.isGrown(this, s.id)).append(',');
+                            .append(Favorites.isGrown(this, s.id)).append(':')
+                            .append(Prefs.isShowAllowed(this, s.id)).append(',');
                 }
             }
             key.append(';');
@@ -205,20 +236,24 @@ public class ParentCatalogActivity extends AppCompatActivity {
 
     private void probeEmpty() {
         if (!Connectivity.online(this)) return;
+        // Главный экран уже проверяет те же каналы и сохраняет их результат
+        // с общим TTL. Запрашиваем только записи, у которых кэш отсутствует/устарел.
+        final List<ShowItem> toProbe = Prefs.catalogShowsNeedingProbe(
+                this, catalog.shows, false);
+        if (toProbe.isEmpty()) return;
         final Set<String> official = catalog.officialChannelIds();
-        final AtomicInteger remaining = new AtomicInteger(catalog.shows.size());
-        if (catalog.shows.isEmpty()) return;
-        for (final ShowItem s : catalog.shows) {
+        final AtomicInteger remaining = new AtomicInteger(toProbe.size());
+        for (final ShowItem s : toProbe) {
             pool.execute(() -> {
                 try {
                     RutubeApi.Page p = RutubeApi.loadShowPage(s, 1, null, official);
-                    int n = p.items.size();
-                    if (n > 0) {
+                    Integer n = CatalogProbePolicy.cacheVideoCount(p);
+                    if (!p.items.isEmpty()) {
                         List<Episode> tagged = new ArrayList<>();
                         for (Episode e : Dedup.unique(p.items)) tagged.add(e.withShow(s.id));
                         Recommend.Library.put(ParentCatalogActivity.this, s.id, tagged);
                     }
-                    Prefs.setHasVideos(ParentCatalogActivity.this, s.id, n);
+                    if (n != null) Prefs.setHasVideos(ParentCatalogActivity.this, s.id, n);
                 } catch (Exception e) {
                     android.util.Log.w(RutubeApi.TAG, "probe " + s.id, e);
                 } finally {
@@ -256,11 +291,14 @@ public class ParentCatalogActivity extends AppCompatActivity {
 
     private void bindAllow(CardsAdapter.CH h, String id) {
         if (h.allow == null) return;
+        h.accessStatus.setVisibility(View.VISIBLE);
         h.allow.setVisibility(View.VISIBLE);
         boolean allowed = Prefs.isShowAllowed(this, id);
-        h.allow.setAlpha(allowed ? 1f : 0.35f);
-        h.allow.setImageResource(allowed ? R.drawable.ic_check : R.drawable.ic_lock);
-        h.allow.setContentDescription(allowed ? "Разрешено ребёнку" : "Запрещено ребёнку");
+        h.accessStatus.setText(allowed ? R.string.parent_catalog_allowed : R.string.parent_catalog_hidden);
+        h.allow.setText(allowed ? R.string.parent_catalog_action_deny : R.string.parent_catalog_action_allow);
+        h.allow.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                getColor(allowed ? R.color.accent_soft : R.color.tree_soft)));
+        h.allow.setTextColor(getColor(allowed ? R.color.accent_dark : R.color.tree));
         h.allow.setOnClickListener(v -> ParentGate.ask(this, () -> {
             if (!Prefs.whitelistConfigured(this)) {
                 Set<String> all = new HashSet<>();
@@ -269,28 +307,53 @@ public class ParentCatalogActivity extends AppCompatActivity {
             } else {
                 Prefs.setShowAllowed(this, id, !Prefs.isShowAllowed(this, id));
             }
-            boolean nowAllowed = Prefs.isShowAllowed(this, id);
-            h.allow.setAlpha(nowAllowed ? 1f : 0.35f);
-            h.allow.setImageResource(nowAllowed ? R.drawable.ic_check : R.drawable.ic_lock);
             refresh();
         }));
-        h.allow.setOnLongClickListener(v -> {
-            ParentGate.ask(this, () -> {
-                if (!Prefs.whitelistConfigured(this)) {
-                    Set<String> all = new HashSet<>();
-                    for (ShowItem s : catalog.shows) if (s != null && s.id != null) all.add(s.id);
-                    Prefs.setAllowedShows(this, WhitelistPolicy.configureByDenying(all, id));
-                } else Prefs.setShowAllowed(this, id, false);
-                h.allow.setAlpha(0.35f);
-                h.allow.setImageResource(R.drawable.ic_lock);
-                refresh();
-            });
-            return true;
-        });
     }
 
-    private ShowItem topicTile(String topic, String title, String band) {
-        return new ShowItem("col_" + topic, title, "collection", "", "", "", 0, true, "", "", band);
+    static List<ShowItem> availableLearningTopics(Context context, Catalog catalog,
+                                                   Set<String> unavailableShows, String band) {
+        List<ShowItem> available = new ArrayList<>();
+        if (context == null || catalog == null) return available;
+
+        for (TopicDefinition definition : LEARNING_TOPICS) {
+            String[] topics = definition.alias == null
+                    ? new String[]{definition.id} : new String[]{definition.id, definition.alias};
+            for (String topic : topics) {
+                if (!hasCatalogTopic(catalog, topic)
+                        || !hasVerifiedVideos(context, catalog, topic, unavailableShows)) continue;
+                available.add(new ShowItem("col_" + topic, context.getString(definition.titleRes),
+                        "collection", "", "", "", 0, true, "", "", band));
+                break;
+            }
+        }
+        return available;
+    }
+
+    private static boolean hasVerifiedVideos(Context context, Catalog catalog, String topic,
+                                             Set<String> unavailableShows) {
+        for (ShowItem show : catalog.byTopic(topic)) {
+            if (show == null || show.id == null || !show.official
+                    || (unavailableShows != null && unavailableShows.contains(show.id))) continue;
+            if (!Recommend.Library.of(context, show.id).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasCatalogTopic(Catalog catalog, String topic) {
+        return topic != null && !catalog.byTopic(topic).isEmpty();
+    }
+
+    private static final class TopicDefinition {
+        final String id;
+        final String alias;
+        final int titleRes;
+
+        TopicDefinition(String id, String alias, int titleRes) {
+            this.id = id;
+            this.alias = alias;
+            this.titleRes = titleRes;
+        }
     }
 
     void openShow(ShowItem s) {
@@ -343,7 +406,7 @@ public class ParentCatalogActivity extends AppCompatActivity {
             Intent i = new Intent(this, LocalPlayerActivity.class);
             i.putExtra("episodes", list);
             i.putExtra("index", idx);
-            i.putExtra("age_reviewed_id", e.id);
+            i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
             startActivity(i);
             return;
         }
@@ -356,7 +419,8 @@ public class ParentCatalogActivity extends AppCompatActivity {
         i.putExtra("episodes", list);
         i.putExtra("index", idx);
         i.putExtra("show_id", e.showId);
-        i.putExtra("age_reviewed_id", e.id);
+        i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
+        i.putExtra(EpisodeSafety.EXTRA_PARENT_BROWSE, true);
         startActivity(i);
     }
 
@@ -409,17 +473,18 @@ public class ParentCatalogActivity extends AppCompatActivity {
         CardsAdapter(Row row) { this.row = row; }
         @NonNull @Override
         public CH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new CH(getLayoutInflater().inflate(R.layout.item_card_show, parent, false));
+            return new CH(getLayoutInflater().inflate(R.layout.item_parent_catalog_card, parent, false));
         }
         @Override public void onBindViewHolder(@NonNull CH h, int position) {
             if (row.isEpisodes()) {
                 Episode e = row.episodes.get(position);
                 if (h.allow != null) h.allow.setVisibility(View.GONE);
+                if (h.accessStatus != null) h.accessStatus.setVisibility(View.GONE);
                 h.name.setText(e.title);
                 if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(h.poster, e.thumbnail);
                 else {
                     h.poster.setScaleType(ImageView.ScaleType.CENTER);
-                    h.poster.setImageResource(R.drawable.ic_local);
+                    h.poster.setImageResource(R.drawable.ic_video_placeholder);
                 }
                 int p = Prefs.progressPercent(ParentCatalogActivity.this, e.id);
                 h.progress.setVisibility(p > 0 ? View.VISIBLE : View.GONE);
@@ -430,9 +495,10 @@ public class ParentCatalogActivity extends AppCompatActivity {
             }
             ShowItem s = row.shows.get(position);
             h.name.setText(s.title);
+            h.accessStatus.setVisibility(View.GONE);
             if ("local".equals(s.type) || "free".equals(s.type) || "garden".equals(s.type) || "collection".equals(s.type)) {
                 h.poster.setScaleType(ImageView.ScaleType.CENTER);
-                int ic = R.drawable.ic_local;
+                int ic = R.drawable.ic_video_placeholder;
                 if ("free".equals(s.type)) ic = R.drawable.ic_download;
                 if ("garden".equals(s.type)) ic = R.drawable.ic_garden;
                 if ("collection".equals(s.type)) ic = R.drawable.ic_garden;
@@ -460,13 +526,15 @@ public class ParentCatalogActivity extends AppCompatActivity {
             final TextView name;
             final ProgressBar progress;
             final View fav;
-            final ImageView allow;
+            final TextView accessStatus;
+            final com.google.android.material.button.MaterialButton allow;
             CH(View v) {
                 super(v);
                 poster = v.findViewById(R.id.poster);
                 name = v.findViewById(R.id.name);
                 progress = v.findViewById(R.id.progress);
                 fav = v.findViewById(R.id.btn_fav);
+                accessStatus = v.findViewById(R.id.access_status);
                 allow = v.findViewById(R.id.btn_allow);
             }
         }

@@ -17,8 +17,9 @@
             android:layout_height="44dp"
             android:background="@drawable/bg_chip"
             android:contentDescription="@string/back"
-            android:padding="8dp"
-            android:src="@drawable/ic_back_sun" />
+            android:padding="10dp"
+            android:src="@drawable/ic_back_round"
+            app:tint="@color/text" />
         <TextView
             android:id="@+id/title"
             android:layout_width="0dp"
@@ -162,10 +163,14 @@
             android:layout_height="42dp"
             android:layout_weight="1"
             android:minWidth="0dp"
-            android:text="♥ Любимые"
+            android:text="Любимые"
             android:textAllCaps="false"
             android:maxLines="2"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            app:icon="@drawable/ic_favorite"
+            app:iconGravity="textStart"
+            app:iconSize="18dp"
+            app:iconTint="@color/accent" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/quick_continue"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -174,10 +179,14 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:minWidth="0dp"
-            android:text="▶ Продолжить"
+            android:text="Продолжить"
             android:textAllCaps="false"
             android:maxLines="2"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            app:icon="@drawable/ic_play"
+            app:iconGravity="textStart"
+            app:iconSize="18dp"
+            app:iconTint="@color/accent" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
@@ -232,7 +241,7 @@
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_local" />
+                android:src="@drawable/ic_video_placeholder" />
 
             <TextView
                 android:id="@+id/empty_state_text"
@@ -240,7 +249,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:text="Ничего не нашлось"
+                android:text="@string/all_shows_empty_default"
                 android:textColor="@color/muted"
                 android:textSize="17sp" />
 

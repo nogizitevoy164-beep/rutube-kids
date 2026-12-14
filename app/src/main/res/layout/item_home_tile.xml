@@ -29,7 +29,7 @@
             android:clipToOutline="true"
             android:contentDescription="@null"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_local" />
+            android:src="@drawable/ic_video_placeholder" />
 
         <TextView
             android:id="@+id/name"

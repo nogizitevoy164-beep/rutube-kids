@@ -45,6 +45,25 @@
         <item name="android:fontFamily">@font/nunito_extrabold</item>
         <item name="fontFamily">@font/nunito_extrabold</item>
     </style>
+    <style name="Multiki.SortButtonLand" parent="Widget.Material3.Button">
+        <item name="cornerRadius">12dp</item>
+        <item name="backgroundTint">@color/accent</item>
+        <item name="android:textColor">@color/text_light</item>
+        <item name="android:fontFamily">@font/nunito_extrabold</item>
+        <item name="fontFamily">@font/nunito_extrabold</item>
+    </style>
+    <style name="Multiki.FilterChipLand" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">8dp</item>
+        <item name="backgroundTint">@color/age_filter_background</item>
+        <item name="strokeColor">@color/age_filter_stroke</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">@color/age_filter_text</item>
+        <item name="android:textSize">9sp</item>
+        <item name="android:layout_height">34dp</item>
+        <item name="android:minHeight">34dp</item>
+        <item name="android:fontFamily">@font/nunito_extrabold</item>
+        <item name="fontFamily">@font/nunito_extrabold</item>
+    </style>
     <style name="Theme.Multiki.Player" parent="Theme.Multiki">
         <item name="android:windowBackground">@color/bg_dark</item>
         <item name="android:statusBarColor">@color/bg_dark</item>
@@ -76,6 +95,13 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:background">@drawable/bg_nav_item</item>
+    </style>
+    <style name="MultikiIconButtonLand">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:background">@drawable/bg_icon_btn</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">centerInside</item>
     </style>
     <style name="Multiki.NavIcon">
         <item name="android:layout_width">wrap_content</item>

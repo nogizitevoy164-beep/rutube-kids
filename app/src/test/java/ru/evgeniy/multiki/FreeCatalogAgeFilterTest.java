@@ -47,18 +47,21 @@ public class FreeCatalogAgeFilterTest {
         FreeFilm younger = film("younger", AgeBand.A02, "Llama mini", "Internet Archive", "без слов", 150, 2013);
         FreeFilm sameAge = film("same", AgeBand.A34, "Llama family", "Internet Archive", "русский", 240, 2014);
         FreeFilm older = film("older", AgeBand.A56, "Llama older", "Internet Archive", "без слов", 150, 2013);
+        FreeFilm sixMinuteShort = film("short-film", AgeBand.A02, "Llama film", "Internet Archive", "без слов", 391, 2026);
         FreeFilm wrongSource = film("source", AgeBand.A02, "Llama other", "Other source", "без слов", 150, 2013);
         FreeFilm wrongTitle = film("title", AgeBand.A02, "Forest", "Internet Archive", "без слов", 150, 2013);
-        FreeFilm wrongFormat = film("format", AgeBand.A02, "Llama long", "Internet Archive", "без слов", 400, 2013);
+        FreeFilm wrongFormat = film("format", AgeBand.A02, "Llama long", "Internet Archive", "без слов", 2500, 2013);
 
         List<FreeFilm> visible = FreeFilm.filterForCatalog(
-                Arrays.asList(younger, sameAge, older, wrongSource, wrongTitle, wrongFormat),
+                Arrays.asList(younger, sameAge, older, sixMinuteShort, wrongSource, wrongTitle, wrongFormat),
                 AgeBand.A34, "Internet Archive", "Llama", "short");
 
-        assertEquals(2, visible.size());
+        assertEquals(3, visible.size());
         assertTrue(visible.contains(younger));
         assertTrue(visible.contains(sameAge));
+        assertTrue("a 6:31 short is not a feature-length film", visible.contains(sixMinuteShort));
         assertFalse(visible.contains(older));
+        assertFalse(visible.contains(wrongFormat));
     }
 
     @Test public void existingClassicAndSilentFormatFiltersStillWork() throws Exception {

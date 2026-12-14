@@ -13,7 +13,7 @@ public class VastParserTest {
     @Test
     public void stolotoLiveVast_fieldsThatReallyExist() throws Exception {
         String xml = resource("vast_stoloto_kroshki.xml");
-        assertEquals("6fa764f8677f3049a8096929088c0914ce70bdde43847c8bc4b07bb16f213e9a", Sha256.ofUtf8(xml));
+        assertEquals("f62d78aa43e414da9103285b8de40212e35b7f443dc1256a551d6d2303fff376", Sha256.ofUtf8(xml));
         VastFields f = VastParser.parse(xml);
         assertTrue(f.vastPresent);
         assertNull(f.parseError);
@@ -57,6 +57,7 @@ public class VastParserTest {
     private static String resource(String name) throws Exception {
         Path p = Path.of("src/test/resources", name);
         if (!Files.exists(p)) p = Path.of("adlog/src/test/resources", name);
-        return Files.readString(p, StandardCharsets.UTF_8);
+        return Files.readString(p, StandardCharsets.UTF_8)
+                .replace("\r\n", "\n").replace('\r', '\n');
     }
 }

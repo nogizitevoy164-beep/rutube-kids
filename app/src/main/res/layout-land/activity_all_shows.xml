@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="horizontal">
+
+    <ScrollView
+        android:layout_width="248dp"
+        android:layout_height="match_parent"
+        android:background="@color/card"
+        android:clipToPadding="false"
+        android:elevation="2dp"
+        android:fillViewport="true"
+        android:fadeScrollbars="false"
+        android:scrollbarStyle="insideInset"
+        android:scrollbars="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="12dp"
+            android:paddingTop="6dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="8dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:gravity="center_vertical">
+                <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_icon_btn"
+                    android:contentDescription="@string/back"
+                    android:padding="9dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_back_round" />
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/nunito_extrabold"
+                    android:maxLines="1"
+                    android:text="@string/more_shows"
+                    android:textColor="@color/text"
+                    android:textSize="18sp" />
+            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/nunito_semibold"
+                android:maxLines="2"
+                android:paddingTop="2dp"
+                android:paddingBottom="4dp"
+                android:text="@string/more_shows_hint"
+                android:textColor="@color/muted"
+                android:textSize="10sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:gravity="center_vertical">
+                <EditText
+                    android:id="@+id/search_shows"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:hint="Найти мультик"
+                    android:inputType="text"
+                    android:paddingLeft="10dp"
+                    android:paddingRight="6dp"
+                    android:singleLine="true"
+                    android:textSize="13sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sort_shows"
+                    style="@style/Multiki.SortButtonLand"
+                    android:layout_width="54dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="5dp"
+                    android:minWidth="0dp"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:singleLine="true"
+                    android:text="А–Я"
+                    android:textSize="10sp" />
+            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/nunito_extrabold"
+                android:text="Возраст"
+                android:textColor="@color/muted"
+                android:textSize="10sp" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:scrollbars="none">
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/category_group"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="true"
+                    app:selectionRequired="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_all" style="@style/Multiki.FilterChipLand" android:layout_width="42dp" android:insetLeft="0dp" android:insetRight="0dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="Все" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_toddlers" style="@style/Multiki.FilterChipLand" android:layout_width="42dp" android:insetLeft="0dp" android:insetRight="0dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="0–2" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_preschool" style="@style/Multiki.FilterChipLand" android:layout_width="42dp" android:insetLeft="0dp" android:insetRight="0dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="3–4" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_kids" style="@style/Multiki.FilterChipLand" android:layout_width="42dp" android:insetLeft="0dp" android:insetRight="0dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="5–6" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/category_family" style="@style/Multiki.FilterChipLand" android:layout_width="48dp" android:insetLeft="0dp" android:insetRight="0dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:paddingLeft="0dp" android:paddingRight="0dp" android:singleLine="true" android:text="7–12" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </HorizontalScrollView>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quick_favorites"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="3dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="36dp"
+                    android:minWidth="0dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:text="Любимые"
+                    android:textAllCaps="false"
+                    android:textColor="@color/accent_dark"
+                    android:textSize="10sp"
+                    app:backgroundTint="@color/card"
+                    app:strokeColor="@color/line"
+                    app:strokeWidth="1dp"
+                    app:icon="@drawable/ic_favorite"
+                    app:iconGravity="textStart"
+                    app:iconPadding="3dp"
+                    app:iconSize="15dp"
+                    app:iconTint="@color/accent" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quick_continue"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="3dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="36dp"
+                    android:minWidth="0dp"
+                    android:paddingLeft="2dp"
+                    android:paddingRight="2dp"
+                    android:text="Продолжить"
+                    android:textAllCaps="false"
+                    android:textColor="@color/accent_dark"
+                    android:textSize="10sp"
+                    app:backgroundTint="@color/card"
+                    app:strokeColor="@color/line"
+                    app:strokeWidth="1dp"
+                    app:icon="@drawable/ic_play"
+                    app:iconGravity="textStart"
+                    app:iconPadding="3dp"
+                    app:iconSize="15dp"
+                    app:iconTint="@color/accent" />
+            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:fontFamily="@font/nunito_extrabold"
+                android:text="Фильмы"
+                android:textColor="@color/muted"
+                android:textSize="10sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/open_legal_movies"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="2dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="38dp"
+                android:minWidth="0dp"
+                android:paddingLeft="6dp"
+                android:paddingRight="6dp"
+                android:text="@string/official_movies_button"
+                android:textAllCaps="false"
+                android:textColor="@color/tree"
+                android:textSize="10sp"
+                app:backgroundTint="@color/tree_soft"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_movie_library"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="18dp"
+                app:iconTint="@null" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/open_free_movies"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="4dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="38dp"
+                android:minWidth="0dp"
+                android:paddingLeft="6dp"
+                android:paddingRight="6dp"
+                android:text="@string/free_movies_child"
+                android:textAllCaps="false"
+                android:textColor="@color/accent"
+                android:textSize="10sp"
+                app:backgroundTint="@color/card"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_legal_download"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="18dp"
+                app:iconTint="@null"
+                app:strokeColor="@color/line"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/grid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:padding="8dp" />
+        <LinearLayout
+            android:id="@+id/empty_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+            <ImageView android:layout_width="56dp" android:layout_height="56dp" android:contentDescription="@null" android:src="@drawable/ic_video_placeholder" />
+            <TextView android:id="@+id/empty_state_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="@string/all_shows_empty_default" android:textColor="@color/muted" android:textSize="15sp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/empty_reset" android:layout_width="wrap_content" android:layout_height="42dp" android:layout_marginTop="8dp" android:minWidth="0dp" android:text="Показать всё" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

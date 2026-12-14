@@ -16,12 +16,13 @@
 
         <ImageButton
             android:id="@+id/btn_piano_back"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="@drawable/bg_icon_btn"
             android:contentDescription="@string/back"
             android:padding="9dp"
-            android:src="@drawable/ic_back" />
+            android:src="@drawable/ic_back_round"
+            app:tint="@color/text" />
 
         <TextView
             style="@style/Multiki.Title"
@@ -29,6 +30,8 @@
             android:layout_height="wrap_content"
             android:layout_marginLeft="12dp"
             android:layout_weight="1"
+            android:maxLines="2"
+            android:textSize="21sp"
             android:text="@string/piano_title" />
     </LinearLayout>
 
@@ -49,6 +52,7 @@
             android:paddingRight="16dp">
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/piano_intro_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
@@ -91,26 +95,41 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_piano"
                     android:layout_width="0dp"
-                    android:layout_height="68dp"
+                    android:layout_height="52dp"
+                    android:minHeight="52dp"
                     android:layout_marginRight="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:layout_weight="1"
-                    android:text="@string/piano_mode"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:text="Ноты"
                     android:textAllCaps="false"
+                    android:minLines="1"
                     android:maxLines="1"
+                    android:includeFontPadding="false"
+                    android:gravity="center"
                     android:textSize="13sp"
                     app:cornerRadius="16dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/mode_children"
                     android:layout_width="0dp"
-                    android:layout_height="68dp"
+                    android:layout_height="52dp"
+                    android:minHeight="52dp"
                     android:layout_marginLeft="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:layout_weight="1"
-                    android:text="@string/piano_children_mode"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:text="Детские звуки"
                     android:textAllCaps="false"
-                    android:maxLines="2"
+                    android:minLines="1"
+                    android:maxLines="1"
+                    android:includeFontPadding="false"
                     android:gravity="center"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     app:cornerRadius="16dp" />
             </LinearLayout>
 
@@ -145,6 +164,7 @@
                 android:visibility="gone" />
 
             <TextView
+                android:id="@+id/piano_keyboard_hint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

@@ -2,6 +2,7 @@ package ru.evgeniy.multiki;
 
 import android.app.Activity;
 import android.view.View;
+import android.view.ViewGroup;
 
 import org.junit.After;
 import org.junit.Before;
@@ -27,9 +28,11 @@ public class PlayerLayoutTest {
         Host a = Robolectric.buildActivity(Host.class).setup().get();
         a.setContentView(R.layout.activity_player);
         assertCompact(a);
-        View hls = a.findViewById(R.id.btn_open_hls);
-        assertNotNull("experimental HLS action must remain in the player panel", hls);
-        assertTrue("HLS action must stay compact", hls.getLayoutParams().height <= 56 * density(a));
+        ViewGroup panel = a.findViewById(R.id.side_panel);
+        View ratingPrompt = a.findViewById(R.id.rate_hint);
+        assertNotNull(panel);
+        assertNotNull(ratingPrompt);
+        assertTrue("player panel should start with its actual controls", panel.indexOfChild(ratingPrompt) == 0);
         a.finish();
     }
 

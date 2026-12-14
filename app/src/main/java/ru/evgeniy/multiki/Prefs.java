@@ -5,12 +5,16 @@ import android.content.SharedPreferences;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 
 public class Prefs {
     private static final String FILE = "multiki";
+    // v2 deliberately ignores old negative probes, which could cache transient API failures as empty channels.
+    private static final String EMPTY_PROBE_KEY = "empty_probe_v2";
     private static final int EPISODE_CACHE_SCHEMA = 2;
     public static final int DEFAULT_MINUTES = 20;
     private static final long EMPTY_TTL_MS = 6L * 60 * 60 * 1000;
@@ -226,12 +230,9 @@ public class Prefs {
         get(c).edit().putBoolean("ads_free_only", v).apply();
     }
 
-    public static boolean hlsByDefault(Context c) {
-        return get(c).getBoolean("hls_by_default", false);
-    }
-
-    public static void setHlsByDefault(Context c, boolean enabled) {
-        get(c).edit().putBoolean("hls_by_default", enabled).apply();
+    /** Removes the obsolete direct-stream preference left by older versions. */
+    public static void clearLegacyHlsPlaybackDefault(Context c) {
+        get(c).edit().remove("hls_by_default").apply();
     }
 
     public static JSONObject stats(Context c) {
@@ -251,26 +252,42 @@ public class Prefs {
         try {
             JSONObject cache = new JSONObject(prefs.getString("ep_cache", "{}"));
             if (prefs.getInt("ep_cache_schema", 0) < EPISODE_CACHE_SCHEMA) {
-                // Old cache entries used age 0 both for an explicit 0+ label and for
-                // missing API metadata. Treat old zeros as unverified, retaining offline
-                // episodes while requiring an adult check on the next launch.
-                java.util.Iterator<String> shows = cache.keys();
-                while (shows.hasNext()) {
-                    org.json.JSONArray episodes = cache.optJSONArray(shows.next());
-                    if (episodes == null) continue;
-                    for (int i = 0; i < episodes.length(); i++) {
-                        JSONObject episode = episodes.optJSONObject(i);
-                        if (episode != null && (!episode.has("age") || episode.optInt("age", -1) == 0)) {
-                            episode.put("age", -1);
-                        }
-                    }
-                }
+                normalizeLegacyEpisodeAges(cache);
                 prefs.edit().putString("ep_cache", cache.toString())
                         .putInt("ep_cache_schema", EPISODE_CACHE_SCHEMA).commit();
             }
             return cache;
         } catch (Exception e) {
             return new JSONObject();
+        }
+    }
+
+    /** Read and normalize the legacy episode cache without rewriting its monolithic preference. */
+    static JSONObject episodeCacheForMigration(Context c) {
+        try {
+            JSONObject cache = new JSONObject(get(c).getString("ep_cache", "{}"));
+            if (get(c).getInt("ep_cache_schema", 0) < EPISODE_CACHE_SCHEMA) {
+                normalizeLegacyEpisodeAges(cache);
+            }
+            return cache;
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    private static void normalizeLegacyEpisodeAges(JSONObject cache) throws org.json.JSONException {
+        // Old cache entries used age 0 both for an explicit 0+ label and for
+        // missing API metadata. Keep the existing safety rule during migration.
+        java.util.Iterator<String> shows = cache.keys();
+        while (shows.hasNext()) {
+            org.json.JSONArray episodes = cache.optJSONArray(shows.next());
+            if (episodes == null) continue;
+            for (int i = 0; i < episodes.length(); i++) {
+                JSONObject episode = episodes.optJSONObject(i);
+                if (episode != null && (!episode.has("age") || episode.optInt("age", -1) == 0)) {
+                    episode.put("age", -1);
+                }
+            }
         }
     }
 
@@ -285,7 +302,7 @@ public class Prefs {
     public static Boolean cachedHasVideos(Context c, String showId) {
         if (showId == null) return null;
         try {
-            JSONObject all = new JSONObject(get(c).getString("empty_probe", "{}"));
+            JSONObject all = new JSONObject(get(c).getString(EMPTY_PROBE_KEY, "{}"));
             if (!all.has(showId)) return null;
             JSONObject o = all.getJSONObject(showId);
             long t = o.optLong("t", 0);
@@ -299,19 +316,19 @@ public class Prefs {
     public static void setHasVideos(Context c, String showId, int count) {
         if (showId == null || showId.isEmpty()) return;
         try {
-            JSONObject all = new JSONObject(get(c).getString("empty_probe", "{}"));
+            JSONObject all = new JSONObject(get(c).getString(EMPTY_PROBE_KEY, "{}"));
             JSONObject o = new JSONObject();
             o.put("n", Math.max(0, count));
             o.put("t", System.currentTimeMillis());
             all.put(showId, o);
-            get(c).edit().putString("empty_probe", all.toString()).apply();
+            get(c).edit().putString(EMPTY_PROBE_KEY, all.toString()).apply();
         } catch (Exception ignored) {}
     }
 
     public static Set<String> knownEmptyShows(Context c) {
         Set<String> out = new HashSet<>();
         try {
-            JSONObject all = new JSONObject(get(c).getString("empty_probe", "{}"));
+            JSONObject all = new JSONObject(get(c).getString(EMPTY_PROBE_KEY, "{}"));
             long now = System.currentTimeMillis();
             Iterator<String> it = all.keys();
             while (it.hasNext()) {
@@ -325,17 +342,25 @@ public class Prefs {
         return out;
     }
 
-    /**
-     * Все записи проверки каталога ещё свежие. Это не запрещает ручное
-     * обновление: метод нужен только для того, чтобы каждый вход на главную
-     * не запускал одинаковые сетевые запросы и не менял карточки на глазах.
-     */
-    public static boolean catalogProbeFresh(Context c, java.util.List<ShowItem> shows) {
+    /** Все записи каталога ещё свежие; ручное обновление в любом случае может быть принудительным. */
+    public static boolean catalogProbeFresh(Context c, List<ShowItem> shows) {
         if (shows == null || shows.isEmpty()) return true;
-        for (ShowItem s : shows) {
-            if (s == null || cachedHasVideos(c, s.id) == null) return false;
+        for (ShowItem show : shows) {
+            if (show == null || cachedHasVideos(c, show.id) == null) return false;
         }
         return true;
+    }
+
+    /** Возвращает только отсутствующие/устаревшие записи; force нужен для ручного обновления. */
+    public static List<ShowItem> catalogShowsNeedingProbe(Context c, List<ShowItem> shows,
+                                                           boolean force) {
+        List<ShowItem> result = new ArrayList<>();
+        if (shows == null) return result;
+        for (ShowItem show : shows) {
+            if (show == null) continue;
+            if (force || cachedHasVideos(c, show.id) == null) result.add(show);
+        }
+        return result;
     }
 
 
@@ -356,22 +381,24 @@ public class Prefs {
     }
 
     public static String xttsEndpoint(Context c) {
-        return get(c).getString("xtts_endpoint", XttsConfig.DEFAULT_ENDPOINT);
+        String old = get(c).getString("xtts_endpoint", XttsConfig.DEFAULT_ENDPOINT);
+        String endpoint = XttsConfig.migrateLegacyEndpoint(old);
+        if (!endpoint.equals(old)) get(c).edit().putString("xtts_endpoint", endpoint).apply();
+        return endpoint;
     }
 
     public static void setXttsEndpoint(Context c, String endpoint) {
         String normalized = XttsConfig.normalize(endpoint);
-        get(c).edit().putString("xtts_endpoint", normalized.isEmpty() ? XttsConfig.DEFAULT_ENDPOINT : normalized).apply();
+        if (normalized.isEmpty()) normalized = XttsConfig.DEFAULT_ENDPOINT;
+        get(c).edit().putString("xtts_endpoint", XttsConfig.migrateLegacyEndpoint(normalized)).apply();
     }
 
-    public static boolean nightMode(Context c) {
-        return get(c).getBoolean("night_mode", true);
+    public static String xttsSpeaker(Context c) {
+        return get(c).getString("xtts_speaker", "");
     }
 
-    public static void setNightMode(Context c, boolean v) {
-        // Это настройка безопасности и режима ребёнка: она должна пережить
-        // немедленное закрытие процесса после переключения.
-        get(c).edit().putBoolean("night_mode", v).commit();
+    public static void setXttsSpeaker(Context c, String speaker) {
+        get(c).edit().putString("xtts_speaker", speaker == null ? "" : speaker.trim()).apply();
     }
 
     public static boolean nightPalette(Context c) {
@@ -382,10 +409,6 @@ public class Prefs {
         get(c).edit().putBoolean("night_palette", v).commit();
     }
 
-    public static int nightFromHour(Context c) {
-        return get(c).getInt("night_from", 19);
-    }
-
     public static int bedtimeHour(Context c) {
         return get(c).getInt("bed_hour", 20);
     }
@@ -394,8 +417,32 @@ public class Prefs {
         return get(c).getInt("bed_min", 30);
     }
 
+    public static int bedtimeEndHour(Context c) {
+        return get(c).getInt("bed_end_hour", 7);
+    }
+
+    public static int bedtimeEndMinute(Context c) {
+        return get(c).getInt("bed_end_min", 0);
+    }
+
+    public static void setBedtimeWindow(Context c, int startMinute, int endMinute) {
+        int start = Math.max(0, Math.min(1439, startMinute));
+        int end = Math.max(0, Math.min(1439, endMinute));
+        if (start == end) return;
+        get(c).edit()
+                .putInt("bed_hour", start / 60)
+                .putInt("bed_min", start % 60)
+                .putInt("bed_end_hour", end / 60)
+                .putInt("bed_end_min", end % 60)
+                .apply();
+    }
+
     public static boolean blockAtBedtime(Context c) {
         return get(c).getBoolean("block_bed", false);
+    }
+
+    public static void setBlockAtBedtime(Context c, boolean enabled) {
+        get(c).edit().putBoolean("block_bed", enabled).apply();
     }
 
     public static boolean scheduleEnabled(Context c) {

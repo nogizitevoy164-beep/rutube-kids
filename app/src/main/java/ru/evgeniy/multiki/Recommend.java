@@ -6,17 +6,27 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.TimeZone;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
- * Локальный подбор «Для тебя»: бета-бернулли / сэмплирование Томпсона
- * по лайкам, дизлайкам и досмотрам, плюс немного разнообразия.
+ * Локальный подбор «Для тебя» по лайкам, дизлайкам и досмотрам.
+ * Рейтинг детерминирован между изменениями данных; разнообразие ограничено
+ * отдельной ежедневной позицией открытия.
  * На сервер ничего не уходит.
  */
 public class Recommend {
@@ -26,9 +36,6 @@ public class Recommend {
     private static final double LIKE = 1.0;
     private static final double DISLIKE = 1.0;
     private static final double COMPLETE = 0.5;
-    private static final double DIVERSITY = 0.12;
-    private static final int CACHE_CAP = 40;
-
     public static final class Stats {
         public double alpha = PRIOR_A;
         public double beta = PRIOR_B;
@@ -100,43 +107,28 @@ public class Recommend {
         return true;
     }
 
-    /** Сэмплирование Томпсона + небольшой случайный шум для разнообразия. */
+    /** Thompson sample retained for callers that explicitly request a one-off sample. */
     public static double sample(Context c, String showId, Random rng) {
         Stats s = statsOf(c, showId);
-        return sampleBeta(Math.max(0.05, s.alpha), Math.max(0.05, s.beta), rng)
-                + DIVERSITY * rng.nextDouble();
+        return sampleBeta(Math.max(0.05, s.alpha), Math.max(0.05, s.beta), rng);
     }
 
     public static List<ShowItem> sortForYou(Context c, List<ShowItem> shows) {
-        Random rng = new Random();
-        final Map<String, Double> score = new HashMap<>();
-        List<ShowItem> out = new ArrayList<>(shows);
+        List<RecommendationPolicy.Candidate<ShowItem>> candidates = new ArrayList<>();
         String band = Prefs.childAgeBand(c);
-        boolean young = AgeBand.A02.equals(band) || AgeBand.A34.equals(band);
-        for (ShowItem s : out) {
-            double sc = sample(c, s.id, rng);
-            if (young && !s.calm) sc -= 0.40; // быстрые/шумные ниже для 0–4
-            if (young && s.calm) sc += 0.12;
-            if (young && AgeBand.A56.equals(s.ageBand)) sc -= 0.20;
-            score.put(s.id, sc);
+        if (shows != null) for (ShowItem s : shows) {
+            if (s == null) continue;
+            Stats stats = statsOf(c, s.id);
+            double sc = RecommendationPolicy.score(stats.alpha, stats.beta, band, s.ageBand, s.calm);
+            candidates.add(new RecommendationPolicy.Candidate<>(s, s.id, s.title, sc));
         }
-        Collections.sort(out, new Comparator<ShowItem>() {
-            @Override public int compare(ShowItem a, ShowItem b) {
-                Double sa = score.get(a.id);
-                Double sb = score.get(b.id);
-                int cmp = Double.compare(sb == null ? 0 : sb, sa == null ? 0 : sa);
-                if (cmp != 0) return cmp;
-                return a.title.compareToIgnoreCase(b.title);
-            }
-        });
-        // ε-разнообразие: один случайный сериал поднимаем в первую пятёрку
-        if (out.size() > 3 && rng.nextDouble() < 0.18) {
-            int from = 3 + rng.nextInt(out.size() - 3);
-            int to = rng.nextInt(Math.min(3, out.size()));
-            ShowItem moved = out.remove(from);
-            out.add(to, moved);
-        }
-        return out;
+        return RecommendationPolicy.rank(candidates, discoveryCycleKey());
+    }
+
+    private static String discoveryCycleKey() {
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        format.setTimeZone(TimeZone.getDefault());
+        return format.format(new Date());
     }
 
     public static List<Episode> pick(Context c, String currentShowId, String currentEpId, int n) {
@@ -181,78 +173,222 @@ public class Recommend {
     }
 
     public static class Library {
+        private static final long WRITE_COALESCE_MS = 250;
         private static final Object CACHE_LOCK = new Object();
+        private static final ScheduledExecutorService CACHE_WRITER = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread thread = new Thread(r, "episode-cache-writer");
+            thread.setDaemon(true);
+            return thread;
+        });
+        private static final Map<String, List<Episode>> CACHE_BY_SHOW = new HashMap<>();
+        private static final Map<String, List<Episode>> QUEUED_SNAPSHOTS = new HashMap<>();
+        private static final Set<String> WRITE_TASKS = new HashSet<>();
+        private static final Set<String> MIGRATIONS_QUEUED = new HashSet<>();
+        private static JSONObject legacySnapshot;
+        private static boolean legacySnapshotLoaded;
+        private static boolean allCacheLoaded;
 
         public static void put(Context c, String showId, List<Episode> items) {
             if (c == null || showId == null || items == null || items.isEmpty()) return;
+            List<Episode> snapshot = new ArrayList<>();
+            for (Episode e : items) {
+                if (e != null && e.id != null && !e.id.isEmpty()) snapshot.add(e);
+            }
+            if (snapshot.isEmpty()) return;
+            Context app = c.getApplicationContext() == null ? c : c.getApplicationContext();
             synchronized (CACHE_LOCK) {
-                try {
-                    JSONObject all = Prefs.episodeCache(c);
-                    JSONArray arr = new JSONArray();
-                    int n = Math.min(CACHE_CAP, items.size());
-                    for (int i = 0; i < n; i++) {
-                        Episode e = items.get(i);
-                        if (e == null || e.id == null || e.id.isEmpty()) continue;
-                        JSONObject o = new JSONObject();
-                        o.put("id", e.id);
-                        o.put("title", e.title == null ? "" : e.title);
-                        o.put("thumb", e.thumbnail == null ? "" : e.thumbnail);
-                        o.put("duration", e.duration);
-                        o.put("age", e.age);
-                        o.put("season", e.season);
-                        o.put("episode", e.episode);
-                        o.put("showId", showId);
-                        arr.put(o);
-                    }
-                    all.put(showId, arr);
-                    Prefs.setEpisodeCache(c, all);
-                } catch (Exception ex) {
-                    Log.w(TAG, "cache episodes", ex);
+                List<Episode> immutable = immutableSnapshot(snapshot);
+                CACHE_BY_SHOW.put(showId, immutable);
+                QUEUED_SNAPSHOTS.put(showId, immutable);
+                if (WRITE_TASKS.add(showId)) {
+                    CACHE_WRITER.schedule(() -> writeLatest(app, showId),
+                            WRITE_COALESCE_MS, TimeUnit.MILLISECONDS);
                 }
             }
         }
 
         public static List<Episode> of(Context c, String showId) {
-            List<Episode> out = new ArrayList<>();
-            if (c == null || showId == null) return out;
-            JSONArray arr = Prefs.episodeCache(c).optJSONArray(showId);
-            if (arr == null) return out;
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                out.add(fromJson(o, showId));
+            if (c == null || showId == null || showId.isEmpty()) return new ArrayList<>();
+            synchronized (CACHE_LOCK) {
+                List<Episode> cached = CACHE_BY_SHOW.get(showId);
+                if (cached != null) return new ArrayList<>(cached);
+
+                JSONArray stored = EpisodeCacheStore.read(c, showId);
+                if (stored != null) {
+                    List<Episode> out = immutableSnapshot(fromJson(stored, showId));
+                    CACHE_BY_SHOW.put(showId, out);
+                    return new ArrayList<>(out);
+                }
+
+                JSONArray legacy = legacySnapshot(c).optJSONArray(showId);
+                if (legacy == null) return new ArrayList<>();
+                List<Episode> out = immutableSnapshot(fromJson(legacy, showId));
+                CACHE_BY_SHOW.put(showId, out);
+                if (!out.isEmpty()) queueLegacyMigration(c, showId, legacy);
+                return new ArrayList<>(out);
             }
-            return out;
         }
 
         public static List<Episode> all(Context c) {
             List<Episode> out = new ArrayList<>();
-            JSONObject all = Prefs.episodeCache(c);
-            java.util.Iterator<String> it = all.keys();
-            while (it.hasNext()) {
-                String sid = it.next();
-                JSONArray arr = all.optJSONArray(sid);
-                if (arr == null) continue;
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject o = arr.optJSONObject(i);
-                    if (o == null) continue;
-                    out.add(fromJson(o, sid));
+            if (c == null) return out;
+            synchronized (CACHE_LOCK) {
+                if (!allCacheLoaded) {
+                    JSONObject legacy = legacySnapshot(c);
+                    java.util.Iterator<String> ids = legacy.keys();
+                    while (ids.hasNext()) {
+                        String showId = ids.next();
+                        if (CACHE_BY_SHOW.containsKey(showId)) continue;
+                        JSONArray old = legacy.optJSONArray(showId);
+                        if (old == null) continue;
+                        JSONArray stored = EpisodeCacheStore.read(c, showId);
+                        if (stored != null) {
+                            CACHE_BY_SHOW.put(showId, immutableSnapshot(fromJson(stored, showId)));
+                        } else {
+                            List<Episode> oldEpisodes = immutableSnapshot(fromJson(old, showId));
+                            CACHE_BY_SHOW.put(showId, oldEpisodes);
+                            if (!oldEpisodes.isEmpty()) queueLegacyMigration(c, showId, old);
+                        }
+                    }
+                    for (Map.Entry<String, JSONArray> entry : EpisodeCacheStore.readAll(c).entrySet()) {
+                        if (!CACHE_BY_SHOW.containsKey(entry.getKey())) {
+                            CACHE_BY_SHOW.put(entry.getKey(), immutableSnapshot(
+                                    fromJson(entry.getValue(), entry.getKey())));
+                        }
+                    }
+                    allCacheLoaded = true;
                 }
+                for (List<Episode> episodes : CACHE_BY_SHOW.values()) out.addAll(episodes);
             }
             return out;
         }
 
-        private static Episode fromJson(JSONObject o, String fallbackShow) {
-            String sid = o.optString("showId", fallbackShow);
-            return new Episode(
-                    o.optString("id"),
-                    o.optString("title"),
-                    o.optString("thumb"),
-                    o.optInt("duration"),
-                    o.optInt("age", -1),
-                    o.optInt("season"),
-                    o.optInt("episode"),
-                    sid);
+        private static List<Episode> immutableSnapshot(List<Episode> episodes) {
+            return java.util.Collections.unmodifiableList(new ArrayList<>(episodes));
+        }
+
+        private static void writeLatest(Context app, String showId) {
+            List<Episode> snapshot;
+            synchronized (CACHE_LOCK) {
+                snapshot = QUEUED_SNAPSHOTS.remove(showId);
+                if (snapshot == null) {
+                    WRITE_TASKS.remove(showId);
+                    return;
+                }
+            }
+            try {
+                EpisodeCacheStore.write(app, showId, toJson(showId, snapshot));
+            } catch (Exception ex) {
+                Log.w(TAG, "cache episodes for " + showId, ex);
+            } finally {
+                synchronized (CACHE_LOCK) {
+                    if (QUEUED_SNAPSHOTS.containsKey(showId)) {
+                        // Keep a single scheduled task per show; arrivals during disk I/O
+                        // replace the queued snapshot and are flushed together here.
+                        CACHE_WRITER.schedule(() -> writeLatest(app, showId),
+                                WRITE_COALESCE_MS, TimeUnit.MILLISECONDS);
+                    } else {
+                        WRITE_TASKS.remove(showId);
+                    }
+                }
+            }
+        }
+
+        private static JSONObject legacySnapshot(Context c) {
+            if (!legacySnapshotLoaded) {
+                legacySnapshot = Prefs.episodeCacheForMigration(c);
+                legacySnapshotLoaded = true;
+            }
+            return legacySnapshot == null ? new JSONObject() : legacySnapshot;
+        }
+
+        private static void queueLegacyMigration(Context c, String showId, JSONArray episodes) {
+            if (!MIGRATIONS_QUEUED.add(showId)) return;
+            Context app = c.getApplicationContext() == null ? c : c.getApplicationContext();
+            CACHE_WRITER.execute(() -> {
+                try {
+                    // Copy one show at a time. The old SharedPreferences value is kept
+                    // intact as a rollback/fallback until the app chooses to retire it.
+                    EpisodeCacheStore.write(app, showId, episodes);
+                } catch (Exception ex) {
+                    Log.w(TAG, "migrate episode cache for " + showId, ex);
+                } finally {
+                    synchronized (CACHE_LOCK) { MIGRATIONS_QUEUED.remove(showId); }
+                }
+            });
+        }
+
+        private static JSONArray toJson(String showId, List<Episode> items) throws Exception {
+            JSONArray arr = new JSONArray();
+            for (Episode e : items) {
+                JSONObject o = new JSONObject();
+                o.put("id", e.id);
+                o.put("title", e.title == null ? "" : e.title);
+                o.put("thumb", e.thumbnail == null ? "" : e.thumbnail);
+                o.put("duration", e.duration);
+                o.put("age", e.age);
+                o.put("season", e.season);
+                o.put("episode", e.episode);
+                o.put("showId", showId);
+                o.put("parentNotice", e.parentNotice);
+                arr.put(o);
+            }
+            return arr;
+        }
+
+        private static List<Episode> fromJson(JSONArray arr, String fallbackShow) {
+            List<Episode> out = new ArrayList<>();
+            if (arr == null) return out;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                String id = o.optString("id", "");
+                if (id.isEmpty()) continue;
+                String sid = o.optString("showId", fallbackShow);
+                out.add(new Episode(id, o.optString("title", ""), o.optString("thumb", ""),
+                        o.optInt("duration"), o.optInt("age", -1), o.optInt("season"),
+                        o.optInt("episode"), sid, o.optString("parentNotice", "")));
+            }
+            return out;
+        }
+
+        static void awaitWritesForTests() {
+            long deadline = System.currentTimeMillis() + 15000;
+            while (System.currentTimeMillis() < deadline) {
+                try {
+                    CACHE_WRITER.submit(() -> {}).get(2, TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    throw new AssertionError("Episode cache writer did not respond", e);
+                }
+                synchronized (CACHE_LOCK) {
+                    if (WRITE_TASKS.isEmpty() && QUEUED_SNAPSHOTS.isEmpty()
+                            && MIGRATIONS_QUEUED.isEmpty()) return;
+                }
+                try { Thread.sleep(25); }
+                catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError("Interrupted while waiting for episode cache", e);
+                }
+            }
+            throw new AssertionError("Episode cache writer did not finish queued writes");
+        }
+
+        static void clearMemoryForTests() {
+            awaitWritesForTests();
+            synchronized (CACHE_LOCK) {
+                CACHE_BY_SHOW.clear();
+                QUEUED_SNAPSHOTS.clear();
+                WRITE_TASKS.clear();
+                MIGRATIONS_QUEUED.clear();
+                legacySnapshot = null;
+                legacySnapshotLoaded = false;
+                allCacheLoaded = false;
+            }
+        }
+
+        static void clearForTests(Context c) {
+            clearMemoryForTests();
+            EpisodeCacheStore.clearForTests(c);
         }
     }
 

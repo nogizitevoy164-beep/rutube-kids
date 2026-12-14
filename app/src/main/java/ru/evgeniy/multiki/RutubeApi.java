@@ -45,14 +45,25 @@ public class RutubeApi {
         public final int rawCount;
         public final int filteredOut;
         public final String source;
+        /** True only when the API response contained the expected results array. */
+        public final boolean responseValid;
+        /** True when this response (or the complete fallback chain) proves the first page is complete. */
+        public final boolean probeComplete;
 
         public Page(List<Episode> items, boolean hasNext, int page, int rawCount, int filteredOut, String source) {
+            this(items, hasNext, page, rawCount, filteredOut, source, false, false);
+        }
+
+        public Page(List<Episode> items, boolean hasNext, int page, int rawCount, int filteredOut,
+                    String source, boolean responseValid, boolean probeComplete) {
             this.items = items;
             this.hasNext = hasNext;
             this.page = page;
             this.rawCount = rawCount;
             this.filteredOut = filteredOut;
             this.source = source == null ? "" : source;
+            this.responseValid = responseValid;
+            this.probeComplete = probeComplete;
         }
     }
 
@@ -122,21 +133,26 @@ public class RutubeApi {
             return channelPage(show.rutubeId, page, emptyToNull(show.titleFilter));
         }
         Page p = tvPage(show.rutubeId, page, season);
-        if (p.rawCount > 0) return p;
-        if (page != 1) return p;
+        if (p.rawCount > 0 || page != 1 || p.hasNext) return p;
+        // A missing results array is an API/schema failure, never proof that
+        // this show has no episodes. Fallback routes may still find episodes.
+        boolean verifiedEmpty = p.responseValid && !p.hasNext;
         String filter = emptyToNull(show.titleFilter);
         if (show.channelId != null && !show.channelId.isEmpty()) {
             Log.i(TAG, "TV пустой для " + show.id + " (" + show.title + "), запасной путь — канал " + show.channelId
                     + " фильтр=" + filter);
             Page ch = channelPage(show.channelId, 1, filter);
-            if (!ch.items.isEmpty()) return ch;
+            if (ch.rawCount > 0 || ch.hasNext) return ch;
+            verifiedEmpty &= ch.responseValid && !ch.hasNext;
             Log.i(TAG, "канал тоже пуст по фильтру, пробуем поиск только по официальным каналам");
         }
         if (officialIds != null && !officialIds.isEmpty() && show.title != null && !show.title.isEmpty()) {
             Page s = searchOfficial(show.title, officialIds, filter, 1);
-            if (!s.items.isEmpty()) return s;
+            if (s.rawCount > 0 || s.hasNext) return s;
+            verifiedEmpty &= s.responseValid && !s.hasNext;
         }
-        return new Page(new ArrayList<>(), false, 1, 0, 0, "empty-fallback:" + show.id);
+        return new Page(new ArrayList<>(), false, 1, 0, 0, "empty-fallback:" + show.id,
+                verifiedEmpty, verifiedEmpty);
     }
 
     /**
@@ -179,7 +195,7 @@ public class RutubeApi {
                 || t.contains("trailer") || t.contains("анонс");
     }
 
-    private static Page parseVideoPage(JSONObject root, int page, String titleFilter, Collection<String> officialAuthors, String source) {
+    static Page parseVideoPage(JSONObject root, int page, String titleFilter, Collection<String> officialAuthors, String source) {
         List<Episode> items = new ArrayList<>();
         JSONArray arr = root.optJSONArray("results");
         int raw = arr == null ? 0 : arr.length();
@@ -202,7 +218,7 @@ public class RutubeApi {
                 }
                 String id = v.optString("id", "");
                 if (id.isEmpty()) { filtered++; continue; }
-                String thumb = v.optString("thumbnail_url", v.optString("picture_url", ""));
+                String thumb = thumbnailUrl(v);
                 int duration = v.optInt("duration", 0);
                 int age = ratingAge(v);
                 items.add(new Episode(id, title, thumb, duration, age, v.optInt("season", 0), v.optInt("episode", 0)));
@@ -212,7 +228,20 @@ public class RutubeApi {
         Log.i(TAG, "parse " + source + " page=" + page + " raw=" + raw + " kept=" + items.size()
                 + " filtered=" + filtered + " has_next=" + hasNext
                 + (titleFilter != null ? " title_filter=" + titleFilter : ""));
-        return new Page(items, hasNext, page, raw, filtered, source);
+        boolean valid = arr != null;
+        return new Page(items, hasNext, page, raw, filtered, source, valid, valid && !hasNext);
+    }
+
+    static String thumbnailUrl(JSONObject video) {
+        if (video == null) return "";
+        String thumb = imageUrl(video.opt("thumbnail_url"));
+        return thumb.isEmpty() ? imageUrl(video.opt("picture_url")) : thumb;
+    }
+
+    private static String imageUrl(Object value) {
+        if (value == null || value == JSONObject.NULL) return "";
+        String url = String.valueOf(value).trim();
+        return "null".equalsIgnoreCase(url) ? "" : url;
     }
 
     private static String trim(String s, int n) {

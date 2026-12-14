@@ -27,12 +27,19 @@ public class AccessGuard {
 
     public static boolean scheduleBlocks(Context c) {
         if (!Prefs.scheduleEnabled(c)) return false;
-        int now = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) * 60
-                + Calendar.getInstance().get(Calendar.MINUTE);
+        Calendar currentTime = Calendar.getInstance();
+        int now = currentTime.get(Calendar.HOUR_OF_DAY) * 60
+                + currentTime.get(Calendar.MINUTE);
         int a = Prefs.scheduleStartMin(c);
         int b = Prefs.scheduleEndMin(c);
+        return scheduleBlocks(now, a, b);
+    }
+
+    /** Returns whether a minute-of-day is outside the allowed [start, end) interval. */
+    static boolean scheduleBlocks(int now, int a, int b) {
         if (a == b) return false;
         if (a < b) return now < a || now >= b;
-        return now < a && now >= b;
+        // The allowed window crosses midnight: [a, 24:00) ∪ [00:00, b).
+        return now >= b && now < a;
     }
 }

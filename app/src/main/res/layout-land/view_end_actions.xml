@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/end_actions"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_video_overlay_card"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingStart="5dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="5dp"
+    android:paddingBottom="6dp"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <ImageButton
+            android:id="@+id/btn_end_like"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_end_ring"
+            android:contentDescription="@string/like"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_like" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/nunito_bold"
+            android:text="@string/like"
+            android:textColor="#B3E8D6C4"
+            android:textSize="9sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="5dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <ImageButton
+            android:id="@+id/btn_end_dislike"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_end_ring"
+            android:contentDescription="@string/dislike"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_dislike"
+            app:tint="#E8D6C4" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/nunito_bold"
+            android:text="@string/dislike"
+            android:textColor="#B3E8D6C4"
+            android:textSize="9sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="5dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <ImageButton
+            android:id="@+id/btn_end_next"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_end_next"
+            android:contentDescription="@string/next_episode"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_play" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/nunito_bold"
+            android:text="@string/end_next_short"
+            android:textColor="#B3E8D6C4"
+            android:textSize="9sp" />
+    </LinearLayout>
+</LinearLayout>

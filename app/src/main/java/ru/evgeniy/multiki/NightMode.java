@@ -2,30 +2,22 @@ package ru.evgeniy.multiki;
 
 import android.app.Activity;
 import android.content.Context;
-import android.media.AudioManager;
 import android.view.WindowManager;
 
 import java.util.Calendar;
 
-/** Вечерний спокойный режим: не перекрывает рекламу, только яркость и громкость этого приложения. */
+/** Вечернее затемнение окна плеера; системная яркость и громкость телефона не меняются. */
 public class NightMode {
-    public static boolean isEvening(Context c) {
-        if (!Prefs.nightMode(c)) return false;
-        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        return h >= Prefs.nightFromHour(c);
-    }
-
     public static boolean isBedtime(Context c) {
-        if (!Prefs.nightMode(c)) return false;
-        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        int m = Calendar.getInstance().get(Calendar.MINUTE);
-        int bed = Prefs.bedtimeHour(c) * 60 + Prefs.bedtimeMinute(c);
-        return h * 60 + m >= bed;
+        Calendar now = Calendar.getInstance();
+        int minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        int starts = Prefs.bedtimeHour(c) * 60 + Prefs.bedtimeMinute(c);
+        int ends = Prefs.bedtimeEndHour(c) * 60 + Prefs.bedtimeEndMinute(c);
+        return isWithinWindow(minute, starts, ends);
     }
 
     public static void apply(Activity a) {
         if (a == null || a.getWindow() == null) return;
-        if (!isEvening(a)) return;
         // Главная, сад и настройки не должны неожиданно темнеть.
         // Мягкое затемнение нужно только во время просмотра и спокойных пауз.
         boolean mediaScreen = a instanceof PlayerActivity
@@ -33,21 +25,27 @@ public class NightMode {
                 || a instanceof EyeBreakActivity
                 || a instanceof CareActivity
                 || a instanceof MoveBreakActivity;
-        if (!mediaScreen) return;
         WindowManager.LayoutParams lp = a.getWindow().getAttributes();
-        float target = isBedtime(a) ? 0.18f : 0.45f;
-        if (lp.screenBrightness <= 0 || lp.screenBrightness > target) {
+        float target = targetBrightness(mediaScreen,
+                Prefs.nightPalette(a) && isBedtime(a));
+        if (Float.compare(lp.screenBrightness, target) != 0) {
             lp.screenBrightness = target;
             a.getWindow().setAttributes(lp);
         }
-        try {
-            AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
-            if (am != null) {
-                int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-                int want = Math.max(1, (int) (max * (isBedtime(a) ? 0.25f : 0.55f)));
-                if (cur > want) am.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0);
-            }
-        } catch (Exception ignored) {}
     }
+
+    static float targetBrightness(boolean mediaScreen, boolean nightModeActive) {
+        if (!mediaScreen || !nightModeActive) {
+            return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        }
+        return 0.18f;
+    }
+
+    static boolean isWithinWindow(int minute, int startMinute, int endMinute) {
+        if (minute < 0 || minute >= 1440 || startMinute < 0 || startMinute >= 1440
+                || endMinute < 0 || endMinute >= 1440 || startMinute == endMinute) return false;
+        if (startMinute < endMinute) return minute >= startMinute && minute < endMinute;
+        return minute >= startMinute || minute < endMinute;
+    }
+
 }

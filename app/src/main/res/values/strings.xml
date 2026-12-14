@@ -39,16 +39,18 @@
     <string name="liked">Нравится!</string>
     <string name="disliked">Понятно</string>
     <string name="recommended">Ещё серии</string>
-    <string name="open_hls_action">Открыть в Media3 (HLS)</string>
-    <string name="hls_unavailable">Для этого видео прямой HLS-поток недоступен.</string>
     <string name="watched_mark">Просмотрено</string>
+    <string name="add_to_collection">Добавить в коллекцию</string>
+    <string name="in_collection">Уже в коллекции</string>
     <string name="row_continue">Продолжить</string>
     <string name="row_shows">Сериалы</string>
     <string name="search_results">Нашли</string>
     <string name="free_legal">Свободные мультфильмы</string>
+    <string name="free_landscape_title">Бесплатные мультфильмы</string>
     <string name="free_movies_child">Бесплатные легальные фильмы</string>
     <string name="download">Скачать</string>
     <string name="watch">Смотреть</string>
+    <string name="watch_online">Смотреть онлайн</string>
     <string name="download_started">Скачивание началось. Файл появится в разделе «На телефоне».</string>
     <string name="download_failed">Не получилось начать скачивание. Проверьте интернет и место на телефоне.</string>
     <string name="download_unavailable">Для этого материала нет подтверждённой ссылки на скачивание.</string>
@@ -57,10 +59,11 @@
     <string name="age_02">0–2 года</string>
     <string name="age_34">3–4 года</string>
     <string name="age_56">5–6 лет</string>
+    <string name="age_712">7–12 лет</string>
     <string name="ads_section">Реклама</string>
     <string name="ads_explain">Рекламу в официальном плеере RUTUBE нельзя отключать или перекрывать — так устроены правила площадки. Режим ниже не вырезает рекламу, а показывает только ролики с телефона и свободные файлы без плеера RUTUBE.</string>
     <string name="ads_free_only">Только локальные и свободные видео</string>
-    <string name="ads_free_title">Источники без плеера RUTUBE</string>
+    <string name="ads_free_title">Режим без рекламы</string>
     <string name="ads_free_hint">В этом режиме показываются только файлы на телефоне и материалы со свободной лицензией. Официальные ролики RUTUBE скрыты, потому что их плеер может показывать рекламу.</string>
     <string name="ads_free_blocked">Включён режим без рекламы: доступны только локальные и свободные видео</string>
     <string name="ad_playing_status">Реклама · продолжим автоматически</string>
@@ -81,6 +84,12 @@
     <string name="xtts_title">Локальная озвучка XTTS</string>
     <string name="xtts_test">Проверить голос</string>
     <string name="xtts_status_unknown">Сервис не проверен</string>
+    <string name="xtts_explain">Приложение подключается к уже запущенному XTTS-сервису, модель в APK не встроена. 127.0.0.1 означает этот телефон; для сервера на компьютере укажите его IP в домашней Wi-Fi сети.</string>
+    <string name="xtts_endpoint_hint">http://127.0.0.1:8020/tts_to_audio/</string>
+    <string name="xtts_speaker_hint">Имя голоса из папки speakers</string>
+    <string name="xtts_choose_voice">Загрузить голоса с сервера</string>
+    <string name="xtts_voice_title">Голос XTTS</string>
+    <string name="xtts_voice_loading">Загружаем голоса…</string>
     <string name="profiles_title">Профили детей</string>
     <string name="profile_add">Добавить профиль</string>
     <string name="favorite">В любимые</string>
@@ -144,14 +153,31 @@
     <string name="care_breaks_title">Паузы с заданиями после серий</string>
     <string name="care_breaks_explain">Вопросы об эмоциях, зарядка и поделка после 1–2 серий. По умолчанию выключено.</string>
 
-    <string name="parent_catalog_title">Разрешённые мультики</string>
-    <string name="parent_catalog_subtitle">Галочка — можно смотреть ребёнку · пустой список — без ограничений</string>
-    <string name="parent_catalog_unrestricted">Ограничения выключены · ребёнку доступны все разрешённые мультики</string>
-    <string name="parent_catalog_restricted">Ограничения включены · разрешено мультфильмов: %d</string>
+    <string name="parent_catalog_title">Доступ к мультикам</string>
+    <string name="parent_catalog_subtitle">Настройте, что ребёнок может смотреть</string>
+    <string name="parent_catalog_unrestricted">Доступен весь каталог</string>
+    <string name="parent_catalog_restricted">Разрешено мультфильмов: %d</string>
+    <string name="parent_catalog_all_help">Сейчас доступны все мультфильмы. Нажмите галочку у карточки, чтобы скрыть одну историю; остальные останутся разрешены.</string>
+    <string name="parent_catalog_limited_help">Галочка — разрешено. Замок — скрыто. Изменения применяются сразу.</string>
+    <string name="parent_catalog_reset">Разрешить весь каталог</string>
+    <string name="parent_catalog_reset_done">Теперь ребёнку доступен весь каталог</string>
+    <string name="parent_catalog_reset_title">Снять ограничения?</string>
+    <string name="parent_catalog_reset_confirm">Ребёнку снова будут доступны все мультфильмы в каталоге.</string>
     <string name="parent_cabinet">Взрослым</string>
     <string name="parent_cabinet_sub">Кабинет родителя</string>
     <string name="night_title">Спокойной ночи</string>
-    <string name="night_explain">Тёмная спокойная тема</string>
+    <string name="night_explain">Спокойная тема и приглушение видео по расписанию сна</string>
+    <string name="sleep_block_title">Ограничение ночью</string>
+    <string name="sleep_block_explain">Не разрешать начинать просмотр во время сна</string>
+    <string name="sleep_window_title">Расписание сна</string>
+    <string name="sleep_window_summary">%1$s–%2$s · действует и после полуночи</string>
+    <string name="sleep_window_hint">Укажи отбой и подъём. Расписание повторяется каждый день.</string>
+    <string name="sleep_window_start_label">Отбой</string>
+    <string name="sleep_window_end_label">Подъём</string>
+    <string name="sleep_window_start_prompt">Во сколько пора ложиться?</string>
+    <string name="sleep_window_end_prompt">Во сколько можно просыпаться?</string>
+    <string name="sleep_window_invalid">Время отбоя и подъёма должны отличаться</string>
+    <string name="sleep_window_saved">Расписание сна сохранено</string>
     <string name="timer_row">Таймер</string>
     <string name="timer_row_off">Таймер выключен</string>
     <string name="timer_row_on">Остановить через %d минут</string>
@@ -162,16 +188,20 @@
     <string name="whitelist_blocked">Этот мультик пока не разрешён родителем</string>
     <string name="about_row">О приложении</string>
     <string name="about_row_sub">Мультики · версия установлена на устройстве</string>
-    <string name="offline_title">Офлайн-режим</string>
-    <string name="offline_text">Показываем сохранённый каталог. Новые серии появятся после подключения.</string>
-    <string name="offline_retry">Попробовать</string>
+    <string name="offline_title">Нет интернета</string>
+    <string name="retry_connection">Повторить загрузку</string>
+    <string name="offline_text">Сохранённые серии доступны.</string>
+    <string name="offline_retry">Проверить</string>
     <string name="offline_cached_episodes">Сохранённые серии доступны без сети</string>
     <string name="official_movies_button">Семейные фильмы · 7–12 лет</string>
-    <string name="garden_empty_title">Здесь будут твои мультфильмы</string>
-    <string name="garden_empty_text">Добавь любимую историю — и она появится в этой коллекции.</string>
+    <string name="garden_empty_title">Начни свою коллекцию</string>
+    <string name="garden_empty_text">Добавь любимую историю — она появится здесь.</string>
     <string name="garden_section">Мои мультфильмы</string>
-    <string name="garden_summary_format">Историй: %1$d · просмотрено серий: %2$d</string>
-    <string name="garden_story_action">Дальше</string>
+    <string name="garden_summary_format">Выбрано: %1$d · новые идеи: %2$d · серий просмотрено: %3$d</string>
+    <string name="frozen_external_title">Холодное сердце (2013) · 0+</string>
+    <string name="frozen_external_notice">Откроется официальная страница фильма в Кинопоиске. Доступность, вход и условия оплаты покажет сам сервис. Само видео остаётся в плеере Кинопоиска.</string>
+    <string name="open_kinopoisk">Открыть Кинопоиск</string>
+    <string name="garden_story_action">Выбрать историю</string>
     <string name="garden_item_options">Действия с мультфильмом</string>
     <string name="garden_add_action">Добавить</string>
     <string name="garden_open_action">Смотреть серии</string>
@@ -188,10 +218,14 @@
     <string name="garden_remove">Убрать из коллекции</string>
     <string name="creations_empty_title">Пока нет фото</string>
     <string name="creations_empty_text">Собери поделку и нажми большую кнопку</string>
-    <string name="piano_open">🎹 Играть и слушать звуки</string>
+    <string name="piano_open">Играть и слушать звуки</string>
+    <string name="mute_action">Выключить звук</string>
+    <string name="unmute_action">Включить звук</string>
     <string name="piano_title">Музыкальная комната</string>
+    <string name="piano_children_mode_short">Звуки</string>
     <string name="piano_intro_title">Нажимай и сочиняй</string>
-    <string name="piano_intro_text">Локальные звуки без микрофона и рекламы. Можно играть пальцами или клавишами A–S–D–F–G–H–J–K.</string>
+    <string name="piano_intro_text">Записи животных и музыкальные эффекты уже в приложении — микрофон и интернет не нужны. Ноты можно играть пальцами или клавишами A–S–D–F–G–H–J–K.</string>
+    <string name="piano_landscape_intro_text">Все звуки уже в приложении. Интернет и микрофон не нужны.</string>
     <string name="piano_mode">🎹 Ноты</string>
     <string name="piano_children_mode">🐾 Звуки животных</string>
     <string name="piano_note_hint">Выбери ноту</string>
@@ -213,6 +247,7 @@
     <string name="sym_close" translatable="false">&#xE14C;</string>
     <string name="sym_camera" translatable="false">&#xE3B0;</string>
     <string name="sym_wifi_off" translatable="false">&#xE648;</string>
+    <string name="sym_movie" translatable="false">&#xE02C;</string>
     <string name="sym_replay" translatable="false">&#xE042;</string>
     <string name="sym_timer" translatable="false">&#xE425;</string>
     <string name="sym_night" translatable="false">&#xE51C;</string>
@@ -224,10 +259,14 @@
     <string name="sym_add" translatable="false">&#xE145;</string>
 
     <string name="more_shows">Ещё мультики</string>
-    <string name="more_shows_hint">Все серии из белого списка. Скрытые родителем и не по возрасту не показываем.</string>
+    <string name="more_shows_hint">Серии из белого списка, подходящие по возрасту и настройкам родителей.</string>
+    <string name="all_shows_empty_default">Ничего не нашлось. Попробуй изменить поиск или возраст.</string>
+    <string name="all_shows_empty_favorites">В коллекции пока нет мультфильмов. Добавь любимый в «Мою коллекцию».</string>
+    <string name="all_shows_empty_watched">Просмотренные серии появятся здесь после просмотра.</string>
+    <string name="no_continue_episode">Нет серии с сохранённым прогрессом для продолжения.</string>
     <string name="like">Нравится</string>
     <string name="end_next_short">Дальше</string>
-    <string name="dislike">Нет</string>
+    <string name="dislike">Не нравится</string>
     <string name="session_warn">Скоро закончим смотреть. Досмотрим эту серию, и потом пойдём играть.</string>
     <string name="session_last">Это последняя серия на сейчас.</string>
     <string name="session_end_title">Ты внимательно смотрел</string>
@@ -252,6 +291,9 @@
     <string name="adlog_empty">Пока нет записей — они появляются, когда ребёнок смотрит серию и плеер показывает рекламу.</string>
     <string name="adlog_done">Готово: JSON, CSV, ZIP с VAST и черновик жалобы. Выберите, куда сохранить. В ФАС ничего не отправлено.</string>
     <string name="adlog_fail">Не получилось собрать журнал.</string>
+    <string name="player_bridge_webview_update">Обновите Android System WebView для безопасного управления плеером.</string>
+    <string name="ritual_open_morning">Открыть утреннюю идею</string>
+    <string name="ritual_open_evening">Открыть вечерний ритуал</string>
 </resources>
 
 

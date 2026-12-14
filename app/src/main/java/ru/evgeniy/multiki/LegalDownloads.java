@@ -23,6 +23,10 @@ public class LegalDownloads {
         return new File(LocalFiles.defaultDir(), film.filename + PART_SUFFIX);
     }
 
+    static long partialFileBytes(File partial) {
+        return partial != null && partial.isFile() ? partial.length() : 0;
+    }
+
     public static boolean isDownloaded(Context c, FreeFilm film) {
         long id = savedJob(c, film);
         DownloadState state = query(c, id);
@@ -35,6 +39,14 @@ public class LegalDownloads {
         if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("не удалось создать папку загрузок");
         DownloadManager dm = (DownloadManager) c.getSystemService(Context.DOWNLOAD_SERVICE);
         if (dm == null) throw new IllegalStateException("нет DownloadManager");
+        long previousId = savedJob(c, film);
+        DownloadState previous = query(c, previousId);
+        if (previous != null && isAutomaticallyResumable(previous)) {
+            // A second tap must not enqueue a duplicate while Android is already
+            // downloading or waiting for the network/retry window.
+            return previousId;
+        }
+        if (previousId > 0) dm.remove(previousId);
         File partial = partialFile(film);
         if (partial.exists() && !partial.delete()) throw new IllegalStateException("не удалось очистить неполный файл");
         DownloadManager.Request req = new DownloadManager.Request(Uri.parse(film.downloadUrl));
@@ -66,7 +78,9 @@ public class LegalDownloads {
                     state.received, state.total) ? "Скачано" : "Загрузка не завершена";
         }
         if (state.status == DownloadManager.STATUS_FAILED) return "Не получилось скачать";
-        if (state.status == DownloadManager.STATUS_PAUSED) return "Пауза";
+        if (state.status == DownloadManager.STATUS_PAUSED) {
+            return pausedStatus(state.reason);
+        }
         if (state.status == DownloadManager.STATUS_PENDING) return "Скачиваем… ожидает";
         if (state.status == DownloadManager.STATUS_RUNNING) {
             if (state.total > 0) {
@@ -80,9 +94,32 @@ public class LegalDownloads {
 
     static boolean isActive(Context c, long id) {
         DownloadState state = query(c, id);
-        return state != null && (state.status == DownloadManager.STATUS_PENDING
-                || state.status == DownloadManager.STATUS_RUNNING
-                || state.status == DownloadManager.STATUS_PAUSED);
+        return state != null && isAutomaticallyResumable(state);
+    }
+
+    static String pausedStatus(int reason) {
+        if (reason == DownloadManager.PAUSED_WAITING_TO_RETRY)
+            return "Пауза · система повторит попытку";
+        if (reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK)
+            return "Пауза · ждёт подключения";
+        if (reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI)
+            return "Пауза · ждёт Wi-Fi";
+        // STATUS_PAUSED with PAUSED_UNKNOWN can stay stuck indefinitely.
+        // Adapter treats this as a failed job, so the card offers Retry.
+        return "Не получилось скачать · загрузку остановила система";
+    }
+
+    private static boolean isAutomaticallyResumable(DownloadState state) {
+        return state != null && isAutomaticallyResumable(state.status, state.reason);
+    }
+
+    static boolean isAutomaticallyResumable(int status, int reason) {
+        if (status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_RUNNING)
+            return true;
+        return status == DownloadManager.STATUS_PAUSED
+                && (reason == DownloadManager.PAUSED_WAITING_TO_RETRY
+                || reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK
+                || reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI);
     }
 
     static boolean finalizeCompletedFile(File partial, File target, long received, long total) {
@@ -122,7 +159,8 @@ public class LegalDownloads {
                     DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
             long total = cur.getLong(cur.getColumnIndexOrThrow(
                     DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-            return new DownloadState(status, received, total);
+            int reason = cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+            return new DownloadState(status, received, total, reason);
         } catch (Exception ignored) {
             return null;
         } finally {
@@ -134,11 +172,13 @@ public class LegalDownloads {
         final int status;
         final long received;
         final long total;
+        final int reason;
 
-        DownloadState(int status, long received, long total) {
+        DownloadState(int status, long received, long total, int reason) {
             this.status = status;
             this.received = received;
             this.total = total;
+            this.reason = reason;
         }
     }
 }

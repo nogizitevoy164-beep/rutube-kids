@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
+    android:width="32dp" android:height="32dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="@color/tree" android:pathData="M4.6,4.2c2.6,-0.4 5.1,0.2 7.4,1.6v14c-2.3,-1.4-4.8,-2-7.4,-1.6-1,0.2-1.9,-0.6-1.9,-1.6V6.1c0,-0.9 0.8,-1.7 1.9,-1.9zM19.4,4.2c-2.6,-0.4-5.1,0.2-7.4,1.6v14c2.3,-1.4 4.8,-2 7.4,-1.6 1,0.2 1.9,-0.6 1.9,-1.6V6.1c0,-0.9 -0.8,-1.7 -1.9,-1.9z" />
-    <path android:fillColor="@color/bg" android:pathData="M6,8c1.5,-0.1 2.7,0.1 4,0.7v1.4c-1.3,-0.6-2.5,-0.9-4,-0.8zM6,12c1.5,-0.1 2.7,0.1 4,0.7v1.4c-1.3,-0.6-2.5,-0.9-4,-0.8zM14,8c1.3,-0.6 2.5,-0.8 4,-0.7v1.3c-1.5,-0.1-2.7,0.2-4,0.8zM14,12c1.3,-0.6 2.5,-0.8 4,-0.7v1.3c-1.5,-0.1-2.7,0.2-4,0.8z" />
+    <path android:fillColor="@color/tree_soft" android:strokeColor="@color/tree"
+        android:strokeWidth="1.55" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M4.1,5.4c2.8,-0.7 5.4,-0.2 7.9,1.4 2.5,-1.6 5.2,-2.1 7.9,-1.4 0.5,0.1 0.8,0.5 0.8,1v11.2c0,0.6 -0.6,1 -1.1,0.8 -2.7,-0.8 -5.3,-0.3 -7.6,1.3 -2.3,-1.6 -4.9,-2.1 -7.6,-1.3 -0.6,0.2 -1.1,-0.2 -1.1,-0.8V6.4c0,-0.5 0.3,-0.9 0.8,-1z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/tree"
+        android:strokeWidth="1.45" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12,7v12.3M6.6,9.1c1.2,0 2.2,0.3 3.2,0.9M6.6,12.1c1.2,0 2.2,0.3 3.2,0.9M17.4,9.1c-1.2,0 -2.2,0.3 -3.2,0.9M17.4,12.1c-1.2,0 -2.2,0.3 -3.2,0.9" />
 </vector>

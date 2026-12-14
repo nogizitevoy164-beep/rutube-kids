@@ -2,6 +2,7 @@ package ru.evgeniy.multiki;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.content.res.Configuration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -32,10 +33,9 @@ public class AllShowsActivity extends AppCompatActivity {
     private static final String STATE_SORT_AGE = "all_shows_sort_age";
     private static final String STATE_SORT_MODE = "all_shows_sort_mode";
     private final List<ShowItem> items = new ArrayList<>();
-    private final List<ShowItem> allItems = new ArrayList<>();
     private final List<ShowItem> familyMovies = Arrays.asList(
-            new ShowItem("movie_frozen", "Холодное сердце · официальный просмотр", "movie",
-                    "55ba95d015ac6cff13caf235157de1c8", "", "OFFICIAL", 12, true, "", "", "7-12")
+            new ShowItem("movie_frozen", "Холодное сердце (2013) · Кинопоиск", "movie",
+                    "", "", "OFFICIAL", 0, true, "", "", "7-12")
     );
     private String selectedBand = "";
     private String query = "";
@@ -56,12 +56,17 @@ public class AllShowsActivity extends AppCompatActivity {
             }
         }
         setContentView(R.layout.activity_all_shows);
+        configureAgeCategories();
         TextView title = findViewById(R.id.title);
         title.setText(R.string.more_shows);
         View back = findViewById(R.id.btn_back);
         if (back != null) back.setOnClickListener(v -> { TapFeedback.bounce(v); finish(); });
         RecyclerView grid = findViewById(R.id.grid);
-        grid.setLayoutManager(new GridLayoutManager(this, 2));
+        int contentWidth = getResources().getConfiguration().screenWidthDp;
+        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE)
+            contentWidth -= 250;
+        int columns = Math.max(2, Math.min(5, contentWidth / 190));
+        grid.setLayoutManager(new GridLayoutManager(this, columns));
         // Поиск, фильтры и сортировка меняют набор карточек целиком. Анимация
         // RecyclerView в этот момент сдвигает плитки и выглядит как скачок.
         grid.setItemAnimator(null);
@@ -96,12 +101,7 @@ public class AllShowsActivity extends AppCompatActivity {
             adapter.notifyDataSetChanged();
         });
         View continueWatching = findViewById(R.id.quick_continue);
-        if (continueWatching != null) continueWatching.setOnClickListener(v -> {
-            sortMode = 3;
-            sort.setText(sortLabel());
-            reload(selectedBand);
-            adapter.notifyDataSetChanged();
-        });
+        if (continueWatching != null) continueWatching.setOnClickListener(v -> resumeLatest());
         MaterialButtonToggleGroup categories = findViewById(R.id.category_group);
         categories.check(categoryId(selectedBand));
         categories.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -127,8 +127,10 @@ public class AllShowsActivity extends AppCompatActivity {
         findViewById(R.id.empty_reset).setOnClickListener(v -> {
             query = "";
             selectedBand = "";
+            sortMode = 0;
             search.setText("");
             categories.check(R.id.category_all);
+            sort.setText(sortLabel());
             reload("");
             adapter.notifyDataSetChanged();
         });
@@ -144,6 +146,23 @@ public class AllShowsActivity extends AppCompatActivity {
         return R.id.category_all;
     }
 
+    private void configureAgeCategories() {
+        String childBand = Prefs.childAgeBand(this);
+        String[] bands = {AgeBand.A02, AgeBand.A34, AgeBand.A56, AgeBand.A712};
+        int[] ids = {R.id.category_toddlers, R.id.category_preschool,
+                R.id.category_kids, R.id.category_family};
+        for (int i = 0; i < ids.length; i++) {
+            View category = findViewById(ids[i]);
+            if (category != null) category.setVisibility(
+                    ChildAgePolicy.categoryAvailable(bands[i], childBand) ? View.VISIBLE : View.GONE);
+        }
+        View familyMoviesButton = findViewById(R.id.open_legal_movies);
+        if (familyMoviesButton != null) familyMoviesButton.setVisibility(
+                ChildAgePolicy.categoryAvailable(AgeBand.A712, childBand) ? View.VISIBLE : View.GONE);
+        if (!selectedBand.isEmpty()
+                && !ChildAgePolicy.categoryAvailable(selectedBand, childBand)) selectedBand = "";
+    }
+
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putString(STATE_BAND, selectedBand);
         outState.putString(STATE_QUERY, query);
@@ -153,34 +172,36 @@ public class AllShowsActivity extends AppCompatActivity {
 
     private void reload(String band) {
         items.clear();
-        allItems.clear();
         Catalog c = Catalog.load(this);
+        String childBand = Prefs.childAgeBand(this);
         for (ShowItem s : c.shows) {
             if (s == null || s.id == null) continue;
             if (Prefs.adsFreeOnly(this)) continue;
             if (!Prefs.isShowAllowed(this, s.id)) continue;
             if (Prefs.knownEmptyShows(this).contains(s.id)) continue;
             if (s.age > c.maxAge) continue;
-            allItems.add(s);
+            if (!ChildAgePolicy.showVisibleToChild(s, childBand)) continue;
+            if (!AllShowsFilterPolicy.includeByHistoryMode(sortMode,
+                    Favorites.isGrown(this, s.id), hasWatchedEpisode(s.id))) continue;
             boolean bandOk = band == null || band.isEmpty() || band.equals(s.ageBand);
             String q = query.trim().toLowerCase(java.util.Locale.ROOT);
             boolean queryOk = q.isEmpty() || s.title.toLowerCase(java.util.Locale.ROOT).contains(q)
                     || (s.channelName != null && s.channelName.toLowerCase(java.util.Locale.ROOT).contains(q));
             if (bandOk && queryOk) items.add(s);
         }
-        if (!Prefs.adsFreeOnly(this) && "7-12".equals(band) && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x -> x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
-            for (ShowItem movie : familyMovies) if (query.trim().isEmpty() || movie.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))) items.add(movie);
+        if (!Prefs.adsFreeOnly(this) && sortMode < AllShowsFilterPolicy.FAVORITES
+                && ChildAgePolicy.categoryAvailable(AgeBand.A712, childBand)
+                && "7-12".equals(band)
+                && (query.trim().isEmpty() || familyMovies.stream().anyMatch(x ->
+                x.title.toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT))))) {
+            for (ShowItem movie : familyMovies) if (ChildAgePolicy.showVisibleToChild(movie, childBand)
+                    && (query.trim().isEmpty() || movie.title.toLowerCase(java.util.Locale.ROOT)
+                    .contains(query.trim().toLowerCase(java.util.Locale.ROOT)))) items.add(movie);
         }
         Comparator<ShowItem> byTitle = Comparator.comparing(x -> x.title.toLowerCase(java.util.Locale.ROOT));
         Comparator<ShowItem> cmp;
         if (sortMode == 1) {
             cmp = Comparator.comparingInt((ShowItem x) -> x.age).thenComparing(byTitle);
-        } else if (sortMode == 2) {
-            cmp = Comparator.comparing((ShowItem x) -> Favorites.isGrown(this, x.id), Comparator.reverseOrder())
-                    .thenComparing(byTitle);
-        } else if (sortMode == 3) {
-            cmp = Comparator.comparing((ShowItem x) -> hasWatchedEpisode(x.id), Comparator.reverseOrder())
-                    .thenComparing(byTitle);
         } else {
             cmp = byTitle;
         }
@@ -195,6 +216,14 @@ public class AllShowsActivity extends AppCompatActivity {
         }
         View empty = findViewById(R.id.empty_state);
         if (empty != null) empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        TextView emptyText = findViewById(R.id.empty_state_text);
+        if (emptyText != null) {
+            int message = sortMode == AllShowsFilterPolicy.FAVORITES
+                    ? R.string.all_shows_empty_favorites
+                    : sortMode == AllShowsFilterPolicy.WATCHED
+                    ? R.string.all_shows_empty_watched : R.string.all_shows_empty_default;
+            emptyText.setText(message);
+        }
         View grid = findViewById(R.id.grid);
         if (grid != null) grid.setVisibility(items.isEmpty() ? View.INVISIBLE : View.VISIBLE);
     }
@@ -202,8 +231,33 @@ public class AllShowsActivity extends AppCompatActivity {
     private String sortLabel() {
         if (sortMode == 1) return "Возраст";
         if (sortMode == 2) return "Любимые";
-        if (sortMode == 3) return "Смотренные";
+        if (sortMode == AllShowsFilterPolicy.WATCHED) return "Просмотренные";
         return "А–Я";
+    }
+
+    private void resumeLatest() {
+        Catalog catalog = Catalog.load(this);
+        List<Episode> ageAllowed = new ArrayList<>();
+        for (Episode candidate : Prefs.continueWatching(this)) {
+            if (candidate == null) continue;
+            ShowItem show = catalog.byId(candidate.showId);
+            if (show == null || ChildAgePolicy.showVisibleToChild(this, show)) ageAllowed.add(candidate);
+        }
+        Episode episode = AllShowsFilterPolicy.firstResumable(
+                ageAllowed, Prefs.allowedShows(this), Prefs.adsFreeOnly(this));
+        if (episode == null) {
+            android.widget.Toast.makeText(this, R.string.no_continue_episode, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ArrayList<Episode> one = new ArrayList<>();
+        one.add(episode);
+        boolean local = episode.isLocal() || "local".equals(episode.showId);
+        Intent intent = new Intent(this, local ? LocalPlayerActivity.class : PlayerActivity.class)
+                .putExtra("episodes", one).putExtra("index", 0);
+        if (!local && episode.showId != null && !episode.showId.isEmpty()) {
+            intent.putExtra("show_id", episode.showId);
+        }
+        startActivity(intent);
     }
 
     private boolean hasWatchedEpisode(String showId) {
@@ -225,7 +279,9 @@ public class AllShowsActivity extends AppCompatActivity {
             ShowItem s = items.get(position);
             ImageView poster = h.itemView.findViewById(R.id.poster);
             TextView name = h.itemView.findViewById(R.id.name);
-            h.itemView.setContentDescription(s.title);
+            h.itemView.setContentDescription("movie_frozen".equals(s.id)
+                    ? "Холодное сердце (2013), полнометражный мультфильм, 0+. Официальная страница Кинопоиска"
+                    : s.title);
             // В каталоге название и возраст — отдельная полезная информация.
             // Общий шаблон главной рассчитан на две строки и обрезал 12+ у
             // длинных полнометражных названий.
@@ -235,7 +291,7 @@ public class AllShowsActivity extends AppCompatActivity {
             if ("movie_frozen".equals(s.id)) {
                 // Длинная служебная подпись раньше вытесняла возрастную
                 // отметку и превращалась в многоточие на карточке.
-                name.setText("Холодное сердце\n12+ · официальный просмотр");
+                name.setText("Холодное сердце (2013)\n0+ · 1 ч 42 мин");
             } else {
                 name.setText(s.title + "\n" + ageLabel(s));
             }
@@ -246,7 +302,7 @@ public class AllShowsActivity extends AppCompatActivity {
                 poster.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 ImageLoader.get().load(poster, s.poster);
             } else {
-                poster.setImageResource(R.drawable.ic_local);
+                poster.setImageResource(R.drawable.ic_video_placeholder);
             }
             ProgressBar progress = h.itemView.findViewById(R.id.progress);
             int pct = progressByShow.containsKey(s.id) ? progressByShow.get(s.id) : 0;
@@ -259,18 +315,20 @@ public class AllShowsActivity extends AppCompatActivity {
                 Chime.play();
                 if ("movie".equals(s.type)) {
                     if ("movie_frozen".equals(s.id)) {
-                        // Полный фильм принадлежит правообладателю. Открываем
-                        // официальный просмотр, не копируя поток в приложение.
+                        // Карточка открывает страницу провайдера; видео в приложении не воспроизводится.
                         ParentGate.ask(AllShowsActivity.this, () -> {
                             new androidx.appcompat.app.AlertDialog.Builder(AllShowsActivity.this)
-                                    .setTitle("Холодное сердце · 12+")
-                                    .setMessage("Это официальный внешний просмотр. Фильм откроется на странице правообладателя вне приложения; доступность и условия просмотра определяет правообладатель.")
+                                    .setTitle(R.string.frozen_external_title)
+                                    .setMessage(R.string.frozen_external_notice)
                                     .setNegativeButton("Отмена", null)
-                                    .setPositiveButton("Открыть официальный просмотр", (d, w) -> {
+                                    .setPositiveButton(R.string.open_kinopoisk, (d, w) -> {
                                         try {
                                             startActivity(new Intent(Intent.ACTION_VIEW,
-                                                    Uri.parse("https://wink.ru/movies/kholodnoe-serdtse-year-2013-74292626")));
-                                        } catch (Exception ignored) {}
+                                                    Uri.parse("https://www.kinopoisk.ru/film/493208/")));
+                                        } catch (Exception ignored) {
+                                            android.widget.Toast.makeText(AllShowsActivity.this,
+                                                    "Не удалось открыть страницу Wink", android.widget.Toast.LENGTH_SHORT).show();
+                                        }
                                     })
                                     .show();
                         });

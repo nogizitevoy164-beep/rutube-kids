@@ -8,12 +8,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
-import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -30,6 +30,8 @@ import android.widget.Toast;
 import android.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import org.json.JSONObject;
 
@@ -38,6 +40,7 @@ import ru.evgeniy.multiki.adlog.AndroidAdLog;
 import ru.evgeniy.multiki.adlog.ShowContext;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class PlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
@@ -45,6 +48,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private static final String TAG = "MultikiPlayer";
     private static final long PANEL_HIDE_MS = 5000L;
     private WebView web;
+    private boolean secureBridgeAvailable;
     private View rest;
     private View panel;
     private View edge;
@@ -53,6 +57,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private List<Episode> episodes;
     private int index;
     private String showId;
+    private Catalog catalog;
+    private ShowItem catalogShow;
+    private boolean parentBrowse;
     private boolean playing;
     private boolean advertising;
     private boolean muted;
@@ -86,6 +93,9 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     /** True only when the activity really left the foreground. Configuration changes
      * must not trigger a resume seek: the WebView keeps its current playback clock. */
     private boolean resumeFromBackground;
+    /** Playback state captured before pausing the WebView for a real background transition. */
+    private boolean resumePlaybackAfterBackground;
+    private boolean resumeAfterConfiguration;
     private boolean waitingPauseEye;
     private int eyePauseTries;
     private View endActions;
@@ -105,7 +115,13 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     private final Runnable hidePanel = this::autoHideOrAdvance;
     private final Runnable retrySeek = this::retrySeekIfNeeded;
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface", "ClickableViewAccessibility"})
+    /** A reaction is a one-shot action for the currently loaded episode. */
+    static boolean acceptsReaction(boolean alreadyRated, int reaction, boolean up) {
+        if (alreadyRated) return false;
+        return reaction != (up ? 1 : 2);
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "ClickableViewAccessibility"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -120,27 +136,28 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if ((showId == null || showId.isEmpty()) && index >= 0 && index < episodes.size()) {
             showId = episodes.get(index).showId;
         }
-        Button openHls = findViewById(R.id.btn_open_hls);
+        catalog = Catalog.load(this);
+        catalogShow = catalog.byId(showId);
+        parentBrowse = getIntent().getBooleanExtra(EpisodeSafety.EXTRA_PARENT_BROWSE, false);
         Episode currentEpisode = index >= 0 && index < episodes.size() ? episodes.get(index) : null;
-        String reviewedId = getIntent().getStringExtra("age_reviewed_id");
-        if (EpisodeSafety.requiresParentReview(currentEpisode)
-                && (reviewedId == null || !reviewedId.equals(currentEpisode.id))) {
-            EpisodeSafety.askIfNeeded(this, currentEpisode, () -> {
-                getIntent().putExtra("age_reviewed_id", currentEpisode.id);
+        String reviewedId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE);
+        String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
+        boolean episodeReviewed = currentEpisode != null && currentEpisode.id != null
+                && currentEpisode.id.equals(reviewedId);
+        boolean showReviewed = showId != null && showId.equals(reviewedShowId);
+        boolean needsShowReview = !parentBrowse && !showReviewed
+                && ChildAgePolicy.showNeedsParentReview(this, catalogShow);
+        boolean needsEpisodeReview = !parentBrowse && !episodeReviewed
+                && EpisodeSafety.requiresParentReview(this, currentEpisode);
+        if (needsShowReview || needsEpisodeReview) {
+            EpisodeSafety.askIfNeeded(this, needsShowReview ? catalogShow : null,
+                    needsEpisodeReview ? currentEpisode : null, () -> {
+                if (currentEpisode != null)
+                    getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, currentEpisode.id);
+                if (showId != null)
+                    getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, showId);
                 recreate();
             }, this::finish);
-            return;
-        }
-        if (openHls != null) {
-            openHls.setVisibility(HlsPlaybackPolicy.supportsDirectRutubeHls(currentEpisode)
-                    ? View.VISIBLE : View.GONE);
-            openHls.setOnClickListener(v -> openCurrentInHls());
-        }
-        if (HlsPlaybackPolicy.shouldAutoLaunch(
-                Prefs.hlsByDefault(this),
-                getIntent().getBooleanExtra("skip_hls_default", false),
-                currentEpisode)) {
-            openCurrentInHls();
             return;
         }
         web = findViewById(R.id.web);
@@ -157,6 +174,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         adStatus = findViewById(R.id.ad_status);
         playerStatus = findViewById(R.id.player_status);
         meta = findViewById(R.id.player_meta);
+        applyOrientationChrome();
         adLog = AndroidAdLog.create(this);
         distance = new DistanceMonitor(this, this, new DistanceMonitor.Listener() {
             @Override public void onTooClose(float cm, boolean pause) {
@@ -213,22 +231,8 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 }));
         timer.addListener(this);
         if (timer.isExpired()) showRest();
-        else loadCurrent();
-    }
-
-    private void openCurrentInHls() {
-        if (index < 0 || index >= episodes.size()) return;
-        Episode current = episodes.get(index);
-        if (!HlsPlaybackPolicy.supportsDirectRutubeHls(current)) {
-            Toast.makeText(this, R.string.hls_unavailable, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Intent intent = new Intent(this, LocalPlayerActivity.class);
-        intent.putExtra("episodes", new ArrayList<>(episodes));
-        intent.putExtra("index", index);
-        intent.putExtra("age_reviewed_id", current.id);
-        startActivity(intent);
-        finish();
+        else if (secureBridgeAvailable) loadCurrent();
+        else setPlayerStatus(getString(R.string.player_bridge_webview_update), true);
     }
 
     private void setupWeb() {
@@ -283,21 +287,29 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             }
             @Override public void onHideCustomView() {
                 Log.i(TAG, "onHideCustomView");
-                customViewVisible = false;
-                if (customSlot != null && customView != null) customSlot.removeView(customView);
-                if (customSlot != null) {
-                    customSlot.setVisibility(View.GONE);
-                    customSlot.setClickable(false);
-                }
-                web.setVisibility(View.VISIBLE);
-                if (customCb != null) customCb.onCustomViewHidden();
-                customView = null;
-                customCb = null;
-                if (!advertising) updateNext();
+                closeCustomView(true);
             }
         });
         web.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {});
-        web.addJavascriptInterface(new JsBridge(), "Android");
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                WebViewCompat.addWebMessageListener(web, "RutubeNative",
+                        Collections.singleton("https://rutube.ru"),
+                        (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                            if (message == null || !PlayerBridgePolicy.isTrustedSource(
+                                    sourceOrigin == null ? null : sourceOrigin.toString(), isMainFrame)) {
+                                return;
+                            }
+                            dispatchPlayerMessage(message.getData());
+                        });
+                secureBridgeAvailable = true;
+            }
+        } catch (RuntimeException unsupported) {
+            Log.e(TAG, "Unable to install origin-checked player bridge", unsupported);
+            secureBridgeAvailable = false;
+        }
+        if (!secureBridgeAvailable)
+            Log.e(TAG, "Origin-checked WebMessageListener is not supported by this WebView");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (request == null || request.getUrl() == null) return true;
@@ -334,6 +346,34 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         });
     }
 
+    /**
+     * The embedded Rutube player can own a separate fullscreen surface. Consume Back
+     * once to return to the episode WebView instead of finishing this activity.
+     */
+    @Override public void onBackPressed() {
+        if (PlaybackLifecyclePolicy.shouldConsumeBack(customViewVisible)) {
+            closeCustomView(true);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void closeCustomView(boolean notifyWebView) {
+        if (!customViewVisible) return;
+        customViewVisible = false;
+        if (customSlot != null && customView != null) customSlot.removeView(customView);
+        if (customSlot != null) {
+            customSlot.setVisibility(View.GONE);
+            customSlot.setClickable(false);
+        }
+        if (web != null) web.setVisibility(View.VISIBLE);
+        WebChromeClient.CustomViewCallback callback = customCb;
+        customView = null;
+        customCb = null;
+        if (notifyWebView && callback != null) callback.onCustomViewHidden();
+        if (!advertising) updateNext();
+    }
+
     /** Главный кадр — только официальный embed. Подкадры (плеер, реклама, CDN) не блокируем. */
     static boolean shouldBlockNavigation(Uri u, boolean mainFrame) {
         if (u == null) return mainFrame;
@@ -362,6 +402,10 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
     }
 
     private void loadCurrent() {
+        if (!secureBridgeAvailable) {
+            setPlayerStatus(getString(R.string.player_bridge_webview_update), true);
+            return;
+        }
         if (index < 0 || index >= episodes.size()) {
             finish();
             return;
@@ -411,9 +455,11 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 + "function send(type,data){try{var f=document.getElementById('p');"
                 + "f.contentWindow.postMessage(JSON.stringify({type:type,data:data||{}}),'https://rutube.ru');}catch(e){}}"
                 + "window.addEventListener('message',function(ev){"
-                + "try{if(ev.origin&&ev.origin.indexOf('rutube.ru')===-1)return;"
+                + "try{var f=document.getElementById('p');"
+                + "if(ev.origin!=='https://rutube.ru'||!f||ev.source!==f.contentWindow)return;"
                 + "var m=typeof ev.data==='string'?JSON.parse(ev.data):ev.data;"
-                + "if(m&&m.type){Android.onPlayerEvent(m.type, JSON.stringify(m.data||{}));}"
+                + "if(m&&typeof m.type==='string'&&window.RutubeNative){"
+                + "RutubeNative.postMessage(JSON.stringify({type:m.type,data:m.data||{}}));}"
                 + "}catch(e){}});"
                 + "window.pausePlayer=function(){send('player:pause',{});};"
                 + "window.playPlayer=function(){send('player:play',{});};"
@@ -527,7 +573,13 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     private void updateMuteButton() {
         Button button = findViewById(R.id.btn_mute);
-        if (button != null) button.setText(muted ? "🔇" : "🔊");
+        if (button != null) {
+            button.setText("");
+            button.setGravity(android.view.Gravity.CENTER);
+            button.setCompoundDrawablesWithIntrinsicBounds(null,
+                    getDrawable(muted ? R.drawable.ic_volume_off : R.drawable.ic_volume_on), null, null);
+            button.setContentDescription(getString(muted ? R.string.unmute_action : R.string.mute_action));
+        }
     }
 
     private void applyPlayOptions(JSONObject data) {
@@ -694,7 +746,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         if (now - lastRateAt < 500) return;
         lastRateAt = now;
         String sid = currentShowId();
-        if (ratedThis) {
+        if (!acceptsReaction(ratedThis, 0, up)) {
             bumpPanelTimer();
             return;
         }
@@ -774,13 +826,18 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             int to = Math.min(episodes.size(), from + 5);
             rec = new ArrayList<>(episodes.subList(from, to));
         }
+        String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
         for (final Episode e : rec) {
+            ShowItem targetShow = showForEpisode(e);
+            boolean alreadyReviewed = e.showId != null && e.showId.equals(reviewedShowId);
+            if (!parentBrowse && !alreadyReviewed && targetShow != null
+                    && !ChildAgePolicy.showVisibleToChild(this, targetShow)) continue;
             View row = getLayoutInflater().inflate(R.layout.item_rec, recsBox, false);
             TextView name = row.findViewById(R.id.name);
             ImageView thumb = row.findViewById(R.id.thumb);
             name.setText(e.title);
             if (e.thumbnail != null && !e.thumbnail.isEmpty()) ImageLoader.get().load(thumb, e.thumbnail);
-            else thumb.setImageResource(R.drawable.ic_local);
+            else thumb.setImageResource(R.drawable.ic_video_placeholder);
             row.setOnClickListener(v -> playRecommended(e));
             recsBox.addView(row);
         }
@@ -788,7 +845,14 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     private void playRecommended(Episode e) {
         if (e == null) return;
-        EpisodeSafety.askIfNeeded(this, e, () -> playRecommendedNow(e));
+        if (parentBrowse) {
+            playRecommendedNow(e);
+            return;
+        }
+        String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
+        ShowItem targetShow = showForEpisode(e);
+        if (e.showId != null && e.showId.equals(reviewedShowId)) targetShow = null;
+        EpisodeSafety.askIfNeeded(this, targetShow, e, () -> playRecommendedNow(e));
     }
 
     private void playRecommendedNow(Episode e) {
@@ -798,6 +862,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
             Intent i = new Intent(this, LocalPlayerActivity.class);
             i.putExtra("episodes", one);
             i.putExtra("index", 0);
+            i.putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
             startActivity(i);
             finish();
             return;
@@ -822,8 +887,18 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 index = episodes.size() - 1;
             }
         }
+        getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, e.id);
+        if (e.showId != null)
+            getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, e.showId);
         showId = e.showId;
+        catalogShow = catalog == null ? null : catalog.byId(showId);
         loadCurrent();
+    }
+
+    private ShowItem showForEpisode(Episode episode) {
+        if (episode == null || catalog == null) return null;
+        String id = episode.showId == null || episode.showId.isEmpty() ? showId : episode.showId;
+        return catalog.byId(id);
     }
 
     private void trySeek() {
@@ -977,16 +1052,28 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         while (next < episodes.size() && hide && Prefs.isWatched(this, episodes.get(next).id)) next++;
         if (next < episodes.size()) {
             final int nextIndex = next;
-            EpisodeSafety.askIfNeeded(this, episodes.get(nextIndex), () -> {
+            final Episode nextEpisode = episodes.get(nextIndex);
+            String reviewedShowId = getIntent().getStringExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW);
+            ShowItem nextShow = showForEpisode(nextEpisode);
+            if (nextEpisode.showId != null && nextEpisode.showId.equals(reviewedShowId)) nextShow = null;
+            Runnable advance = () -> {
                 index = nextIndex;
+                getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_EPISODE, episodes.get(index).id);
+                if (episodes.get(index).showId != null) {
+                    getIntent().putExtra(EpisodeSafety.EXTRA_REVIEWED_SHOW, episodes.get(index).showId);
+                    catalogShow = catalog == null ? null : catalog.byId(episodes.get(index).showId);
+                }
                 loadCurrent();
-            });
+            };
+            if (parentBrowse) advance.run();
+            else EpisodeSafety.askIfNeeded(this, nextShow, nextEpisode, advance);
         } else {
             finish();
         }
     }
 
     @Override public void onTick(long remainingMs, boolean expired) {
+        NightMode.apply(this);
         SessionEndPolicy.Action act = SessionEndPolicy.onTick(remainingMs, advertising, sessionWarned, finishAfterEpisode);
         if (act == SessionEndPolicy.Action.WARN) {
             sessionWarned = true;
@@ -1004,14 +1091,142 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     @Override public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        applyOrientationChrome();
         if (web != null) web.requestLayout();
         if (customSlot != null) customSlot.requestLayout();
+    }
+
+    /** Reflow only the overlay controls on rotation; the WebView and its playback clock stay put. */
+    private void applyOrientationChrome() {
+        boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        boolean sideBySide = landscape && widthDp >= 580;
+        LinearLayout stack = findViewById(R.id.end_stack);
+        LinearLayout next = findViewById(R.id.btn_next);
+        LinearLayout actions = findViewById(R.id.end_actions);
+        if (stack == null || next == null || actions == null) return;
+
+        stack.setOrientation(sideBySide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        stack.setGravity(landscape ? Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM : Gravity.BOTTOM);
+        stack.setPadding(landscape ? px(12) : 0, landscape ? px(8) : 0,
+                landscape ? px(12) : 0, landscape ? px(8) : px(16));
+
+        LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(
+                sideBySide ? px(350) : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (sideBySide) nextParams.setMarginEnd(px(8));
+        else if (landscape) nextParams.bottomMargin = px(6);
+        next.setLayoutParams(nextParams);
+        next.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        next.setBackgroundResource(R.drawable.bg_video_overlay_card);
+        next.setPadding(px(8), px(8), px(8), px(8));
+
+        ImageView thumbnail = findViewById(R.id.next_thumb);
+        if (thumbnail != null) {
+            LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(
+                    landscape ? px(104) : ViewGroup.LayoutParams.MATCH_PARENT,
+                    landscape ? px(58) : px(116));
+            thumbnail.setLayoutParams(thumbParams);
+            thumbnail.setScaleType(landscape ? ImageView.ScaleType.CENTER_CROP
+                    : ImageView.ScaleType.CENTER_INSIDE);
+        }
+        if (next.getChildCount() > 1 && next.getChildAt(1) instanceof LinearLayout) {
+            LinearLayout details = (LinearLayout) next.getChildAt(1);
+            LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
+                    landscape ? 0 : ViewGroup.LayoutParams.MATCH_PARENT,
+                    landscape ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (landscape) {
+                detailsParams.weight = 1f;
+                detailsParams.setMarginStart(px(9));
+            } else {
+                detailsParams.setMargins(px(8), px(8), px(8), px(4));
+            }
+            details.setLayoutParams(detailsParams);
+        }
+        TextView nextKicker = findViewById(R.id.next_kicker);
+        if (nextKicker != null) nextKicker.setTextSize(landscape ? 10 : 14);
+        TextView nextTitle = findViewById(R.id.next_title);
+        if (nextTitle != null) nextTitle.setTextSize(landscape ? 13 : 20);
+        ImageView nextPlay = findViewById(R.id.next_play);
+        if (nextPlay != null) {
+            int size = px(landscape ? 42 : 56);
+            LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(size, size);
+            if (landscape) playParams.setMarginStart(px(8));
+            nextPlay.setLayoutParams(playParams);
+            int inset = px(landscape ? 10 : 13);
+            nextPlay.setPadding(inset, inset, inset, inset);
+        }
+
+        actions.setLayoutParams(new LinearLayout.LayoutParams(
+                sideBySide ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        actions.setBackgroundResource(landscape ? R.drawable.bg_video_overlay_card : 0);
+        actions.setPadding(landscape ? px(5) : px(16),
+                landscape ? px(6) : px(4),
+                landscape ? px(5) : px(16),
+                landscape ? px(6) : px(8));
+        for (int i = 0; i < actions.getChildCount(); i++) {
+            View child = actions.getChildAt(i);
+            if (child instanceof LinearLayout) {
+                LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) child.getLayoutParams();
+                params.setMarginStart(i == 0 ? 0 : px(landscape ? 5 : 12));
+                child.setLayoutParams(params);
+            }
+        }
+        int actionSize = px(landscape ? 42 : 56);
+        for (int id : new int[]{R.id.btn_end_like, R.id.btn_end_dislike, R.id.btn_end_next}) {
+            View action = findViewById(id);
+            if (action == null) continue;
+            ViewGroup.LayoutParams params = action.getLayoutParams();
+            params.width = actionSize;
+            params.height = actionSize;
+            action.setLayoutParams(params);
+            int inset = px(landscape ? 10 : 14);
+            action.setPadding(inset, inset, inset, inset);
+        }
+        for (int id : new int[]{R.id.btn_end_like, R.id.btn_end_dislike, R.id.btn_end_next}) {
+            View action = findViewById(id);
+            if (action != null && action.getParent() instanceof LinearLayout) {
+                LinearLayout group = (LinearLayout) action.getParent();
+                View label = group.getChildCount() > 1 ? group.getChildAt(1) : null;
+                if (label instanceof TextView) ((TextView) label).setTextSize(landscape ? 9 : 11);
+            }
+        }
+
+        LinearLayout rateBarLayout = findViewById(R.id.rate_bar);
+        if (rateBarLayout != null) {
+            ViewGroup.LayoutParams params = rateBarLayout.getLayoutParams();
+            params.height = px(landscape ? 48 : 56);
+            rateBarLayout.setLayoutParams(params);
+            int width = px(landscape ? 56 : 64);
+            int height = px(landscape ? 40 : 44);
+            for (int id : new int[]{R.id.btn_like_bar, R.id.btn_dislike_bar}) {
+                View button = findViewById(id);
+                if (button == null) continue;
+                ViewGroup.LayoutParams buttonParams = button.getLayoutParams();
+                buttonParams.width = width;
+                buttonParams.height = height;
+                button.setLayoutParams(buttonParams);
+            }
+        }
+        LinearLayout sidePanel = findViewById(R.id.side_panel);
+        if (sidePanel != null) {
+            ViewGroup.LayoutParams params = sidePanel.getLayoutParams();
+            params.width = px(landscape ? 236 : 260);
+            sidePanel.setLayoutParams(params);
+        }
+    }
+
+    private int px(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     @Override protected void onPause() {
         super.onPause();
         stopDistance();
         timer.setPlaying(false);
+        resumePlaybackAfterBackground = playing && !advertising;
         // Не ставим плеер на паузу при смене конфигурации: иначе автозапуск зависает на постере.
         if (!isChangingConfigurations()) {
             resumeFromBackground = true;
@@ -1019,19 +1234,26 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
                 try { web.evaluateJavascript("pausePlayer()", null); } catch (Exception ignored) {}
                 web.onPause();
             }
-        }
+        } else resumeAfterConfiguration = true;
         // commit(), не apply(): иначе при убийстве процесса позиция не успевает записаться.
         savePos(true);
     }
 
     @Override protected void onResume() {
         super.onResume();
+        NightMode.apply(this);
         if (web == null) return;
         web.onResume();
         // A configuration change keeps the same WebView/player. Seeking to the
         // stored checkpoint here caused the visible jump back to an old frame.
         boolean restoreAfterBackground = resumeFromBackground;
         resumeFromBackground = false;
+        boolean restoreAfterConfiguration = resumeAfterConfiguration;
+        resumeAfterConfiguration = false;
+        boolean hasLifecycleSnapshot = restoreAfterBackground || restoreAfterConfiguration;
+        boolean shouldResumePlayback = PlaybackLifecyclePolicy.shouldResume(
+                hasLifecycleSnapshot, resumePlaybackAfterBackground);
+        resumePlaybackAfterBackground = false;
         if (restoreAfterBackground) armResumeSeek();
         if (launchedEye) {
             launchedEye = false;
@@ -1049,9 +1271,16 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         boolean restOn = rest != null && rest.getVisibility() == View.VISIBLE;
         if (!advertising && !restOn) {
             if (timer.isExpired()) finishAfterEpisode = true;
-            try { web.evaluateJavascript("playPlayer()", null); } catch (Exception ignored) {}
-            if (playing || finishAfterEpisode) timer.setPlaying(true);
-            startDistanceIfNeeded();
+            if (shouldResumePlayback) {
+                if (!restoreAfterConfiguration) {
+                    try { web.evaluateJavascript("playPlayer()", null); } catch (Exception ignored) {}
+                }
+                if (playing || finishAfterEpisode || restoreAfterBackground || restoreAfterConfiguration) timer.setPlaying(true);
+                startDistanceIfNeeded();
+            } else {
+                timer.setPlaying(false);
+                stopDistance();
+            }
         }
     }
 
@@ -1077,10 +1306,17 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         super.onDestroy();
     }
 
-    public class JsBridge {
-        @JavascriptInterface
-        public void onPlayerEvent(String type, String data) {
-            runOnUiThread(() -> handleEvent(type, data));
+    private void dispatchPlayerMessage(String payload) {
+        if (payload == null || payload.length() > 32768) return;
+        try {
+            JSONObject message = new JSONObject(payload);
+            String type = message.optString("type", "");
+            if (!PlayerBridgePolicy.isAllowedEvent(type)) return;
+            JSONObject data = message.optJSONObject("data");
+            String serialized = data == null ? "{}" : data.toString();
+            runOnUiThread(() -> handleEvent(type, serialized));
+        } catch (Exception invalidMessage) {
+            Log.w(TAG, "Ignored invalid player message", invalidMessage);
         }
     }
 

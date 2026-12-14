@@ -34,7 +34,8 @@ public class CollectionsActivity extends AppCompatActivity {
         TextView empty = findViewById(R.id.empty);
         title.setText(label(topic));
         Catalog catalog = Catalog.load(this);
-        List<ShowItem> items = new ArrayList<>(catalog.byTopic(topic));
+        List<ShowItem> items = new ArrayList<>(
+                ChildAgePolicy.visibleShows(this, catalog.byTopic(topic)));
         // Законные бесплатные — только если в карточке явно указана та же тема. Сейчас не размечены: не выдумываем.
         if (items.isEmpty()) {
             empty.setVisibility(View.VISIBLE);

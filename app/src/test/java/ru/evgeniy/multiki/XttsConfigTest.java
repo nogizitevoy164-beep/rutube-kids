@@ -11,7 +11,7 @@ import static org.junit.Assert.assertTrue;
 
 public class XttsConfigTest {
     @Test public void defaultEndpointIsLocal() {
-        assertEquals("http://127.0.0.1:8020/tts", XttsConfig.normalize(""));
+        assertEquals("http://127.0.0.1:8020/tts_to_audio/", XttsConfig.normalize(""));
         assertTrue(XttsConfig.isValid(XttsConfig.DEFAULT_ENDPOINT));
     }
 
@@ -26,6 +26,19 @@ public class XttsConfigTest {
 
     @Test public void diagnosticExplainsUnavailableService() {
         assertTrue(XttsClient.friendlyError(new ConnectException()).contains("Запустите сервис"));
-        assertTrue(XttsClient.friendlyError(new SocketTimeoutException()).contains("не ответил вовремя"));
+        assertTrue(XttsClient.friendlyError(new SocketTimeoutException()).contains("долго формирует голос"));
+    }
+
+    @Test public void migratesOldDefaultServerRoute() {
+        assertEquals("http://127.0.0.1:8020/tts_to_audio/",
+                XttsConfig.migrateLegacyEndpoint("http://127.0.0.1:8020/tts"));
+        assertEquals("https://voice.example/tts",
+                XttsConfig.migrateLegacyEndpoint("https://voice.example/tts"));
+    }
+
+    @Test public void identifiesApiServerAndBuildsSpeakerListUrl() throws Exception {
+        assertTrue(XttsConfig.isXttsApiServer("http://192.168.1.10:8020/tts_to_audio/"));
+        assertEquals("http://192.168.1.10:8020/speakers_list",
+                XttsConfig.speakersEndpoint("http://192.168.1.10:8020/tts_to_audio/"));
     }
 }
