@@ -42,12 +42,8 @@
                     android:textSize="21sp" />
                 <ImageButton
                     android:id="@+id/btn_parent"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_icon_btn"
+                    style="@style/MultikiIconButtonLand"
                     android:contentDescription="@string/parent_hub"
-                    android:padding="8dp"
-                    android:scaleType="centerInside"
                     android:src="@drawable/ic_lock" />
             </LinearLayout>
 

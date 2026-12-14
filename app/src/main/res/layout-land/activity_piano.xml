@@ -15,11 +15,8 @@
 
         <ImageButton
             android:id="@+id/btn_piano_back"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_icon_btn"
+            style="@style/MultikiIconButtonLand"
             android:contentDescription="@string/back"
-            android:padding="10dp"
             android:src="@drawable/ic_back_round" />
 
         <TextView

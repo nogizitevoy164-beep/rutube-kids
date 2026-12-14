@@ -3,7 +3,7 @@
     android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="horizontal">
     <LinearLayout android:layout_width="250dp" android:layout_height="match_parent" android:background="@color/card" android:elevation="2dp" android:orientation="vertical" android:padding="12dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="46dp" android:gravity="center_vertical">
-            <ImageButton android:id="@+id/btn_back" android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_icon_btn" android:contentDescription="@string/back" android:padding="8dp" android:src="@drawable/ic_back_round" />
+            <ImageButton android:id="@+id/btn_back" style="@style/MultikiIconButtonLand" android:contentDescription="@string/back" android:src="@drawable/ic_back_round" />
             <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="2" android:textColor="@color/text" android:textSize="17sp" android:textStyle="bold" />
         </LinearLayout>
         <TextView android:id="@+id/path_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:fontFamily="@font/nunito_bold" android:textColor="@color/muted" android:textSize="13sp" />

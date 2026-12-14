@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="horizontal">
-    <ScrollView android:layout_width="280dp" android:layout_height="match_parent" android:background="@color/card" android:elevation="2dp" android:fillViewport="true" android:scrollbars="none">
+    <ScrollView android:layout_width="300dp" android:layout_height="match_parent" android:background="@color/card" android:elevation="2dp" android:fillViewport="true" android:scrollbars="none">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
-            <ImageButton android:id="@+id/btn_back" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/bg_chip" android:contentDescription="@string/back" android:padding="8dp" android:src="@drawable/ic_back_round" />
+            <ImageButton android:id="@+id/btn_back" style="@style/MultikiIconButtonLand" android:contentDescription="@string/back" android:src="@drawable/ic_back_round" />
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:layout_weight="1" android:orientation="vertical">
                     <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="@string/parent_catalog_title" android:textColor="@color/text" android:textSize="17sp" android:textStyle="bold" />
                     <TextView android:id="@+id/subtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/parent_catalog_subtitle" android:textColor="@color/muted" android:textSize="10sp" />
                 </LinearLayout>
                 <ImageButton android:id="@+id/btn_garden" android:layout_width="36dp" android:layout_height="36dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/garden_open" android:padding="8dp" android:src="@drawable/ic_garden" android:tint="@color/text" android:visibility="gone" />
-                <ImageButton android:id="@+id/btn_settings" android:layout_width="36dp" android:layout_height="36dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/settings" android:padding="9dp" android:src="@drawable/ic_settings" android:tint="@color/text" />
+                <ImageButton android:id="@+id/btn_settings" style="@style/MultikiIconButtonLand" android:contentDescription="@string/settings" android:src="@drawable/ic_settings" android:tint="@color/text" />
                 <ImageButton android:id="@+id/btn_ritual" android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_icon_btn" android:contentDescription="Что сегодня создадим" android:focusable="true" android:padding="8dp" android:scaleType="centerInside" android:src="@drawable/ic_sun" android:visibility="gone" />
                 <ImageButton android:id="@+id/btn_creations" android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_icon_btn" android:contentDescription="Галерея творений" android:focusable="true" android:padding="8dp" android:scaleType="centerInside" android:src="@drawable/nav_make" android:visibility="gone" />
             </LinearLayout>
