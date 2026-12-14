@@ -73,6 +73,12 @@ public class PianoActivityTest {
         verifyResponsiveLayout(800, 360, 6);
     }
 
+    @Test
+    @Config(qualifiers = "w440dp-h360dp-land-xhdpi")
+    public void narrowLandscapeKeepsTouchTargetsAndLabelsUsable() {
+        verifyResponsiveLayout(440, 360, 4);
+    }
+
     private void verifyResponsiveLayout(int widthDp, int heightDp, int columns) {
         PianoActivity activity = Robolectric.buildActivity(PianoActivity.class).setup().get();
         float density = activity.getResources().getDisplayMetrics().density;
@@ -115,15 +121,23 @@ public class PianoActivityTest {
         for (int i = 0; i < grid.getChildCount(); i++) {
             LinearLayout key = (LinearLayout) grid.getChildAt(i);
             assertTrue("key has a usable measured width", key.getMeasuredWidth() > 0);
-            assertTrue("key retains a comfortable tap height", key.getMeasuredHeight() >= dp(activity, 80));
+            boolean compactLandscape = activity.getResources().getConfiguration().orientation
+                    == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                    && activity.getResources().getConfiguration().screenHeightDp <= 480;
+            assertTrue("key retains a comfortable tap height",
+                    key.getMeasuredHeight() >= dp(activity, compactLandscape ? 48 : 80));
             assertNotNull("key exposes a screen-reader label", key.getContentDescription());
             assertFalse(key.getContentDescription().toString().trim().isEmpty());
-            assertEquals("tile has icon, title and secondary label", 3, key.getChildCount());
+            boolean compactGrid = compactLandscape && grid.getColumnCount() < 6;
+            assertEquals("tile keeps its responsive illustration and labels",
+                    compactGrid ? 2 : 3, key.getChildCount());
             assertTrue("tile icon is visible", key.getChildAt(0) instanceof ImageView);
             assertTrue("tile title is visible", key.getChildAt(1) instanceof TextView);
-            assertTrue("tile detail is visible", key.getChildAt(2) instanceof TextView);
             assertNoClippedText((TextView) key.getChildAt(1));
-            assertNoClippedText((TextView) key.getChildAt(2));
+            if (!compactGrid) {
+                assertTrue("tile detail is visible", key.getChildAt(2) instanceof TextView);
+                assertNoClippedText((TextView) key.getChildAt(2));
+            }
             if (effects) {
                 ImageView icon = (ImageView) key.getChildAt(0);
                 assertNotNull("animal/effect icon is present", icon.getDrawable());
@@ -131,8 +145,13 @@ public class PianoActivityTest {
                 assertTrue(icon.getDrawable().getIntrinsicHeight() > 0);
                 assertEquals(PianoModel.childDisplayLabel(i), ((TextView) key.getChildAt(1))
                         .getText().toString());
-                assertEquals(PianoModel.childSoundHint(i), ((TextView) key.getChildAt(2))
-                        .getText().toString());
+                if (!compactGrid) {
+                    assertEquals(PianoModel.childSoundHint(i), ((TextView) key.getChildAt(2))
+                            .getText().toString());
+                } else {
+                    assertTrue(key.getContentDescription().toString().contains(
+                            PianoModel.soundAccessibleLabel(i)));
+                }
                 int[] animalIcons = {R.drawable.ic_animal_cat, R.drawable.ic_animal_dog,
                         R.drawable.ic_animal_frog, R.drawable.ic_animal_bird,
                         R.drawable.ic_animal_cow, R.drawable.ic_animal_pig,
@@ -143,8 +162,13 @@ public class PianoActivityTest {
             } else {
                 assertEquals(PianoModel.NOTE_SHORT[i], ((TextView) key.getChildAt(1))
                         .getText().toString());
-                assertEquals(PianoModel.NOTE_LATIN[i], ((TextView) key.getChildAt(2))
-                        .getText().toString());
+                if (!compactGrid) {
+                    assertEquals(PianoModel.NOTE_LATIN[i], ((TextView) key.getChildAt(2))
+                            .getText().toString());
+                } else {
+                    assertTrue(key.getContentDescription().toString().contains(
+                            PianoModel.noteAccessibleLabel(i)));
+                }
             }
         }
         // The layout is measured in the requested screen bucket, not just inflated.

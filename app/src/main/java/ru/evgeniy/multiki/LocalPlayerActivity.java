@@ -1,12 +1,14 @@
 package ru.evgeniy.multiki;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -162,6 +164,52 @@ public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer
             return true;
         });
         setTapLocked(true);
+    }
+
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        boolean landscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int panelWidth = px(landscape ? 232 : 260);
+        if (panel != null) {
+            ViewGroup.LayoutParams params = panel.getLayoutParams();
+            params.width = panelWidth;
+            panel.setLayoutParams(params);
+        }
+        if (edge != null) {
+            ViewGroup.LayoutParams params = edge.getLayoutParams();
+            params.width = px(landscape ? 24 : 28);
+            edge.setLayoutParams(params);
+        }
+        if (rateBar != null) {
+            ViewGroup.LayoutParams params = rateBar.getLayoutParams();
+            params.height = px(landscape ? 48 : 56);
+            rateBar.setLayoutParams(params);
+        }
+        resizeAction(R.id.btn_like_bar, landscape ? 56 : 72, landscape ? 40 : 48);
+        resizeAction(R.id.btn_dislike_bar, landscape ? 56 : 72, landscape ? 40 : 48);
+        View next = findViewById(R.id.btn_next);
+        if (next != null) {
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) next.getLayoutParams();
+            params.height = px(landscape ? 48 : 56);
+            params.setMargins(px(landscape ? 10 : 16), px(landscape ? 10 : 16),
+                    px(landscape ? 10 : 16), px(landscape ? 10 : 16));
+            next.setLayoutParams(params);
+            if (next instanceof Button) ((Button) next).setTextSize(landscape ? 13 : 16);
+        }
+        if (playerView != null) playerView.requestLayout();
+    }
+
+    private void resizeAction(int id, int widthDp, int heightDp) {
+        View action = findViewById(id);
+        if (action == null) return;
+        ViewGroup.LayoutParams params = action.getLayoutParams();
+        params.width = px(widthDp);
+        params.height = px(heightDp);
+        action.setLayoutParams(params);
+    }
+
+    private int px(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     private void setTapLocked(boolean locked) {

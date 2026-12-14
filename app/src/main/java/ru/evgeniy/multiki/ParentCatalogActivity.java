@@ -1,5 +1,6 @@
 package ru.evgeniy.multiki;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -29,6 +30,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ParentCatalogActivity extends AppCompatActivity {
+    private static final TopicDefinition[] LEARNING_TOPICS = {
+            new TopicDefinition("colors", null, R.string.collection_colors),
+            new TopicDefinition("count", null, R.string.collection_count),
+            new TopicDefinition("letters", null, R.string.collection_letters),
+            new TopicDefinition("pdd", "traffic", R.string.collection_pdd)
+    };
+
     private Catalog catalog;
     private RowsAdapter rowsAdapter;
     private TextView title;
@@ -186,12 +194,8 @@ public class ParentCatalogActivity extends AppCompatActivity {
                 if (!all.isEmpty()) rows.add(Row.shows(getString(R.string.row_shows), all));
             }
 
-            List<ShowItem> learn = new ArrayList<>();
-            learn.add(topicTile("colors", getString(R.string.collection_colors), band));
-            learn.add(topicTile("count", getString(R.string.collection_count), band));
-            learn.add(topicTile("letters", getString(R.string.collection_letters), band));
-            learn.add(topicTile("pdd", getString(R.string.collection_pdd), band));
-            rows.add(Row.shows(getString(R.string.collections), learn));
+            List<ShowItem> learn = availableLearningTopics(this, catalog, hidden, band);
+            if (!learn.isEmpty()) rows.add(Row.shows(getString(R.string.collections), learn));
 
             rows.add(Row.shows(getString(R.string.on_phone), java.util.Collections.singletonList(Catalog.localTile())));
             rows.add(Row.shows(getString(R.string.free_legal),
@@ -303,8 +307,49 @@ public class ParentCatalogActivity extends AppCompatActivity {
         }));
     }
 
-    private ShowItem topicTile(String topic, String title, String band) {
-        return new ShowItem("col_" + topic, title, "collection", "", "", "", 0, true, "", "", band);
+    static List<ShowItem> availableLearningTopics(Context context, Catalog catalog,
+                                                   Set<String> unavailableShows, String band) {
+        List<ShowItem> available = new ArrayList<>();
+        if (context == null || catalog == null) return available;
+
+        for (TopicDefinition definition : LEARNING_TOPICS) {
+            String[] topics = definition.alias == null
+                    ? new String[]{definition.id} : new String[]{definition.id, definition.alias};
+            for (String topic : topics) {
+                if (!hasCatalogTopic(catalog, topic)
+                        || !hasVerifiedVideos(context, catalog, topic, unavailableShows)) continue;
+                available.add(new ShowItem("col_" + topic, context.getString(definition.titleRes),
+                        "collection", "", "", "", 0, true, "", "", band));
+                break;
+            }
+        }
+        return available;
+    }
+
+    private static boolean hasVerifiedVideos(Context context, Catalog catalog, String topic,
+                                             Set<String> unavailableShows) {
+        for (ShowItem show : catalog.byTopic(topic)) {
+            if (show == null || show.id == null || !show.official
+                    || (unavailableShows != null && unavailableShows.contains(show.id))) continue;
+            if (!Recommend.Library.of(context, show.id).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasCatalogTopic(Catalog catalog, String topic) {
+        return topic != null && !catalog.byTopic(topic).isEmpty();
+    }
+
+    private static final class TopicDefinition {
+        final String id;
+        final String alias;
+        final int titleRes;
+
+        TopicDefinition(String id, String alias, int titleRes) {
+            this.id = id;
+            this.alias = alias;
+            this.titleRes = titleRes;
+        }
     }
 
     void openShow(ShowItem s) {

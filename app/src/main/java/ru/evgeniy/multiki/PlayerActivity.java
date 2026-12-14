@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -156,6 +157,7 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
         adStatus = findViewById(R.id.ad_status);
         playerStatus = findViewById(R.id.player_status);
         meta = findViewById(R.id.player_meta);
+        applyOrientationChrome();
         adLog = AndroidAdLog.create(this);
         distance = new DistanceMonitor(this, this, new DistanceMonitor.Listener() {
             @Override public void onTooClose(float cm, boolean pause) {
@@ -1041,8 +1043,135 @@ public class PlayerActivity extends AppCompatActivity implements WatchTimer.List
 
     @Override public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        applyOrientationChrome();
         if (web != null) web.requestLayout();
         if (customSlot != null) customSlot.requestLayout();
+    }
+
+    /** Reflow only the overlay controls on rotation; the WebView and its playback clock stay put. */
+    private void applyOrientationChrome() {
+        boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        boolean sideBySide = landscape && widthDp >= 580;
+        LinearLayout stack = findViewById(R.id.end_stack);
+        LinearLayout next = findViewById(R.id.btn_next);
+        LinearLayout actions = findViewById(R.id.end_actions);
+        if (stack == null || next == null || actions == null) return;
+
+        stack.setOrientation(sideBySide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        stack.setGravity(landscape ? Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM : Gravity.BOTTOM);
+        stack.setPadding(landscape ? px(12) : 0, landscape ? px(8) : 0,
+                landscape ? px(12) : 0, landscape ? px(8) : px(16));
+
+        LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(
+                sideBySide ? px(350) : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (sideBySide) nextParams.setMarginEnd(px(8));
+        else if (landscape) nextParams.bottomMargin = px(6);
+        next.setLayoutParams(nextParams);
+        next.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        next.setBackgroundResource(R.drawable.bg_video_overlay_card);
+        next.setPadding(px(8), px(8), px(8), px(8));
+
+        ImageView thumbnail = findViewById(R.id.next_thumb);
+        if (thumbnail != null) {
+            LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(
+                    landscape ? px(104) : ViewGroup.LayoutParams.MATCH_PARENT,
+                    landscape ? px(58) : px(116));
+            thumbnail.setLayoutParams(thumbParams);
+            thumbnail.setScaleType(landscape ? ImageView.ScaleType.CENTER_CROP
+                    : ImageView.ScaleType.CENTER_INSIDE);
+        }
+        if (next.getChildCount() > 1 && next.getChildAt(1) instanceof LinearLayout) {
+            LinearLayout details = (LinearLayout) next.getChildAt(1);
+            LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
+                    landscape ? 0 : ViewGroup.LayoutParams.MATCH_PARENT,
+                    landscape ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (landscape) {
+                detailsParams.weight = 1f;
+                detailsParams.setMarginStart(px(9));
+            } else {
+                detailsParams.setMargins(px(8), px(8), px(8), px(4));
+            }
+            details.setLayoutParams(detailsParams);
+        }
+        TextView nextKicker = findViewById(R.id.next_kicker);
+        if (nextKicker != null) nextKicker.setTextSize(landscape ? 10 : 14);
+        TextView nextTitle = findViewById(R.id.next_title);
+        if (nextTitle != null) nextTitle.setTextSize(landscape ? 13 : 20);
+        ImageView nextPlay = findViewById(R.id.next_play);
+        if (nextPlay != null) {
+            int size = px(landscape ? 42 : 56);
+            LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(size, size);
+            if (landscape) playParams.setMarginStart(px(8));
+            nextPlay.setLayoutParams(playParams);
+            int inset = px(landscape ? 10 : 13);
+            nextPlay.setPadding(inset, inset, inset, inset);
+        }
+
+        actions.setLayoutParams(new LinearLayout.LayoutParams(
+                sideBySide ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        actions.setBackgroundResource(landscape ? R.drawable.bg_video_overlay_card : 0);
+        actions.setPadding(landscape ? px(5) : px(16),
+                landscape ? px(6) : px(4),
+                landscape ? px(5) : px(16),
+                landscape ? px(6) : px(8));
+        for (int i = 0; i < actions.getChildCount(); i++) {
+            View child = actions.getChildAt(i);
+            if (child instanceof LinearLayout) {
+                LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) child.getLayoutParams();
+                params.setMarginStart(i == 0 ? 0 : px(landscape ? 5 : 12));
+                child.setLayoutParams(params);
+            }
+        }
+        int actionSize = px(landscape ? 42 : 56);
+        for (int id : new int[]{R.id.btn_end_like, R.id.btn_end_dislike, R.id.btn_end_next}) {
+            View action = findViewById(id);
+            if (action == null) continue;
+            ViewGroup.LayoutParams params = action.getLayoutParams();
+            params.width = actionSize;
+            params.height = actionSize;
+            action.setLayoutParams(params);
+            int inset = px(landscape ? 10 : 14);
+            action.setPadding(inset, inset, inset, inset);
+        }
+        for (int id : new int[]{R.id.btn_end_like, R.id.btn_end_dislike, R.id.btn_end_next}) {
+            View action = findViewById(id);
+            if (action != null && action.getParent() instanceof LinearLayout) {
+                LinearLayout group = (LinearLayout) action.getParent();
+                View label = group.getChildCount() > 1 ? group.getChildAt(1) : null;
+                if (label instanceof TextView) ((TextView) label).setTextSize(landscape ? 9 : 11);
+            }
+        }
+
+        LinearLayout rateBarLayout = findViewById(R.id.rate_bar);
+        if (rateBarLayout != null) {
+            ViewGroup.LayoutParams params = rateBarLayout.getLayoutParams();
+            params.height = px(landscape ? 48 : 56);
+            rateBarLayout.setLayoutParams(params);
+            int width = px(landscape ? 56 : 64);
+            int height = px(landscape ? 40 : 44);
+            for (int id : new int[]{R.id.btn_like_bar, R.id.btn_dislike_bar}) {
+                View button = findViewById(id);
+                if (button == null) continue;
+                ViewGroup.LayoutParams buttonParams = button.getLayoutParams();
+                buttonParams.width = width;
+                buttonParams.height = height;
+                button.setLayoutParams(buttonParams);
+            }
+        }
+        LinearLayout sidePanel = findViewById(R.id.side_panel);
+        if (sidePanel != null) {
+            ViewGroup.LayoutParams params = sidePanel.getLayoutParams();
+            params.width = px(landscape ? 236 : 260);
+            sidePanel.setLayoutParams(params);
+        }
+    }
+
+    private int px(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     @Override protected void onPause() {

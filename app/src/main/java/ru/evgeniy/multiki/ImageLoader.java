@@ -32,9 +32,11 @@ public final class ImageLoader {
 
     public void load(ImageView view, String url) {
         if (view == null) return;
+        int placeholder = view instanceof AspectRatioImageView
+                ? R.drawable.ic_episode_placeholder : R.drawable.ic_video_placeholder;
         if (url == null || url.isEmpty()) {
             Glide.with(view).clear(view);
-            view.setImageResource(R.drawable.ic_video_placeholder);
+            view.setImageResource(placeholder);
             return;
         }
 
@@ -43,8 +45,8 @@ public final class ImageLoader {
                 .override(size)
                 .format(DecodeFormat.PREFER_RGB_565)
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .placeholder(R.drawable.ic_video_placeholder)
-                .error(R.drawable.ic_video_placeholder)
+                .placeholder(placeholder)
+                .error(placeholder)
                 .dontAnimate()
                 .into(view);
     }

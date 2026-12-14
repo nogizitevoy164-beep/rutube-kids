@@ -63,7 +63,7 @@ public class PianoActivity extends AppCompatActivity {
         pianoMode.setIconPadding(dp(6));
         pianoMode.setIconTint(null);
 
-        childMode.setText("Детские звуки");
+        childMode.setText(R.string.piano_children_mode_short);
         childMode.setContentDescription("Режим детских звуков: животные и эффекты");
         childMode.setIconResource(R.drawable.ic_paw_print);
         childMode.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
@@ -85,17 +85,19 @@ public class PianoActivity extends AppCompatActivity {
         // Portrait phones always keep four comfortable columns. In landscape,
         // account for the fixed control rail so the keys use the actual free area.
         int contentWidthDp = landscape
-                ? Math.max(1, widthDp - (compactHeight ? 232 : 312))
+                ? Math.max(1, widthDp - (compactHeight ? 160 : 240))
                 : Math.max(1, widthDp - 32);
         int maxColumns = landscape ? 6 : (widthDp >= 600 ? 5 : 4);
         keyColumns = Math.max(3, Math.min(maxColumns,
-                contentWidthDp / (landscape ? 84 : MIN_KEY_CELL_DP)));
+                contentWidthDp / (landscape ? (compactHeight ? 50 : 72) : MIN_KEY_CELL_DP)));
+        if (landscape && compactHeight) {
+            keyColumns = contentWidthDp >= 300 ? 6 : (contentWidthDp >= 190 ? 4 : 3);
+        }
         if (compactHeight) {
-            // Give the instrument the short screen; Back stays in the header.
-            if (!landscape) {
-                findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
-                findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
-            }
+            // On a short screen the instrument gets the space; instructions
+            // remain implicit in the two clearly labelled modes and the header.
+            findViewById(R.id.piano_intro_card).setVisibility(View.GONE);
+            findViewById(R.id.piano_keyboard_hint).setVisibility(View.GONE);
             View bottomNav = findViewById(R.id.bottom_nav);
             if (bottomNav != null) {
                 bottomNav.setVisibility(View.GONE);
@@ -105,7 +107,9 @@ public class PianoActivity extends AppCompatActivity {
                 bottomNav.setLayoutParams(navParams);
             }
         }
-        keyHeightDp = compactHeight ? (landscape ? 82 : 94) : 106;
+        keyHeightDp = compactHeight
+                ? (landscape ? (keyColumns >= 6 ? 80 : (keyColumns == 4 ? 60 : 52)) : 94)
+                : 106;
         for (GridLayout grid : new GridLayout[]{pianoKeys, childKeys}) {
             grid.setColumnCount(keyColumns);
             grid.setRowCount((PianoModel.NOTE_NAMES.length + keyColumns - 1) / keyColumns);
@@ -142,8 +146,9 @@ public class PianoActivity extends AppCompatActivity {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
-        tile.setPadding(dp(4), dp(compactLandscape ? 4 : 7), dp(4),
-                dp(compactLandscape ? 4 : 6));
+        int compactPadding = compactLandscape && keyColumns < 6 ? 2 : 4;
+        tile.setPadding(dp(4), dp(compactLandscape ? compactPadding : 7), dp(4),
+                dp(compactLandscape ? compactPadding : 6));
         tile.setBackground(tileBackground(color));
         tile.setClickable(true);
         tile.setFocusable(true);
@@ -153,8 +158,10 @@ public class PianoActivity extends AppCompatActivity {
         icon.setImageResource(iconRes);
         icon.setTag(iconRes);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int iconSize = compactLandscape ? 32 : 40;
-        int iconInset = compactLandscape ? 2 : 4;
+        // The illustration is the main cue for children. Give it a complete,
+        // readable badge on both orientations while preserving room for labels.
+        int iconSize = compactLandscape ? (keyColumns >= 6 ? 26 : 24) : 44;
+        int iconInset = compactLandscape ? 1 : 3;
         icon.setBackgroundResource(R.drawable.bg_music_icon);
         icon.setPadding(dp(iconInset), dp(iconInset), dp(iconInset), dp(iconInset));
         icon.setElevation(dp(1));
@@ -165,7 +172,8 @@ public class PianoActivity extends AppCompatActivity {
         TextView title = new TextView(this);
         title.setText(label);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(compactLandscape ? (effects ? 11 : 13) : (effects ? 12 : 14));
+        title.setTextSize(compactLandscape
+                ? (keyColumns >= 6 ? 10 : 9) : (effects ? 12 : 14));
         title.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
                 this, R.font.nunito_extrabold));
         title.setGravity(Gravity.CENTER);
@@ -173,6 +181,8 @@ public class PianoActivity extends AppCompatActivity {
         title.setIncludeFontPadding(false);
         tile.addView(title, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        if (compactLandscape && keyColumns < 6) return tile;
 
         TextView detail = new TextView(this);
         detail.setText(subtitle);
@@ -202,7 +212,10 @@ public class PianoActivity extends AppCompatActivity {
         return PianoModel.childSoundHint(index);
     }
     private GridLayout.LayoutParams keyParams(int index) {
-        int gap = dp(4);
+        boolean compactLandscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE
+                && getResources().getConfiguration().screenHeightDp <= 480;
+        int gap = dp(compactLandscape ? 1 : 4);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                 GridLayout.spec(index / keyColumns), GridLayout.spec(index % keyColumns, 1f));
         lp.width = 0;
