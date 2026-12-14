@@ -17,7 +17,8 @@ public class AdLogRoundTripTest {
     public void controllerSavesVastFromResolvedAxurlAndExports() throws Exception {
         Path root = Files.createTempDirectory("adlog-test");
         AdLogStore store = new AdLogStore(root);
-        String xml = Files.readString(Path.of("src/test/resources/vast_stoloto_kroshki.xml"), StandardCharsets.UTF_8);
+        String xml = normalizeLineEndings(Files.readString(
+                Path.of("src/test/resources/vast_stoloto_kroshki.xml"), StandardCharsets.UTF_8));
         AtomicInteger fetches = new AtomicInteger();
         VastDownloader dl = url -> {
             fetches.incrementAndGet();
@@ -46,7 +47,7 @@ public class AdLogRoundTripTest {
         assertEquals("00:00:12", im.duration);
         assertEquals("Buzzoola", im.platform);
         assertTrue(im.landingUrls.isEmpty());
-        assertEquals("6fa764f8677f3049a8096929088c0914ce70bdde43847c8bc4b07bb16f213e9a", im.vastSha256);
+        assertEquals("f62d78aa43e414da9103285b8de40212e35b7f443dc1256a551d6d2303fff376", im.vastSha256);
         assertTrue(im.completed);
         assertEquals(1, fetches.get());
         assertTrue(Files.exists(store.resolveVast(im)));
@@ -111,5 +112,9 @@ public class AdLogRoundTripTest {
         assertTrue(line.contains("midroll"));
         assertTrue(line.contains("preroll"));
         assertTrue(store.readAll().isEmpty());
+    }
+
+    private static String normalizeLineEndings(String value) {
+        return value.replace("\r\n", "\n").replace('\r', '\n');
     }
 }

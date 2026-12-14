@@ -259,7 +259,7 @@
     <string name="sym_add" translatable="false">&#xE145;</string>
 
     <string name="more_shows">Ещё мультики</string>
-    <string name="more_shows_hint">Все серии из белого списка. Скрытые родителем и не по возрасту не показываем.</string>
+    <string name="more_shows_hint">Серии из белого списка, подходящие по возрасту и настройкам родителей.</string>
     <string name="all_shows_empty_default">Ничего не нашлось. Попробуй изменить поиск или возраст.</string>
     <string name="all_shows_empty_favorites">В коллекции пока нет мультфильмов. Добавь любимый в «Мою коллекцию».</string>
     <string name="all_shows_empty_watched">Просмотренные серии появятся здесь после просмотра.</string>

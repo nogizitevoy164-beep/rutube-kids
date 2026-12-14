@@ -19,7 +19,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Назад"
             android:src="@drawable/ic_back_round"
-            android:tint="@color/text" />
+            app:tint="@color/text" />
 
         <TextView
             android:id="@+id/title"

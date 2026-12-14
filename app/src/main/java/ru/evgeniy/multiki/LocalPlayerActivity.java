@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Local files and verified free videos in Media3/ExoPlayer. */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class LocalPlayerActivity extends AppCompatActivity implements WatchTimer.Listener {
     private long lastRateAt;
     private static final long PANEL_HIDE_MS = 5000L;

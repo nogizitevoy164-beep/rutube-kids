@@ -13,6 +13,7 @@ import androidx.media3.datasource.cache.SimpleCache;
 import java.io.File;
 
 /** Small reusable cache for the explicitly licensed Blender open-movie files only. */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class FreeMovieMediaCache {
     private static final long MAX_CACHE_BYTES = 64L * 1024L * 1024L;
     private static volatile SimpleCache cache;

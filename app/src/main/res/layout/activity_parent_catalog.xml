@@ -22,7 +22,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/back"
             android:src="@drawable/ic_back_round"
-            android:tint="@color/text" />
+            app:tint="@color/text" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -82,7 +82,7 @@
             android:contentDescription="@string/garden_open"
             android:padding="10dp"
             android:src="@drawable/ic_garden"
-            android:tint="@color/text"
+            app:tint="@color/text"
             android:visibility="gone" />
 
         <ImageButton
@@ -93,7 +93,7 @@
             android:contentDescription="@string/settings"
             android:padding="12dp"
             android:src="@drawable/ic_settings"
-            android:tint="@color/text" />
+            app:tint="@color/text" />
     </LinearLayout>
 
     <EditText

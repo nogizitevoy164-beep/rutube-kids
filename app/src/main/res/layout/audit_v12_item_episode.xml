@@ -35,7 +35,7 @@
                 android:contentDescription="@string/favorite"
                 android:padding="10dp"
                 android:src="@drawable/ic_garden"
-                android:tint="@color/accent_dark"
+                app:tint="@color/accent_dark"
                 android:visibility="visible" />
 
             <ImageView

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
@@ -22,7 +22,7 @@
             android:contentDescription="@string/back"
             android:padding="9dp"
             android:src="@drawable/ic_back_round"
-            android:tint="@color/text" />
+            app:tint="@color/text" />
 
         <TextView
             android:id="@+id/title"

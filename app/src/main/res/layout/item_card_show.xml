@@ -35,7 +35,7 @@
                 android:contentDescription="@string/favorite"
                 android:padding="10dp"
                 android:src="@drawable/ic_favorite"
-                android:tint="@color/accent_dark" />
+                app:tint="@color/accent_dark" />
 
             <ImageButton
                 android:id="@+id/btn_allow"
@@ -46,7 +46,7 @@
                 android:contentDescription="Разрешение для ребёнка"
                 android:padding="9dp"
                 android:src="@drawable/ic_check"
-                android:tint="@color/accent_dark"
+                app:tint="@color/accent_dark"
                 android:visibility="gone" />
 
             <ProgressBar

@@ -10,6 +10,7 @@ import android.widget.TextView;
 import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.OnBackPressedCallback;
 
 /**
  * Разминка для глаз 30–60 с. Это не медицинская рекомендация и не лечение.
@@ -42,6 +43,12 @@ public class EyeBreakActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                // Назад во время разминки — только через родителя.
+                ParentGate.ask(EyeBreakActivity.this, EyeBreakActivity.this::finishOk);
+            }
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_eye_break);
         scene = findViewById(R.id.scene);
@@ -88,11 +95,6 @@ public class EyeBreakActivity extends AppCompatActivity {
         WatchTimer.get(this).resetEyeBreak();
         setResult(RESULT_OK);
         finish();
-    }
-
-    @Override public void onBackPressed() {
-        // Назад во время разминки — только через родителя.
-        ParentGate.ask(this, this::finishOk);
     }
 
     @Override protected void onDestroy() {

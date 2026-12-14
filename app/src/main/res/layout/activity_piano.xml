@@ -22,7 +22,7 @@
             android:contentDescription="@string/back"
             android:padding="9dp"
             android:src="@drawable/ic_back_round"
-            android:tint="@color/text" />
+            app:tint="@color/text" />
 
         <TextView
             style="@style/Multiki.Title"
